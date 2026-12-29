@@ -2,7 +2,7 @@
 
 A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org). A dynamic island, a dock, desktop widgets, a lock screen, a launcher and settings, all animated.
 
-[Українською](README.uk.md) · [Watch the video](https://github.com/z0350147-del/driftline/releases/latest) · [Discord](https://discord.gg/Wbzsm4fBN) · [Telegram](https://t.me/driftline_hyprland)
+[Українською](README.uk.md) · [Watch the video](https://github.com/z0350147-del/driftline/releases/latest) · [Discord](https://discord.gg/mARAFPwsgU) · [Telegram](https://t.me/driftline_hyprland)
 
 ![Driftline demo](docs/demo.webp)
 
