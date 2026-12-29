@@ -22,14 +22,15 @@ Singleton {
         ["keys", "Клавіші", "Зелена крапка: клавіша працює"],
         ["user", "Профіль", "Ім’я, підпис і фото"],
         ["dock", "Док", "Панель із програмами"],
-        ["help", "Як користуватись", "Коротко про все: клавіші, миша, корисні дрібниці"]
+        ["help", "Як користуватись", "Коротко про все: клавіші, миша, корисні дрібниці"],
+        ["down", "Оновлення", "Яка версія стоїть і що нового"]
     ]
-    readonly property var groups: [["Вигляд", [0, 1, 3, 12]], ["На екрані", [2, 4, 15, 11]], ["Функції", [8, 5, 6, 9]], ["Система", [7, 10, 13]]]
+    readonly property var groups: [["Вигляд", [0, 1, 3, 12]], ["На екрані", [2, 4, 15, 11]], ["Функції", [8, 5, 6, 9]], ["Система", [7, 10, 13, 17]]]
     readonly property var order: [14].concat(groups.reduce((a, g) => a.concat(g[1]), []), 16)
     // початкові значення: за ними пункт знає, що його змінили
     readonly property var base: ({ wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
         vizStyle: "bars", vizSmooth: 0.6, notifTone: "notify", notifPos: "right", voiceLang: "auto", notifSec: 6, launcherGrid: false, launcherWidth: 520, lockBlur: 0.8, lockMin: 0, screenMin: 0, sleepMin: 0,
-        dockPos: "bottom", dockAlways: false, dockDelay: 450, dockGap: 6, dockSpacing: 12, dockSize: 28, dockOpacity: 1, dockRadius: 18 })
+        dockPos: "bottom", dockAlways: false, dockDelay: 450, dockGap: 6, dockSpacing: 12, dockSize: 28, dockOpacity: 1, dockRadius: 18, updCheck: true, autoUpdate: false })
     readonly property var fx: [["Розчин", "fade"], ["Зум", "zoom"], ["Коло", "circle"], ["Штора", "curtain"], ["Зсув", "slide"], ["Підйом", "rise"], ["Приплив", "tide"], ["Крапля", "ripple"], ["Дим", "smoke"], ["Стрічки", "blinds"], ["Мозаїка", "mosaic"], ["Щоразу інший", "random"]]
     readonly property var options: [
         { p: 1, type: "head", title: "Як змінюється шпалера" },
@@ -138,6 +139,8 @@ Singleton {
         { p: 15, type: "head", title: "Що показувати" },
         { p: 15, type: "flag", key: "dockDots", title: "Позначки запущених", sub: "Крапка або смужка під іконкою" },
         { p: 15, type: "flag", key: "dockShowRunning", title: "Усі відкриті програми", sub: "Навіть незакріплені" },
-        { p: 15, type: "flag", key: "dockTips", title: "Назви", sub: "Підказка при наведенні" }
+        { p: 15, type: "flag", key: "dockTips", title: "Назви", sub: "Підказка при наведенні" },
+        { p: 17, type: "flag", key: "updCheck", title: "Шукати нові версії", sub: "Раз на 6 годин питає GitHub і скаже, коли щось вийшло" },
+        { p: 17, type: "flag", key: "autoUpdate", title: "Оновлювати автоматично", sub: "Чекає слушної миті: не під час гри, запису чи замка" }
     ])
 }

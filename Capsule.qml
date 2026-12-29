@@ -52,6 +52,7 @@ Item {
         onExited: c.release()
         onDropped: drop => { c.shelfAdd(drop.urls); drop.accept(Qt.CopyAction); c.release() }
     }
+    readonly property bool timing: activities.remaining > 0
     function startTimer(min) { activities.startTimer(min) }
     function flash(icon, text, right) { activities.flash(icon, text, right, -1) }
     Activities { id: activities; s: c.s; cfg: c.cfg }

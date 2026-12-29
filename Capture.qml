@@ -161,7 +161,8 @@ Scope {
         screen: cap.screen; visible: card.open || linger.running
         anchors { right: true; bottom: true }
         implicitWidth: 348; implicitHeight: 300; exclusionMode: ExclusionMode.Ignore; color: "transparent"
-        mask: Region { item: card.open ? card : null }
+        // не item: картка виїжджає через Translate, і зона лишалась би там, де вона стартувала, тобто за краєм
+        mask: HotZone { b: card.open ? card : null }
         WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.namespace: "driftline-capture"
         ShotCard {
             id: card

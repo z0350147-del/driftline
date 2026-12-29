@@ -22,7 +22,9 @@ Scope {
     property int tries: 0
     property int left: 0
     signal keyHit(real power)
-    readonly property bool locked: session.locked
+    // свій стан: session.locked не сповіщає, коли замок знято
+    property bool locked: false
+    function free() { session.locked = false; locked = false }
 
     readonly property color a: cfg.color1
     readonly property color b: Qt.hsla(((a.hslHue < 0 ? 0 : a.hslHue) + 0.7) % 1, 0.7, 0.72, 1)
@@ -41,7 +43,7 @@ Scope {
         : "Введи пароль від системи"
 
     function test() { if (session.locked) return; lock(); testing = true; left = 40 }
-    function lock() { testing = false; typed = ""; error = ""; open = false; leaving = false; peek = false; tries = 0; session.locked = true }
+    function lock() { testing = false; typed = ""; error = ""; open = false; leaving = false; peek = false; tries = 0; session.locked = true; locked = true }
     function submit() { if (typed && !pam.active && !leaving) { error = ""; peek = false; pam.start() } }
     function back() { open = false; typed = ""; error = ""; peek = false }
     IpcHandler { target: "lock"; function lock(): void { root.lock() } function test(): void { root.test() } }
@@ -55,16 +57,16 @@ Scope {
             else { root.tries++; root.error = "Неправильний пароль" }
         }
     }
-    Timer { interval: 40000; running: root.testing && session.locked; onTriggered: session.locked = false }
-    Timer { interval: 1000; repeat: true; running: root.testing && session.locked; onTriggered: root.left = Math.max(0, root.left - 1) }
-    Timer { id: bye; interval: 850; onTriggered: session.locked = false }
+    Timer { interval: 40000; running: root.testing && root.locked; onTriggered: root.free() }
+    Timer { interval: 1000; repeat: true; running: root.testing && root.locked; onTriggered: root.left = Math.max(0, root.left - 1) }
+    Timer { id: bye; interval: 850; onTriggered: root.free() }
     Timer { interval: 30000; running: root.open && !root.typed && !pam.active; onTriggered: root.back() }
     Process {
         id: led
         command: ["sh", "-c", "cat /sys/class/leds/*capslock/brightness 2>/dev/null | grep -c '^1'"]
         stdout: StdioCollector { onStreamFinished: root.caps = Number(text) > 0 }
     }
-    Timer { interval: 600; repeat: true; running: session.locked && root.open; onTriggered: led.running = true }
+    Timer { interval: 600; repeat: true; running: root.locked && root.open; onTriggered: led.running = true }
 
 
     WlSessionLock {

@@ -20,7 +20,7 @@ Rectangle {
     readonly property var found: !query ? [] : options.filter(o => o.type !== "head" && [o.title, o.sub ?? "", SettingsKit.pages[o.p][1]].concat((o.choices ?? []).map(c => c[0])).some(t => String(t).toLowerCase().includes(query)))
     readonly property var counts: found.reduce((m, o) => { m[o.p] = (m[o.p] ?? 0) + 1; return m }, {})
     readonly property var presets: page === 12 ? (cfg.presets ?? []).map((p, i) => ({ type: "saved", title: p.name, sub: p.data.matugen ? "Кольори зі шпалери" : "Свої кольори", index: i, look: [p.data.wallpaper, p.data.background, p.data.color1, p.data.textColor] })) : []
-    readonly property var rows: found.length ? found : query || page === 0 || page === 16 || (page === 1 && wallTab === 0) || (page === 15 && dockTab === 1) ? [] : options.filter(o => o.p === page).concat(presets.length ? [{ type: "head", title: "Збережені" }] : [], presets)
+    readonly property var rows: found.length ? found : query || page === 0 || page === 16 || page === 17 || (page === 1 && wallTab === 0) || (page === 15 && dockTab === 1) ? [] : options.filter(o => o.p === page).concat(presets.length ? [{ type: "head", title: "Збережені" }] : [], presets)
     readonly property bool showThemes: rows.length === 0 && (query !== "" || page === 0)
     readonly property bool showWalls: query === "" && page === 1 && wallTab === 0
     readonly property bool showPicker: query === "" && page === 15 && dockTab === 1
@@ -134,6 +134,7 @@ Rectangle {
         ThemesView { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showThemes; cfg: view.cfg; themes: view.shownThemes; query: view.query; onPicked: t => view.picked(t); onMatugen: view.changed("_matugen", true) }
         WallPage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showWalls; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         GuidePage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.query === "" && view.page === 16; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
+        UpdatePage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.query === "" && view.page === 17; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         ProfilePage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showProfile; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter; y: 300; spacing: 12

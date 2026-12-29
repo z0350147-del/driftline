@@ -15,7 +15,7 @@ Rectangle {
     function type(t) { field.forceActiveFocus(); field.text += t }
     width: 236; color: Theme.fade(0.04)
 
-    readonly property int rowH: 32
+    readonly property int rowH: 30
     function rowY(p) {
         let y = 0
         for (const g of SettingsKit.groups) { y += 26; for (const q of g[1]) { if (q === p) return y; y += rowH } y += 6 }
@@ -73,11 +73,11 @@ Rectangle {
         // верх і низ плашки рухаються з різною швидкістю, тому вона «дрейфує»
         Rectangle {
             property real head: side.rowY(side.page)
-            property real tail: side.rowY(side.page) + 31
+            property real tail: side.rowY(side.page) + 29
             Behavior on head { NumberAnimation { duration: side.cfg.animationMs * 0.4; easing.type: Easing.OutCubic } }
             Behavior on tail { NumberAnimation { duration: side.cfg.animationMs * 0.65; easing.type: Easing.InOutCubic } }
             x: 12; width: 212; radius: 13; color: side.cfg.color1
-            y: Math.min(head, tail - 31); height: Math.max(31, Math.abs(tail - head))
+            y: Math.min(head, tail - 29); height: Math.max(29, Math.abs(tail - head))
             opacity: side.finding || side.page === 14 || side.page === 16 ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
         }
         Repeater {
@@ -92,7 +92,7 @@ Rectangle {
                 readonly property bool sel: side.page === modelData && !side.finding
                 readonly property int hits: side.counts[modelData] ?? 0
                 readonly property color ink: sel ? Theme.bg : Theme.text
-                x: 12; y: side.rowY(modelData); width: 212; height: 31; radius: 13
+                x: 12; y: side.rowY(modelData); width: 212; height: 29; radius: 13
                 color: !sel && tm.containsMouse ? Theme.fade(0.08) : "transparent"
                 Behavior on color { ColorAnimation { duration: 150 } }
                 opacity: side.finding && !hits ? 0.3 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
@@ -101,6 +101,14 @@ Rectangle {
                 Rectangle {
                     visible: side.finding && tab.hits > 0; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; radius: 11; color: side.cfg.color1
                     T { anchors.centerIn: parent; text: tab.hits; color: Theme.bg; font { pixelSize: 11; bold: true } }
+                }
+                // вийшла нова версія
+                Rectangle {
+                    visible: tab.modelData === 17 && Updates.fresh && !side.finding
+                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
+                    width: nt.implicitWidth + 16; height: 20; radius: 10; color: tab.sel ? Theme.bg : side.cfg.color1
+                    T { id: nt; anchors.centerIn: parent; text: Updates.latest; color: tab.sel ? Theme.text : Theme.bg; font { pixelSize: 11; bold: true } }
+                    SequentialAnimation on scale { running: side.visible && Updates.fresh; loops: Animation.Infinite; NumberAnimation { to: 1.12; duration: 260; easing.type: Easing.OutQuad } NumberAnimation { to: 1; duration: 420; easing.type: Easing.OutBack } PauseAnimation { duration: 1800 } }
                 }
                 MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: side.go(tab.modelData) }
             }

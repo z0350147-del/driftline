@@ -113,6 +113,7 @@ ShellRoot {
         else if (key === "_lockTest") { prefs.open = false; locker.test() }
         else if (key === "_polkitTest") { prefs.open = false; Quickshell.execDetached(["pkexec", "true"]) }
         else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
+        else if (key === "_link") { prefs.open = false; Quickshell.execDetached(["xdg-open", value]) }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
         else if (key === "_intro") { prefs.open = false; root.intro() }
         else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("wall.sh"), "--random"])
@@ -144,6 +145,10 @@ ShellRoot {
         Quickshell.execDetached(["bash", Quickshell.shellPath("apply.sh"), t[3], t[3], t[1], t[2]])
     }
     Binding { target: Theme; property: "text"; value: cfg.textColor }
+    // оновлення перезапускає панель, тож має знати, коли не заважає
+    Binding { target: Updates; property: "cfg"; value: root.theme }
+    Binding { target: Updates; property: "calm"; value: !root.locked && !toolsKit.recording }
+    Binding { target: Updates; property: "quiet"; value: Updates.calm && !root.open && !prefs.open && !snapper.up && !desk.edit && !launcher.open && !capsule.timing && !ToplevelManager.activeToplevel?.fullscreen }
     Binding { target: Theme; property: "bg"; value: "#" + cfg.background.slice(-6) }
 
     // віджети мають власний файл і пишуться одразу
@@ -264,6 +269,8 @@ ShellRoot {
             property bool dockShadow: true
             property bool dockBounce: true
             property bool dockTray: true
+            property bool updCheck: true
+            property bool autoUpdate: false
         }
     }
 

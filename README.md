@@ -2,7 +2,7 @@
 
 A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org). A dynamic island, a dock, desktop widgets, a lock screen, a launcher and settings, all animated.
 
-[Українською](README.uk.md) · [Watch the video](https://github.com/z0350147-del/driftline/releases/latest) · [Discord](https://discord.gg/mARAFPwsgU) · [Telegram](https://t.me/driftline_hyprland)
+[Українською](README.uk.md) · [Watch the video](https://github.com/z0350147-del/driftline/releases/tag/v1.0.0) · [Discord](https://discord.gg/mARAFPwsgU) · [Telegram](https://t.me/driftline_hyprland)
 
 ![Driftline demo](docs/demo.webp)
 
@@ -69,7 +69,17 @@ To try the shell first without touching your Hyprland config, run `qs -p ~/.conf
 
 All of them can be changed in Settings.
 
+## Updating
+
+Open Settings and choose **Оновлення** (Updates). It shows your version and what is new, and the **Оновити** button installs the latest release and restarts the shell. If the new version does not start, the previous one comes back.
+
+Automatic updates are off by default. When on, they wait until the screen is unlocked and no recording or fullscreen window is running.
+
+The button works for a git clone without your own changes to the code. If you have 1.0, run `git pull` in the Driftline folder once and restart the shell.
+
 ## Network
+
+New versions: the shell asks GitHub every 6 hours. You can turn this off in Settings, under Оновлення.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) for the city set in Settings (Kyiv by default). Lyrics come from [LRCLIB](https://lrclib.net): the track title and artist are sent only while lyrics are on screen.
 
