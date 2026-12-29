@@ -1,0 +1,94 @@
+Obsidian|000000|ffffff|d4d4d4|ffffff
+Flexoki Dark|1c1b1a|cecdc3|ce5d97|4385be
+Vesper|101010|ffffff|c9a8ff|ffc799
+Cyberpunk|0d0d17|00f0ff|ff00ff|00f0ff
+GitHub Dark|010409|c9d1d9|bc8cff|58a6ff
+Ayu Dark|0d1017|e6e1cf|d2a6ff|59c2ff
+Night Owl|011627|d6deeb|c792ea|82aaff
+Material Ocean|0f111a|8f93a2|c792ea|82aaff
+Carbonfox|161616|f2f4f8|be95ff|78a9ff
+Kanagawa Dragon|181616|c5c9c5|8992a7|8ba4b0
+Espresso|1c140c|eaddd0|b7838f|97b06b
+Solarized|002b36|93a1a1|6c71c4|268bd2
+Tokyo|1a1b26|c0caf5|bb9af7|7aa2f7
+Horizon|1c1e26|e0e0e0|b877db|25b0bc
+Material Darker|212121|eeffff|c792ea|82aaff
+Poimandres|1b1e28|a6accd|fcc5e9|89ddff
+Kanagawa|1f1f28|dcd7ba|957fb8|7e9cd8
+Monokai|272822|f8f8f2|ae81ff|66d9ef
+Mocha|1e1e2e|cdd6f4|cba6f7|89b4fa
+Gruvbox|1d2021|ebdbb2|d3869b|83a598
+Andromeda|23262e|d5ced9|c74ded|00e8c6
+Panda|292a2b|e6e6e6|b084eb|6fc1ff
+One Dark|282c34|abb2bf|c678dd|61afef
+Dracula|282a36|f8f8f2|bd93f9|8be9fd
+Everforest|2d353b|d3c6aa|d699b6|7fbbb3
+Palenight|292d3e|a6accd|c792ea|82aaff
+Nord|2e3440|d8dee9|b48ead|81a1c1
+Mariana|303841|d8dee9|c695c6|6699cc
+Frappe|303446|c6d0f5|ca9ee6|8caaee
+PaperColor Light|eeeeee|444444|8700af|0087af
+Latte|eff1f5|4c4f69|8839ef|1e66f5
+Rose Pine Dawn|faf4ed|575279|907aa9|286983
+Flexoki Light|fffcf0|100f0f|a02f6f|205ea6
+Pearl|fafafa|1a1a1a|555555|222222
+GitHub Light|ffffff|1f2328|8250df|0969da
+Garnet|16070a|fbe4e8|cba6f7|f38ba8
+Carnelian|170b06|fbe6da|cba6f7|eba0ac
+Ruby|180c0e|fbe6ea|cba6f7|f38ba8
+Jasper|1a0e0a|fbe9e2|eba0ac|e8765c
+Titanium|101214|f5f5f7|b4a7b9|94a3b8
+Coral|1a0f10|fbe9ea|cba6f7|f38ba8
+Sunstone|1a100c|fdeee4|f5c2e7|fab387
+Shades of Purple|2d2b55|ffffff|fad000|67cc24
+Amber|1c0f07|fff0e6|f38ba8|fab387
+Bronze|1a120a|fdf1e2|f38ba8|d4a056
+Pyrite|19160a|fbf6e0|f38ba8|e0c23a
+Topaz|17130a|fdf5e4|f38ba8|f9e2af
+Citrine|1c1807|fffae0|f38ba8|f9e2af
+Heliodor|1c1807|fffae0|f38ba8|e8c835
+Copper|1a0e09|fcece3|f38ba8|d4764c
+Sunburst|1d1606|fff6dc|f38ba8|ffd000
+Sphene|171c08|f4fbe0|94e2d5|9acd32
+Peridot|131c0c|ecfbe4|94e2d5|a6e3a1
+Jade|0c1813|e6f7ee|89dceb|a6e3a1
+Aventurine|0d1911|e8f8ec|94e2d5|74c790
+Emerald|0b1a13|e4f8ee|89dceb|a6e3a1
+Malachite|061c14|dff8ee|89dceb|a6e3a1
+Bloodstone|10180f|eaf5e8|89dceb|a6e3a1
+Beryl|0d1a12|e8f8ee|89dceb|a6e3a1
+Chrysocolla|061a17|e0faf4|89b4fa|2fbfa0
+Turquoise|0b181b|e4f7f8|b4befe|94e2d5
+Aquamarine|0e1a20|e6f6fa|b4befe|89dceb
+Larimar|09171a|e4f7fa|cba6f7|4cc9d6
+Zircon|12181e|e8f4fb|cba6f7|74c7ec
+Sapphire|0d1424|e6eefb|cba6f7|89b4fa
+Opal|14181b|eef6f8|b4befe|89dceb
+Benitoite|0a1030|e6ebfb|cba6f7|3b6fe8
+Lapis|08102c|e4ebfb|cba6f7|89b4fa
+Iolite|100f2c|eae8fb|cba6f7|5b5bd6
+Tanzanite|12102a|ece8fb|cba6f7|b4befe
+Moonstone|17191e|eceff6|cba6f7|89dceb
+Cobalt2|193549|ffffff|ff9dff|0088ff
+Onyx|0d0c0f|eeeaf2|cba6f7|b4befe
+Hematite|161517|eeebf0|cba6f7|b4befe
+Amethyst|170d1c|f2e8f8|cba6f7|d0a0f0
+Charoite|180a24|f0e4fa|9b4dde|cba6f7
+Alexandrite|15121c|eeeaf8|cba6f7|cba6f7
+Rose Pine|191724|e0def4|c4a7e7|9ccfd8
+Ayu Mirage|1f2430|cbccc6|dfbfff|73d0ff
+Rose Pine Moon|232136|e0def4|c4a7e7|3e8fb0
+Macchiato|24273a|cad3f5|c6a0f6|8aadf4
+Tokyo Storm|24283b|c0caf5|bb9af7|7aa2f7
+Sugilite|1d0a22|f8e6fa|c04bd8|cba6f7
+Spinel|1e0d17|fae6f0|f5c2e7|f38ba8
+Tourmaline|170e1a|f4e8f6|cba6f7|b4befe
+Kunzite|1f0d18|fbe8f2|f57fc8|cba6f7
+Morganite|1f0e13|fce9ee|f5a0b8|eb6f92
+Rhodonite|210c11|fce6ea|cba6f7|e06088
+Ametrine|1a0e18|f6e8f4|b866d8|e0b040
+Rhodochrosite|220b0e|fce6e6|cba6f7|f07088
+Quartz|1a1519|f6eef4|f5c2e7|cba6f7
+Platinum|18191b|f0f2f5|cdc6ea|b4c6d8
+Duskfox|232136|e0def4|c4a7e7|569fba
+SynthWave '84|262335|ffffff|ff7edb|36f9f6

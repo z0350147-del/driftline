@@ -1,0 +1,455 @@
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
+import QtQuick
+
+ShellRoot {
+    id: root
+    readonly property var theme: cfg
+    readonly property var settings: ({ radius: cfg.cardRadius, background: cfg.background, accent: cfg.color1, textColor: cfg.textColor, animationMs: cfg.animationMs })
+    property bool open: false
+    // запуск: поки грає заставка, острів, док і віджети чекають; після неї з'являються по черзі
+    property bool booting: true
+    function intro() { if (cfg.intro === "off") { booting = false; return } booting = true; guard.restart(); splash.active = true }
+    function begin() { if (!once.ready || !file.loaded || once.seen) return; once.seen = true; if (once.played) booting = false; else { once.played = true; intro() } }
+    IpcHandler { target: "intro"; function play(): void { root.intro() } }
+    PersistentProperties { id: once; reloadableId: "intro"; property bool played: false; property bool ready: false; property bool seen: false; onLoaded: { seen = false; ready = true; root.begin() } }
+    Timer { id: guard; interval: 6000; running: true; onTriggered: root.booting = false }
+    property bool dnd: false
+    // колір острова й сповіщень; завжди темний, щоб білий текст читався
+    readonly property color skin: cfg.islandColor === "theme" ? Qt.darker(cfg.color1, 4.5) : cfg.islandColor === "glass" ? "#b8000000" : "#000000"
+    property bool night: false
+    property string lastNote: ""
+    property var notes: []
+    property int unread: 0
+    readonly property var tools: toolsKit
+    readonly property var agenda: agendaKit
+    property var wx: null       // повний прогноз для віджетів
+    readonly property bool locked: locker.locked
+    function say(icon, text) { capsule.flash(icon, text, "✓") }
+    WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
+    IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else { dash.tab = tab; root.open = true } } }
+    Tools { id: toolsKit; cfg: root.theme; onCapture: (video, quick) => snapper.start(video, quick); onWholeScreen: snapper.full(); onTold: (icon, text, right) => capsule.flash(icon, text, right) }
+    Agenda { id: agendaKit; onDue: (text, time) => capsule.flash("calendar", text, time) }
+    // історія сповіщень переживає перезапуск; лежить у теці стану, не в проєкті
+    FileView {
+        id: noteStore; path: Quickshell.statePath("notes.json"); blockLoading: true; printErrors: false
+        onLoaded: try { const l = JSON.parse(text()); if (Array.isArray(l)) root.notes = l } catch (e) {}
+    }
+    function keepNotes(l) { notes = l; noteStore.setText(JSON.stringify(cfg.notifKeep ? l : [])) }
+    function received(n) { n.at = Math.max(n.at, (notes[0]?.at ?? 0) + 1); lastNote = n.text; unread++; keepNotes([n].concat(notes).slice(0, 100)) }
+    property string updates: "…"
+    property string temp: "--°C"
+    property string sky: "Погода"
+
+    property string net: "…"
+    property string layout: "?"
+    property real cpu: 0
+    property real gpu: 0
+    property real ram: 0
+    property real disk: 0
+    property real down: 0
+    property real up: 0
+    property int cpuTemp: 0
+    property int gpuTemp: 0
+    property string ramText: ""
+    property string diskText: ""
+    property var history: []
+    property var prev: null
+    readonly property var now: clock.date
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property real volume: sink?.audio?.volume ?? 0
+    readonly property bool muted: sink?.audio?.muted ?? false
+    property var lastPlayer: null
+    readonly property var playingPlayer: Mpris.players.values.find(p => p.isPlaying) ?? null
+    onPlayingPlayerChanged: if (playingPlayer) lastPlayer = playingPlayer
+    readonly property var player: playingPlayer ?? (Mpris.players.values.indexOf(lastPlayer) >= 0 ? lastPlayer : Mpris.players.values[0] ?? null)
+
+    function setVolume(v) { if (sink?.audio) sink.audio.volume = Math.max(0, Math.min(1, v)) }
+    function checkUpdates() { updates = "…"; upd.running = true }
+    function apps() { open = false; launcher.toggle() }
+
+    readonly property var lyrics: lyricsKit
+    Lyrics { id: lyricsKit; p: root.player }
+    property var levels: []
+    Process {
+        running: !!root.player?.isPlaying
+        command: ["cava", "-p", Quickshell.shellPath("cava.conf")]
+        stdout: SplitParser { onRead: line => root.levels = line.split(";").map(Number) }
+        onRunningChanged: if (!running) root.levels = []
+    }
+
+    PwObjectTracker { objects: [root.sink] }
+    property string stageTab: "eq"
+    readonly property var eq: eqEngine
+    Equalizer { id: eqEngine; cfg: root.theme }
+    function clockText(t) { return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") }
+    function openMusic() { dash.tab = 5; open = true }
+    IpcHandler {
+        target: "music"
+        function toggle(): void { if (root.open && dash.tab === 5) root.open = false; else root.openMusic() }
+    }
+    // мова: подія Hyprland приходить одразу, без опитування
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "activelayout") root.layout = event.data.slice(event.data.indexOf(",") + 1)
+        }
+    }
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+
+    readonly property var presetKeys: ["color1", "color2", "background", "cardColor", "textColor", "radius", "cardRadius", "animationMs", "overshoot", "columns", "workspaces", "vizStyle", "wallpaper", "matugen", "wallAnim", "widgets", "lockWidgets"]
+    function settingsOpen() { open = false; prefs.open = true }
+    function save(key, value) {
+        if (key.startsWith("_") && writer.running) { writer.stop(); file.writeAdapter() }
+        if (key === "_setwall") Quickshell.execDetached(["bash", Quickshell.shellPath("wall.sh"), value])
+        else if (key === "_matugen") Quickshell.execDetached(["bash", Quickshell.shellPath("matugen.sh")])
+        else if (key === "_wall") { prefs.open = false; picker.open = true }
+        else if (key === "_widgetEdit") { prefs.open = false; desk.start(false) }
+        else if (key === "_widgetEditLock") { prefs.open = false; desk.start(true) }
+        else if (key === "_lockTest") { prefs.open = false; locker.test() }
+        else if (key === "_polkitTest") { prefs.open = false; Quickshell.execDetached(["pkexec", "true"]) }
+        else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
+        else if (key === "_capture") { prefs.open = false; shutter.start() }
+        else if (key === "_intro") { prefs.open = false; root.intro() }
+        else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("wall.sh"), "--random"])
+        else if (key === "_wallFolder") { prefs.open = false; Quickshell.execDetached(["xdg-open", cfg.wallpaperDir || Thumbs.walls]) }
+        else if (key === "_widget") desk.toggle(value)
+        else if (key === "_testNotif") Quickshell.execDetached(["notify-send", "Driftline", "Тестове сповіщення: все працює"])
+        else if (key === "_presetSave") {
+            const data = {}
+            for (const k of presetKeys) data[k] = cfg[k]
+            cfg.presets = cfg.presets.concat({ name: "Пресет " + Qt.formatDateTime(new Date(), "dd.MM HH:mm:ss"), data: JSON.parse(JSON.stringify(data)) })
+            writer.restart()
+        }
+        else if (key === "_presetLoad") { const d = cfg.presets[value].data; for (const k in d) if (d[k] !== undefined) cfg[k] = d[k]; writer.restart() }
+        else if (key === "_presetDel") { cfg.presets = cfg.presets.filter((p, i) => i !== value); writer.restart() }
+        else { cfg[key] = value; writer.restart() }
+        if (key === "widgets" || key === "_presetLoad") widgetStore.setText(JSON.stringify(cfg.widgets))
+        if (key === "notifTone") Quickshell.execDetached(["pw-play", Quickshell.shellPath(value + ".wav")])
+    }
+    Timer { id: shutter; interval: 700; onTriggered: snapper.start(false, "") }
+    Timer { id: writer; interval: 300; onTriggered: file.writeAdapter() }
+    property string weatherAt: ""
+    function applyTheme(t) {
+        writer.stop()
+        const light = parseInt(t[1].slice(0, 2), 16) > 128
+        cfg.color1 = "#" + t[3]; cfg.color2 = "#" + t[3]; cfg.matugen = false
+        cfg.background = "#f2" + t[1]; cfg.textColor = "#" + t[2]
+        cfg.cardColor = light ? "#14000000" : "#14ffffff"
+        file.writeAdapter()
+        Quickshell.execDetached(["bash", Quickshell.shellPath("apply.sh"), t[3], t[3], t[1], t[2]])
+    }
+    Binding { target: Theme; property: "text"; value: cfg.textColor }
+    Binding { target: Theme; property: "bg"; value: "#" + cfg.background.slice(-6) }
+
+    // віджети мають власний файл і пишуться одразу
+    FileView { id: starter; path: Quickshell.shellPath("widgets.example.json"); blockLoading: true; printErrors: false }
+    Timer { id: first; interval: 200; onTriggered: file.reload() }
+    FileView { id: widgetStore; path: Quickshell.shellPath("widgets.json"); blockLoading: true; printErrors: false }
+    FileView {
+        id: file
+        path: Quickshell.shellPath("settings.json")
+        watchChanges: true
+        onFileChanged: reload()
+        // перший запуск: файлу ще немає, пишемо типові налаштування й кілька віджетів
+        onLoadFailed: e => {
+            if (e !== FileViewError.FileNotFound) return
+            try { cfg.widgets = JSON.parse(starter.text()); widgetStore.setText(starter.text()) } catch (x) {}
+            cfg.wallpaper = Quickshell.shellPath("walls/drift.jpg")
+            cfg.color1 = "#d3b0ff"; cfg.color2 = "#d3b0ff"; cfg.background = "#f2140f24"; cfg.textColor = "#f1eafc"
+            writeAdapter(); first.start()
+        }
+        onLoaded: {
+            root.begin()
+            try { const l = JSON.parse(widgetStore.text()); if (Array.isArray(l)) cfg.widgets = l } catch (e) {}
+            if (!cfg.notifPos) cfg.notifPos = cfg.notifLeft ? "left" : "right"
+            const at = cfg.lat + "," + cfg.lon
+            if (at !== root.weatherAt) { root.weatherAt = at; weather.running = true }
+        }
+        JsonAdapter {
+            id: cfg
+            property string color1: "#33e0ff"
+            property string color2: "#b56bff"
+            property string background: "#f2141722"
+            property string cardColor: "#14ffffff"
+            property string textColor: "#ffffff"
+            property int radius: 28
+            property int cardRadius: 16
+            property int animationMs: 450
+            property real overshoot: 1.1
+            property string font: "Sans Serif"
+            property var columns: ["media", "system", "controls", "status"]
+            property int workspaces: 6
+            property string vizStyle: "bars"
+            property real vizSmooth: 0.6
+            property bool weekNumbers: false
+            property bool weekends: true
+            property bool weatherAnim: true
+            property string wallAnim: "circle"
+            property int wallAnimMs: 900
+            property string wallFrom: "cursor"
+            property int wallEvery: 0
+            property string intro: "tide"
+            property string city: "Київ"
+            property real lat: 50.45
+            property real lon: 30.52
+            property int nightTemp: 4500
+            property string wallpaper: ""
+            property bool matugen: false
+            property string wallpaperDir: ""
+            property var eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            property string eqPreset: "Рівно"
+            property real eqBass: 5
+            property bool dnd: false
+            property bool notifSound: true
+            property string notifTone: "notify"
+            property string voiceLang: "auto"
+            property bool notifKeep: true
+            property bool recMic: false
+            property bool recSound: true
+            property int recFps: 60
+            property bool launcherFiles: true
+            property bool launcherWeb: true
+            property string notifPos: ""
+            property string islandColor: "black"
+            property bool islandDate: false
+            property bool islandWeather: true
+            property bool islandSpaces: true
+            property bool evUsb: true
+            property bool evAudio: true
+            property bool evNet: true
+            property bool evCaps: true
+            property bool evTrack: false
+            property bool evCopy: false
+            property string lockWall: ""
+            property string nick: ""
+            property string tag: ""
+            property string avatar: ""
+            property real lockBlur: 0.8
+            property string islandPos: "center"
+            property string progressStyle: "bar"
+            property bool notifLeft: false
+            property int notifSec: 6
+            property bool launcherGrid: false
+            property int launcherWidth: 520
+            property bool osd: true
+            property bool osdTop: false
+            property int lockMin: 0
+            property int screenMin: 0
+            property int sleepMin: 0
+            property var widgets: []
+            property var lockWidgets: []
+            property bool lockClock: true
+            property var presets: []
+            property bool snow: true
+            property bool dockOn: true
+            property var dockApps: ["code", "firefox", "spotify", "org.telegram.desktop", "steam"]
+            property string dockPos: "bottom"
+            property bool dockAlways: false
+            property int dockSize: 28
+            property real dockZoom: 0.25
+            property real dockOpacity: 1
+            property int dockRadius: 18
+            property bool dockDots: true
+            property bool dockShowRunning: true
+            property bool dockTips: true
+            property bool dockBlur: true
+            property int dockDelay: 450
+            property int dockGap: 6
+            property int dockSpacing: 12
+            property bool dockShadow: true
+            property bool dockBounce: true
+            property bool dockTray: true
+        }
+    }
+
+    Process {
+        id: stats
+        command: ["bash", Quickshell.shellPath("stats.sh")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim().split("\n")
+                const num = s => s.trim().split(/\s+/).map(Number)
+                const c = num(l[0].slice(3)).slice(0, 8), mem = num(l[1]), df = num(l[2]), n = l[3].split(" ")
+                const total = c.reduce((a, b) => a + b, 0), idle = c[3] + c[4]
+                const p = root.prev, t = Date.now()
+                if (p) {
+                    root.cpu = 1 - (idle - p.idle) / Math.max(1, total - p.total)
+                    const sec = (t - p.t) / 1000
+                    root.down = Math.max(0, (n[0] - p.rx) / sec / 1e6)
+                    root.up = Math.max(0, (n[1] - p.tx) / sec / 1e6)
+                    root.history = root.history.concat(root.down).slice(-40)
+                }
+                root.prev = { total: total, idle: idle, rx: +n[0], tx: +n[1], t: t }
+                root.net = n[2] === "none" ? "офлайн" : n[2].startsWith("w") ? "Wi-Fi" : "LAN"
+                root.ram = 1 - mem[1] / mem[0]
+                root.ramText = ((mem[0] - mem[1]) / 1048576).toFixed(1) + " ГБ"
+                root.disk = df[0] / df[1]
+                root.diskText = Math.round(df[0] / 1048576) + " ГБ"
+                root.gpu = Number(l[4]) / 100
+                root.cpuTemp = Number(l[5]) / 1000
+                root.gpuTemp = Number(l[6]) / 1000
+                if (root.layout === "?") root.layout = l[7] ?? "?"
+            }
+        }
+    }
+    Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: stats.running = true }
+    Timer { interval: 1000; repeat: true; running: root.open && !!root.player?.isPlaying; onTriggered: root.player.positionChanged() }
+
+    Process {
+        id: upd
+        running: true
+        command: ["sh", "-c", "command -v checkupdates >/dev/null || { echo '?'; exit; }; checkupdates | wc -l"]
+        stdout: StdioCollector { onStreamFinished: root.updates = text.trim() }
+    }
+    Process {
+        id: weather
+        command: ["curl", "-sf", "--max-time", "10", "https://api.open-meteo.com/v1/forecast?latitude=" + cfg.lat + "&longitude=" + cfg.lon + "&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,is_day&forecast_hours=8&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=6&timezone=auto"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text) return
+                root.wx = JSON.parse(text)
+                const w = root.wx.current, k = w.weather_code
+                root.temp = Math.round(w.temperature_2m) + "°C"
+                root.sky = k === 0 ? "Ясно" : k < 4 ? "Хмарно" : k < 50 ? "Туман" : k < 70 ? "Дощ" : k < 80 ? "Сніг" : k < 85 ? "Злива" : k < 95 ? "Снігопад" : "Гроза"
+            }
+        }
+    }
+    Timer { interval: 1800000; running: true; repeat: true; onTriggered: { weather.running = true; upd.running = true } }
+    Process { running: root.night; command: ["hyprsunset", "-t", String(cfg.nightTemp)] }
+
+    PanelWindow {
+        anchors { top: true; left: true; right: true }
+        implicitHeight: 720
+        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        exclusiveZone: 50
+        color: "transparent"
+        mask: Region { item: island; Region { item: timeBubble } }
+
+        // як у iPhone: поки йде активність, час і дата лишаються поруч
+        Rectangle {
+            id: timeBubble
+            property real k: capsule.act && !root.open ? 1 : 0
+            // чекає, поки острів стиснеться, і лише тоді м'яко виїжджає
+            Behavior on k { SequentialAnimation {
+                PauseAnimation { duration: root.open ? 0 : cfg.animationMs * 0.75 }
+                NumberAnimation { duration: root.open ? 140 : 620; easing.type: root.open ? Easing.OutCubic : Easing.OutBack; easing.overshoot: 1.3 }
+            } }
+            x: cfg.islandPos === "left" ? island.x + island.width - width - 12 + (width + 20) * k : island.x + 12 - (width + 20) * k
+            y: island.y; height: island.height; radius: height / 2; color: root.skin
+            width: stamp.width + 32
+            opacity: Math.max(0, Math.min(1, k)); visible: opacity > 0
+            scale: (0.6 + 0.4 * k) * (bubbleArea.pressed ? 0.92 : bubbleArea.containsMouse ? 1.07 : 1)
+            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            MouseArea { id: bubbleArea; anchors.fill: parent; hoverEnabled: true; onClicked: { dash.tab = 1; root.open = true } }
+            Column {
+                id: stamp
+                anchors.centerIn: parent
+                T { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(root.now, "HH:mm"); font { pixelSize: 17; bold: true } }
+                T { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.locale("uk_UA").toString(root.now, "ddd, d MMM"); font.pixelSize: 11; opacity: 0.6 }
+            }
+        }
+
+        Rectangle {
+            id: island
+            focus: true
+            // "ковток", коли крапля повертається
+            transform: [
+                Scale { id: belly; origin.x: island.width / 2; origin.y: 0 },
+                Translate {
+                    y: root.booting ? -110 : 0
+                    Behavior on y { SequentialAnimation { NumberAnimation { duration: root.booting ? 1 : 850; easing.type: Easing.OutBack; easing.overshoot: 1.5 } ScriptAction { script: if (!root.booting) gulp.restart() } } }
+                }
+            ]
+            SequentialAnimation {
+                id: gulp
+                ParallelAnimation {
+                    NumberAnimation { target: belly; property: "xScale"; to: 1.07; duration: 110; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: belly; property: "yScale"; to: 1.16; duration: 110; easing.type: Easing.OutQuad }
+                }
+                ParallelAnimation {
+                    NumberAnimation { target: belly; property: "xScale"; to: 1; duration: 420; easing.type: Easing.OutElastic }
+                    NumberAnimation { target: belly; property: "yScale"; to: 1; duration: 420; easing.type: Easing.OutElastic }
+                }
+            }
+            Keys.onEscapePressed: { if (dash.typing) island.forceActiveFocus(); else if (dash.tab !== 0) dash.tab = 0; else root.open = false }
+            Connections { target: root; function onOpenChanged() { if (root.open) { island.forceActiveFocus(); if (dash.tab === 3) root.unread = 0 } else dash.shots = false } }
+            Connections { target: dash; function onTabChanged() { island.forceActiveFocus(); if (dash.tab === 3) root.unread = 0 } }
+            // 0 зліва, 0.5 центр, 1 справа; переїжджає плавно
+            property real at: cfg.islandPos === "left" ? 0 : cfg.islandPos === "right" ? 1 : 0.5
+            Behavior on at { NumberAnimation { duration: 600; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
+            x: 12 + (parent.width - width - 24) * at
+            y: 6
+            width: root.open ? dash.implicitWidth + 28 : capsule.implicitWidth + 32
+            height: root.open ? dash.implicitHeight + 28 : capsule.height + 4
+            radius: root.open ? 46 : Math.min(28, (capsule.height + 4) / 2)
+            Behavior on width { NumberAnimation { duration: cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: cfg.overshoot * 0.4 } }
+            Behavior on height { NumberAnimation { duration: cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: cfg.overshoot * 0.4 } }
+            Behavior on radius { NumberAnimation { duration: cfg.animationMs } }
+            color: root.skin
+            Behavior on color { ColorAnimation { duration: 300 } }
+            scale: !root.open && hover.hovered && !capsule.peek ? 1.04 : 1
+            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+
+            HoverHandler { id: hover; onHoveredChanged: hovered ? closer.stop() : closer.restart() }
+            Timer { id: closer; interval: 900; onTriggered: if (!dash.typing) root.open = false }
+            WheelHandler { onWheel: e => root.setVolume(root.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05)) }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: "transparent"
+                clip: true
+                MouseArea { anchors.fill: parent; onClicked: root.open = !root.open }
+
+                Capsule {
+                    id: capsule
+                    cfg: root.theme
+                    s: root
+                    hovered: hover.hovered && !root.open
+                    y: 2
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    opacity: root.open ? 0 : 1
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: root.open ? 60 : 220 } }
+                }
+
+                Dash {
+                    id: dash
+                    Component.onCompleted: if (dash.timerRequested) dash.timerRequested.connect(m => capsule.startTimer(m))
+                    cfg: root.theme
+                    s: root
+                    x: 14; y: 14
+                    opacity: root.open ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: 280 } }
+                }
+            }
+        }
+    }
+
+    Settings { id: prefs; cfg: root.theme; onPicked: t => root.applyTheme(t); onChanged: (k, v) => root.save(k, v) }
+    Wallpaper { source: cfg.wallpaper; cfg: root.theme; wait: root.booting }
+    Timer { interval: Math.max(1, cfg.wallEvery) * 60000; repeat: true; running: cfg.wallEvery > 0 && !root.locked; onTriggered: root.save("_wallRandom", true) }
+    // мініатюри шпалер готуються заздалегідь, після запуску
+    Timer { interval: 5000; running: true; onTriggered: Thumbs.warm(cfg.wallpaperDir || Thumbs.walls) }
+    Picker { id: picker; cfg: root.theme }
+    Dock { id: dockPanel; wait: root.booting; cfg: root.theme; skin: root.skin; onSettingsRequested: prefs.openPage(15); onTrayRequested: trayPanel.toggle() }
+    Tray { id: trayPanel; dock: dockPanel; cfg: root.theme; skin: root.skin }
+    Launcher { id: launcher; cfg: root.settings; opts: root.theme }
+    Clipboard { cfg: root.settings; onCopied: capsule.flash("clip", "Скопійовано", "✓") }
+    Polkit { cfg: root.theme }
+    Capture { id: snapper; cfg: root.theme; tools: toolsKit; onChanged: (k, v) => root.save(k, v) }
+    Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
+    // анімація при запуску, після неї вікно знищується
+    LazyLoader { id: splash; Splash { kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
+    Idle { cfg: root.theme; onLockRequested: locker.lock() }
+    SnowLayer { cfg: root.theme; paused: locker.locked }
+    PowerMenu { cfg: root.theme; onLockRequested: locker.lock() }
+    WidgetDesk { id: desk; cfg: root.theme; s: root; h: widgetData; onChanged: (k, l) => root.save(k, l) }
+    Notifications { onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || cfg.dnd; onReceived: n => root.received(n) }
+}

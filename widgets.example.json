@@ -1,0 +1,8 @@
+[
+  {"id": "start-0", "type": "clock", "look": "ring", "x": 40, "y": 70, "k": 1},
+  {"id": "start-1", "type": "cpu", "look": "ring", "x": 280, "y": 70, "k": 1},
+  {"id": "start-2", "type": "ram", "look": "wave", "x": 470, "y": 70, "k": 1},
+  {"id": "start-3", "type": "player", "look": "card", "x": 40, "y": 310, "k": 1},
+  {"id": "start-4", "type": "lyrics", "look": "now", "x": 40, "y": 480, "k": 1},
+  {"id": "start-5", "type": "logo", "look": "mark", "x": 460, "y": 270, "k": 1}
+]

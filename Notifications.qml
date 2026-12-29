@@ -1,0 +1,229 @@
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Notifications
+import Quickshell.Wayland
+import Quickshell.Widgets
+import QtQuick
+
+Scope {
+    id: root
+    property var cfg
+    property bool dnd: false
+    property var opts
+    signal received(var note)
+    property real islandWidth: 260
+    readonly property string pos: opts.notifPos
+    readonly property bool docked: pos === "island"
+    // бік екрана: сторона сповіщень або сторона острова
+    readonly property string side: docked ? opts.islandPos : pos
+
+    property string layout: ""
+    // картка, у якій зараз пишуть відповідь
+    property var replying: null
+
+    NotificationServer {
+        id: server
+        inlineReplySupported: true
+        imageSupported: true
+        onNotification: n => {
+            if (!n.transient) root.received({ app: n.appName || "Інше", icon: n.appIcon || n.desktopEntry || "", text: n.summary, body: n.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 200), at: Date.now() }); n.tracked = !root.dnd
+            if (n.tracked && root.opts.notifSound) Quickshell.execDetached(["pw-play", Quickshell.shellPath((root.opts.notifTone || "notify") + ".wav")])
+        }
+    }
+
+    component Round: Rectangle {
+        id: round
+        property string label
+        signal clicked()
+        width: 44; height: 44; radius: 22
+        color: rm.containsMouse ? "#48484a" : "#2c2c2e"
+        scale: rm.pressed ? 0.85 : rm.containsMouse ? 1.08 : 1
+        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        Text { anchors.centerIn: parent; text: round.label; color: "#ffffff"; font.pixelSize: 20 }
+        MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: round.clicked() }
+    }
+
+    // де зараз острів (екранні координати) і якого він кольору
+    property rect island: Qt.rect(830, 6, 260, 40)
+    property real islandRadius: 20
+    property color skin: "#000000"
+    // перша картка на острові: її форму малює "вода"
+    property rect drop
+    property real stick: 0
+    readonly property real gap: 22
+    signal absorbed()
+    property rect lost
+    property real gone: 0
+    NumberAnimation { id: eat; target: root; property: "gone"; from: 0; to: 1; duration: 520; easing.type: Easing.InCubic; onFinished: root.absorbed() }
+    function mix(a, b) { return a + (b - a) * gone }
+
+    PanelWindow {
+        id: win
+        visible: server.trackedNotifications.values.length > 0 || eat.running
+        anchors { top: true; left: true; right: true }
+        implicitHeight: 720
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        mask: Region { item: column }
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: root.replying ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        Goo {
+            visible: root.docked
+            island: root.island; islandRadius: root.islandRadius
+            drop: eat.running ? Qt.rect(root.mix(root.lost.x, root.island.x + root.island.width / 2 - 30), root.mix(root.lost.y, root.island.y + root.island.height - 30), root.mix(root.lost.width, 60), root.mix(root.lost.height, 28)) : root.drop
+            stick: eat.running ? 56 * (1 - root.gone) : root.stick; color: root.skin
+        }
+
+        Column {
+            id: column
+            width: 500; spacing: 8
+            x: root.docked ? Math.max(12, Math.min(win.width - width - 12, root.island.x + root.island.width / 2 - width / 2))
+               : root.side === "left" ? 12 : win.width - width - 12
+            y: root.docked ? root.island.y + root.island.height + root.gap : 58
+            move: Transition { NumberAnimation { properties: "y"; duration: root.cfg.animationMs; easing.type: Easing.OutCubic } }
+
+            Repeater {
+                model: server.trackedNotifications
+                Rectangle {
+                    id: card
+                    required property var modelData
+                    required property int index
+                    readonly property bool typing: root.replying === modelData
+                    readonly property bool first: index === 0 && root.docked
+
+                    // p: вихід краплі з острова, exit: повернення назад
+                    property real p: 1
+                    property real exit: 0
+                    property bool timedOut: false
+                    function soft(v) { const x = Math.max(0, Math.min(1, v)); return x * x * (3 - 2 * x) }
+                    // спершу крапля стискається, а трохи згодом піднімається
+                    readonly property real squeeze: soft(exit / 0.7)
+                    readonly property real rise: p * (1 - soft((exit - 0.25) / 0.75))
+                    NumberAnimation { id: out; target: card; property: "p"; from: 0; to: 1; duration: 950; easing.type: Easing.InOutSine }
+                    NumberAnimation { id: back; target: card; property: "exit"; to: 1; duration: 780; onFinished: { if (card.first) root.absorbed(); card.finish() } }
+                    Component.onCompleted: { eat.stop(); if (first) out.start() }
+                    function close(timeout) {
+                        if (back.running) return
+                        timedOut = timeout
+                        if (root.docked) back.start(); else finish()
+                    }
+                    function finish() { if (timedOut) modelData.expire(); else modelData.dismiss() }
+
+                    readonly property real spread: {
+                        const q = Math.max(0, Math.min(1, (p - 0.3) / 0.7)) - 1
+                        return (1 + 2.4 * q * q * q + 1.4 * q * q) * (1 - squeeze)
+                    }
+                    property real full: typing ? 140 : 84
+                    Behavior on full { NumberAnimation { duration: 360; easing.type: Easing.OutBack } }
+                    width: 96 + (column.width - 96) * spread
+                    height: 32 + (full - 32) * spread
+                    radius: Math.min(38, height / 2); clip: true
+                    x: (column.width - width) / 2
+                    readonly property real lift: first ? -(root.gap + 32) * (1 - rise) : 0
+                    transform: Translate { y: card.lift }
+                    color: first ? "transparent" : root.skin
+                    NumberAnimation on scale { running: !card.first; from: 0.6; to: 1; duration: 460; easing.type: Easing.OutBack }
+                    NumberAnimation on opacity { id: fadeIn; running: !card.first; from: 0; to: 1; duration: 220 }
+                    Binding { target: card; property: "opacity"; when: !card.first && card.exit > 0; value: 1 - card.squeeze }
+                    Binding { target: card; property: "scale"; when: !card.first && card.exit > 0; value: 1 - 0.3 * card.squeeze }
+                    Component.onDestruction: {
+                        if (root.replying === modelData) root.replying = null
+                        // програма сама закрила сповіщення: крапля все одно повертається в острів
+                        if (first && exit < 1 && server.trackedNotifications.values.length === 0) { root.lost = root.drop; eat.restart() }
+                    }
+
+                    Binding { target: root; property: "drop"; when: card.first; restoreMode: Binding.RestoreNone; value: Qt.rect(column.x + card.x, column.y + card.y + card.lift, card.width, card.height) }
+                    Binding { target: root; property: "stick"; when: card.first; restoreMode: Binding.RestoreNone; value: 56 * (1 - Math.max(0, Math.min(1, (card.rise - 0.88) / 0.12))) * card.soft(card.rise / 0.4) }
+
+                    // мікрофон: запис, потім розпізнавання будь-якою мовою
+                    readonly property string wav: Quickshell.env("XDG_RUNTIME_DIR") + "/driftline-voice.wav"
+                    property string voice: ""
+                    onTypingChanged: if (!typing && rec.running) { voice = ""; rec.signal(2) }
+                    function mic() {
+                        if (rec.running) { voice = "work"; rec.signal(2) }
+                        else if (voice !== "work") { voice = "rec"; rec.running = true }
+                    }
+                    Process {
+                        id: rec
+                        command: ["pw-record", "--rate", "16000", "--channels", "1", "--format", "s16", card.wav]
+                        onExited: { if (card.voice === "work") stt.running = true; else card.voice = "" }
+                    }
+                    Process {
+                        id: stt
+                        command: ["sh", "-c", "whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f \"$1\"", "stt", card.wav, root.opts.voiceLang || "auto"]
+                        stdout: StdioCollector { onStreamFinished: {
+                            const t = text.replace(/\[[^\]]*\]/g, "").trim()
+                            if (t) field.text = (field.text ? field.text + " " : "") + t
+                            else Quickshell.execDetached(["notify-send", "Driftline", "Голос не розпізнано. Перевір модель і мікрофон."])
+                            card.voice = ""; field.forceActiveFocus()
+                        } }
+                    }
+
+                    function send() {
+                        if (!field.text.trim()) return
+                        root.replying = null
+                        modelData.sendInlineReply(field.text)
+                    }
+
+                    Item {
+                    id: body
+                    x: (card.width - width) / 2; width: column.width; height: parent.height
+                    opacity: Math.max(0, Math.min(1, (card.p - 0.7) / 0.3)) * (1 - card.soft(card.exit / 0.22))
+                    ClippingRectangle {
+                        x: 16; y: 16; width: 52; height: 52; radius: 26; color: root.cfg.accent
+                        Text { anchors.centerIn: parent; text: card.modelData.summary.charAt(0).toUpperCase(); color: "#000000"; font { pixelSize: 22; bold: true } }
+                        Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: card.modelData.image }
+                    }
+                    Text { x: 82; y: 16; width: 200; text: card.modelData.summary; textFormat: Text.PlainText; elide: Text.ElideRight; color: "#ffffff"; font { pixelSize: 16; bold: true } }
+                    Text { x: 290; y: 17; width: 90; text: card.modelData.appName; textFormat: Text.PlainText; elide: Text.ElideRight; color: "#64a8ff"; font.pixelSize: 13 }
+                    Text { x: 82; y: 42; width: 298; text: card.modelData.body; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: "#d0d0d5"; font.pixelSize: 14 }
+                    Row {
+                        anchors.right: parent.right; anchors.rightMargin: 16; y: 20; spacing: 10
+                        Round { label: "✓"; onClicked: card.close(false) }
+                        Round { label: "↩"; visible: card.modelData.hasInlineReply; onClicked: { root.replying = card.modelData; field.forceActiveFocus() } }
+                    }
+
+                    // мова зліва: підстрибує при кожній зміні
+                    Rectangle {
+                        id: lang
+                        x: 16; y: 84; width: langText.width + 24; height: 40; radius: 20; color: "#1c1c1e"
+                        visible: card.typing
+                        Text { id: langText; anchors.centerIn: parent; text: root.layout; color: root.cfg.accent; font.bold: true }
+                        NumberAnimation { id: hop; target: lang; property: "scale"; from: 1.3; to: 1; duration: 380; easing.type: Easing.OutBack }
+                        Connections { target: root; function onLayoutChanged() { hop.restart() } }
+                    }
+                    Rectangle {
+                        x: lang.x + lang.width + 8; y: 84; width: body.width - x - 124; height: 40; radius: 20; color: "#1c1c1e"
+                        visible: card.typing
+                        TextInput {
+                            id: field
+                            anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                            verticalAlignment: TextInput.AlignVCenter; clip: true; color: "#ffffff"; font.pixelSize: 14
+                            onAccepted: card.send()
+                            Keys.onEscapePressed: root.replying = null
+                        }
+                    }
+                    Round {
+                        id: micBtn
+                        anchors.right: parent.right; anchors.rightMargin: 70; y: 82; visible: card.typing
+                        label: card.voice === "work" ? "…" : "🎙"
+                        onClicked: card.mic()
+                        Rectangle {
+                            anchors.fill: parent; radius: 22; z: -1; color: "#ff453a"; visible: card.voice === "rec"
+                            NumberAnimation on scale { running: card.voice === "rec"; loops: Animation.Infinite; from: 1; to: 1.6; duration: 900 }
+                            NumberAnimation on opacity { running: card.voice === "rec"; loops: Animation.Infinite; from: 0.8; to: 0; duration: 900 }
+                        }
+                    }
+                    Text { visible: card.typing && card.voice !== ""; x: 82; y: 64; text: card.voice === "rec" ? "Говори… тисни 🎙, щоб закінчити" : "Розпізнаю…"; color: "#ff6b61"; font.pixelSize: 12 }
+                    Round { anchors.right: parent.right; anchors.rightMargin: 16; y: 82; label: "➤"; visible: card.typing; onClicked: card.send() }
+
+                    }
+                    // поки пишеш, сповіщення не зникає
+                    Timer { id: life; interval: root.opts.notifSec * 1000; running: !card.typing; onTriggered: card.close(true) }
+                    Connections { target: card.modelData; function onBodyChanged() { back.stop(); card.exit = 0; life.restart() } }
+                }
+            }
+        }
+    }
+}

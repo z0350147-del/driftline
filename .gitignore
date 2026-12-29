@@ -1,0 +1,20 @@
+# старі копії
+backup*/
+*.bak*
+*.old
+*.stage3
+*.tar.gz
+# створюється під час роботи
+usage.json
+matugen.out
+matugen.toml
+colors.lua
+__pycache__/
+keys.json
+keys.lua
+binds.json
+userbinds.lua
+
+# особисті налаштування
+settings.json
+widgets.json

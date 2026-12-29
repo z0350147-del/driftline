@@ -1,0 +1,84 @@
+# Driftline
+
+A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org). A dynamic island, a dock, desktop widgets, a lock screen, a launcher and settings, all animated.
+
+[Українською](README.uk.md) · [Watch the video](https://github.com/z0350147-del/driftline/releases/latest)
+
+![Driftline demo](docs/demo.webp)
+
+> The interface is in Ukrainian only for now. Translations are welcome.
+
+## What is inside
+
+- **Island** at the top: workspaces, clock, weather, music. It opens into quick settings, calendar, weather, notifications and power.
+- **Widgets**: 74 looks for clocks, players, lyrics, system meters, weather and notes. Drag them, resize them, put them on the desktop or the lock screen.
+- **Capture** on `Print`: area, window or screen, photo or video, drawing, text recognition.
+- **Music**: equalizer, synced lyrics, visualizers.
+- **94 themes**, or colours taken from your wallpaper. Animated wallpaper changes.
+- **Also**: dock, launcher, clipboard history, lock screen, polkit prompt, tray, volume display.
+
+| | |
+|---|---|
+| ![Quick settings](docs/menu.jpg) | ![Weather](docs/weather.jpg) |
+| Quick settings | Weather |
+| ![Equalizer](docs/music.jpg) | ![Themes](docs/themes.jpg) |
+| Equalizer | Themes |
+| ![Widget editor](docs/editor.jpg) | ![Capture](docs/capture.jpg) |
+| Widget editor | Capture |
+
+## Install
+
+Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2, on one 1920×1080 monitor. Other setups are untested. Hyprland must use the **Lua** config (`hyprland.lua`).
+
+```sh
+sudo pacman -S --needed quickshell hyprland cava grim wl-clipboard cliphist \
+  imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng tesseract-data-ukr \
+  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire wireplumber python curl
+git clone https://github.com/z0350147-del/driftline ~/.config/driftline
+ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua
+```
+
+Add this line to the end of `~/.config/hypr/hyprland.lua`, then log in again:
+
+```lua
+require("driftline")
+```
+
+To try the shell first without touching your Hyprland config, run `qs -p ~/.config/driftline`. Key bindings will not work that way.
+
+### Before you add it
+
+- `driftline.lua` **replaces your bindings** on the keys below and on a few `SUPER + ALT` combinations. It also sets window animations, rounding and border colours, and starts the shell at login.
+- Stop other bars and notification daemons (Waybar, Mako, Dunst), otherwise they will compete.
+- Choosing a theme writes `~/.config/kitty/driftline.conf` and adds one `include` line to `kitty.conf`.
+
+## Keys
+
+| Keys | Action |
+|---|---|
+| `SUPER + Space` | Launcher |
+| `SUPER + ,` | Settings |
+| `SUPER + F1` | Guide |
+| `SUPER + SHIFT + E` | Widget editor |
+| `SUPER + SHIFT + W` | Wallpapers |
+| `SUPER + SHIFT + M` | Music |
+| `SUPER + SHIFT + V` | Clipboard |
+| `Print` / `SHIFT + Print` | Photo / video |
+| `SUPER + SHIFT + L` | Lock |
+| `SUPER + Escape` | Power |
+
+All of them can be changed in Settings.
+
+## Network
+
+Weather comes from [Open-Meteo](https://open-meteo.com) for the city set in Settings (Kyiv by default). Lyrics come from [LRCLIB](https://lrclib.net): the track title and artist are sent only while lyrics are on screen.
+
+Your settings stay in `settings.json` and `widgets.json` next to the code. Git ignores both.
+
+## Uninstall
+
+Remove the `require("driftline")` line, `~/.config/hypr/driftline.lua` and `~/.config/driftline`. If you changed themes, also remove the `include driftline.conf` line from `kitty.conf`.
+
+## License
+
+[MIT](LICENSE)
