@@ -21,6 +21,7 @@ Item {
         const d = new Date(at), m = Math.floor((s.now - d) / 60000)
         return m < 1 ? L.t("щойно") : m < 60 ? m + L.t(" хв тому") : d.toDateString() === s.now.toDateString() ? Qt.formatTime(d, "HH:mm") : L.loc.toString(d, "d MMM, HH:mm")
     }
+    function enter(note) { if (!Apps.known(note)) return; Sfx.pick(); Apps.show(note); s.open = false }
     function dropApp(app) { s.keepNotes(s.notes.filter(x => x.app !== app)) }
     function dropOne(at) { s.keepNotes(s.notes.filter(x => x.at !== at)) }
 
@@ -123,7 +124,7 @@ Item {
                     onPressed: dragged = false
                     onPositionChanged: if (drag.active) dragged = true
                     onReleased: { if (Math.abs(card.x) > 140) n.dropApp(grp.modelData); else card.x = 0 }
-                    onClicked: if (!dragged) n.opened = grp.open ? "" : grp.modelData
+                    onClicked: if (!dragged) { if (grp.g.list.length === 1) n.enter(grp.top0); else n.opened = grp.open ? "" : grp.modelData }
                 }
                 ClippingRectangle {
                     x: 12; y: 12; width: 40; height: 40; radius: 13; color: Qt.alpha(n.accent, 0.25)
@@ -151,8 +152,9 @@ Item {
                             id: kid
                             required property var modelData
                             required property int index
-                            x: 24; width: 596; height: kid.modelData.body ? 48 : 38; radius: 15; color: Theme.fade(kx.containsMouse ? 0.1 : 0.05)
+                            x: 24; width: 596; height: kid.modelData.body ? 48 : 38; radius: 15; color: Theme.fade(kx.containsMouse || km.containsMouse ? 0.1 : 0.05)
                             transform: Appear { side: true; from: 30; delay: Math.min(kid.index, 8) * 35 }
+                            MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; cursorShape: Apps.known(kid.modelData) ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: n.enter(kid.modelData) }
                             Rectangle { x: -14; y: kid.height / 2 - 3; width: 6; height: 6; radius: 3; color: n.accent; opacity: 0.7 }
                             T { x: 16; y: kid.modelData.body ? 7 : 11; width: 420; maximumLineCount: 1; text: kid.modelData.text; font.bold: true }
                             T { x: 16; y: 26; width: 440; maximumLineCount: 1; text: kid.modelData.body ?? ""; opacity: 0.6; font.pixelSize: 12 }

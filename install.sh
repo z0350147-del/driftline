@@ -33,6 +33,8 @@ for a in "$@"; do case $a in
     --yes) yes=1 ;;
     --slack) want_slack=1 ;;
     --update) yes=1 act=update ;;
+    --missing) act=missing ;;
+    --missing=slackwater) act=missing PKGS=$SLACK_PKGS ;;   # чого бракує: питає scripts/update.sh
     --no-autostart) force_auto=0 ;;
     --terminal) want_term=1 ;;
     --no-terminal) want_term=0 ;;
@@ -44,6 +46,7 @@ for a in "$@"; do case $a in
     *) printf 'Usage: install.sh [--dry-run] [--yes [--terminal] [--no-autostart] [--lang=en|uk|de|es|pl] [--screen=NAME] [--others=all|bars|none] [--size=100] [--own-keys]] [--update]\n'; [ "$a" = --help ]; exit ;;
 esac; done
 [ "$(id -u)" != 0 ] || { echo "Run this as your normal user, not as root. It asks for your password when packages need it."; exit 1; }
+[ $act != missing ] || { ! command -v pacman > /dev/null || pacman -T $PKGS | xargs; exit 0; }
 [ $yes = 1 ] || { exec 3<> /dev/tty; } 2> /dev/null || { echo "This menu needs a terminal. Without one, use --yes."; exit 1; }
 
 # ── що вже є на цьому комп'ютері ──
@@ -61,7 +64,7 @@ look() {
     if [ -f "$slack/install.sh" ] && [ -f "$slack/Pane.qml" ]; then
         [ "$(readlink -f "$HOME/.local/bin/driftline-slack" 2> /dev/null)" = "$(readlink -f "$slack")/bin/driftline-slack" ] && has_slack=1
     elif [ -n "$(ls -A "$slack" 2> /dev/null)" ]; then slack_blocked=1; fi
-    # Slack ще не вийшов: доки його нема на GitHub, меню про нього мовчить
+    # Slackwater ще не вийшов: доки його нема на GitHub, меню про нього мовчить
     no_slack=0; [ $has_slack = 0 ] && [ -z "${DRIFTLINE_SLACK_REPO:-}" ] && [ ! -f "$slack/install.sh" ] && no_slack=1 want_slack=0
     has_term=0; [ $had = 1 ] && [ ! -f "$dir/scripts/term.sh" ] && want_term=0   # стара версія: спершу оновлення
     [ $had = 1 ] && [ -f "$dir/scripts/term.sh" ] && [ "$(bash "$dir/scripts/term.sh" status)" = on ] && has_term=1
@@ -91,9 +94,9 @@ version() { cat "$dir/VERSION" 2> /dev/null; }
 update_text() {
     local a= b=; [ $had = 1 ] && a=$(cat "$TMP/shell"); [ $has_slack = 1 ] && b=$(cat "$TMP/slack")
     if [ $had = 1 ] && [ -z "$a" ] || [ $has_slack = 1 ] && [ -z "$b" ]; then echo "Checking for a new version..."
-    elif [ "$a" = new ] && [ "$b" = new ]; then echo "New versions of Driftline and Slack are out. Your settings stay."
+    elif [ "$a" = new ] && [ "$b" = new ]; then echo "New versions of Driftline and Slackwater are out. Your settings stay."
     elif [ "$a" = new ]; then echo "A new version of Driftline is out. You have $(version). Your settings stay."
-    elif [ "$b" = new ]; then echo "A new version of Slack is out."
+    elif [ "$b" = new ]; then echo "A new version of Slackwater is out."
     elif [ "$a$b" != "${a/offline/}$b" ] || [ "$b" = offline ]; then echo "Could not check for a new version. Is the internet on?"
     elif [ "$a" = dirty ] || [ "$b" = dirty ]; then echo "You changed the code yourself, so it can't be updated from here."
     elif [ "$a" = own ] || [ "$b" = own ]; then echo "This copy was not downloaded from GitHub, so it can't be updated from here."
@@ -163,9 +166,9 @@ menu() {
         m=$(missing); n=$(wc -w <<< "$m")
         if [ $had = 1 ]; then row 0 done "Driftline" "Already here: ${dir/#$HOME/\~}"
         else row 0 1 "Driftline" "The shell: island, dock, widgets, lock screen."; fi
-        if [ $no_slack = 1 ]; then :; elif [ $has_slack = 1 ]; then row 1 done "Slack file manager" "Already here: ${slack/#$HOME/\~}"
-        elif [ $slack_blocked = 1 ]; then row 1 0 "Slack file manager" "${slack/#$HOME/\~} already has other files in it."
-        else row 1 $want_slack "Slack file manager" "Optional. Made for Driftline, in the same colours. Apps will use it too when you open or save a file."; fi
+        if [ $no_slack = 1 ]; then :; elif [ $has_slack = 1 ]; then row 1 done "Slackwater file manager" "Already here: ${slack/#$HOME/\~}"
+        elif [ $slack_blocked = 1 ]; then row 1 0 "Slackwater file manager" "${slack/#$HOME/\~} already has other files in it."
+        else row 1 $want_slack "Slackwater file manager" "Optional. Made for Driftline, in the same colours. Apps will use it too when you open or save a file."; fi
         if [ $has_term = 1 ]; then row 2 done "Driftline terminal" "The Driftline look is on."
         elif [ $had = 1 ] && [ ! -f "$dir/scripts/term.sh" ]; then row 2 0 "Driftline terminal" "Comes with the next version. Update first."
         else row 2 $want_term "Driftline terminal" "Optional. Kitty that opens fish, with a gliding cursor, theme colours and a short prompt. Your own configs stay, and you can turn it on or off later in Settings, Animations."; fi
@@ -348,7 +351,7 @@ finish() {
         if [ $want_auto = 1 ] || [ $linked = 1 ]; then put "Super + D          find and open apps"; { [ $had = 0 ] && [ $pick_keys = 1 ] && put "Super + Q          terminal"; }; put "Super + ,          settings"; put "Super + F1         guide to everything else"
         else put "Start it with      qs -p ${dir/#$HOME/\~}"; put "Settings           Settings in the island menu"; fi
         put ""; wrap "Change things in Settings. The settings.json file appears in ${dir/#$HOME/\~} after the first start." "$D"
-        [ $want_slack = 1 ] && [ -z "$FAILED" ] && wrap "Log out and back in once, so every app starts using Slack." "$D"
+        [ $want_slack = 1 ] && [ -z "$FAILED" ] && wrap "Log out and back in once, so every app starts using Slackwater." "$D"
         [ -n "$bars" ] && wrap "Turn off $bars, or it will overlap with Driftline." "$A"
         put ""
         if [ $can = 1 ]; then put "${D}Enter starts Driftline   Q closes"; else put "${D}Enter closes"; fi
@@ -381,16 +384,16 @@ while :; do
     else trap 'quit "" 130' INT TERM; while :; do menu; [ $act = install ] && [ $had = 0 ] || break; setup && break; done; fi
     STEPS=() NAMES=() STATE=(); PLAN=$(missing)
     [ -n "$PLAN" ] && step "Install packages" do_packages
-    bad_slack="Slack is not installed."
+    bad_slack="Slackwater is not installed."
     if [ $act = update ]; then
-        bad_slack="Slack is not updated."
+        bad_slack="Slackwater is not updated."
         is shell new && step "Update Driftline" do_update
-        [ $has_slack = 1 ] && is slack new && step "Update Slack" do_slack_update
+        [ $has_slack = 1 ] && is slack new && step "Update Slackwater" do_slack_update
     else
     [ $had = 0 ] && step "Download Driftline" do_shell && step "Save your choices" do_choices
     [ $want_auto = 1 ] && [ $linked = 0 ] && step "Add it to Hyprland" do_config
     [ $want_term = 1 ] && [ $has_term = 0 ] && step "Set up the terminal" do_term
-    if [ $want_slack = 1 ] && [ $has_slack = 0 ]; then [ -f "$slack/install.sh" ] || step "Download Slack" do_slack; step "Make Slack the file manager" do_slack_setup; fi
+    if [ $want_slack = 1 ] && [ $has_slack = 0 ]; then [ -f "$slack/install.sh" ] || step "Download Slackwater" do_slack; step "Make Slackwater the file manager" do_slack_setup; fi
     fi
     if [ -n "$PLAN" ] && [ $dry = 0 ] && ! sudo -n true 2> /dev/null; then
         leave_ui; echo "Installing packages needs your password."

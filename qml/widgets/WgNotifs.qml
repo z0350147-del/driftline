@@ -28,6 +28,7 @@ Item {
                 width: 316; height: 40
                 Rectangle { width: 4; height: 34; y: 2; radius: 2; color: v.accent }
                 T { x: 16; width: 220; text: r.modelData.text; font.bold: true } T { x: 16; y: 20; width: 300; text: r.modelData.body || r.modelData.app; opacity: 0.6; font.pixelSize: 12; maximumLineCount: 1 }
+                MouseArea { anchors.fill: parent; enabled: v.live; cursorShape: Apps.known(r.modelData) ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: Apps.show(r.modelData) }
                 T { anchors.right: parent.right; text: v.ago(r.modelData.at); opacity: 0.5; font.pixelSize: 11 }
             } } }
     }

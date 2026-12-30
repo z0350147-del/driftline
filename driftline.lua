@@ -150,11 +150,18 @@ local built = {
 }
 -- спершу типові, тоді змінені людиною: її вибір завжди сильніший
 for _, b in ipairs(built) do if not keys[b[1]] then own(b[2], ipc .. b[3], b[4]) end end
-for _, b in ipairs(built) do if keys[b[1]] then own(keys[b[1]], ipc .. b[3], b[4]) end end
+-- порожній рядок: людина прибрала клавішу
+for _, b in ipairs(built) do if keys[b[1]] and keys[b[1]] ~= "" then own(keys[b[1]], ipc .. b[3], b[4]) end end
 
 -- файловий менеджер, якщо його поставили разом з оболонкою
 local files = io.open(os.getenv("HOME") .. "/.local/bin/driftline-slack")
 if files then files:close(); own("SUPER + E", os.getenv("HOME") .. "/.local/bin/driftline-slack") end
+
+-- клавіші, які людина прибрала зовсім, чиї б вони не були; пишуть налаштування
+local okOff, off = pcall(dofile, home .. "off.lua")
+if okOff and type(off) == "table" then for _, k in ipairs(off) do pcall(hl.unbind, k) end end
+-- розкладки клавіатури, якщо їх вибрали в налаштуваннях
+pcall(dofile, home .. "kb.lua")
 
 pcall(dofile, home .. "colors.lua")
 -- якщо оболонка впаде під час блокування, сеанс можна відновити

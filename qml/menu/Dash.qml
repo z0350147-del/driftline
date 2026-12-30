@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
 import qs.qml.core
+import qs.qml.ai
 
 Column {
     id: dash
@@ -24,7 +25,7 @@ Column {
     }
     property bool shots: false
     Timer { id: waitShut; property string what; interval: 520; onTriggered: if (what === "color") dash.s.tools.pickColor(); else if (what === "full") dash.s.tools.wholeScreen(); else dash.s.tools.capture(what === "record", what === "text" ? "text" : "") }
-    readonly property bool typing: calendarTab.typing || notesTab.typing
+    readonly property bool typing: calendarTab.typing || notesTab.typing || aiTab.typing
 
     readonly property color tileColor: Theme.alt("#1c1c1e", Theme.fade(0.07))
 
@@ -77,7 +78,7 @@ Column {
     }
 
     Section {
-        visible: dash.tab < 5 || dash.tab === 8
+        visible: dash.tab < 5 || dash.tab >= 8
         order: 0; height: 72
         Row {
             x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 16
@@ -114,21 +115,24 @@ Column {
         }
     }
 
+    readonly property var tabs: [[L.t("Головна"), 0], [L.t("Календар"), 1], [L.t("Погода"), 2], [L.t("Сповіщення"), 3], [L.t("Нотатки"), 8]].concat(cfg.aiTab ? [[L.t("ШІ"), 9]] : [], [[L.t("Вимкнення і сон"), 4]])
+    onTabsChanged: if (tab === 9 && !cfg.aiTab) tab = 0
+    readonly property real tabW: 880 / tabs.length
     // сегментний перемикач вкладок
     Section {
-        visible: dash.tab < 5 || dash.tab === 8
+        visible: dash.tab < 5 || dash.tab >= 8
         order: 1; height: 40
         Rectangle { anchors.fill: parent; radius: 20; color: dash.tileColor }
         Rectangle {
-            x: [0, 1, 2, 3, 5, 0, 0, 0, 4][dash.tab] * 880 / 6 + 3; y: 3; width: 880 / 6 - 6; height: 34; radius: 17; color: Theme.alt("#48484a", Theme.fade(0.16))
+            x: Math.max(0, dash.tabs.findIndex(t => t[1] === dash.tab)) * dash.tabW + 3; y: 3; width: dash.tabW - 6; height: 34; radius: 17; color: Theme.alt("#48484a", Theme.fade(0.16))
             Behavior on x { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         }
         Repeater {
-            model: [[L.t("Головна"), 0], [L.t("Календар"), 1], [L.t("Погода"), 2], [L.t("Сповіщення"), 3], [L.t("Нотатки"), 8], [L.t("Вимкнення і сон"), 4]]
+            model: dash.tabs
             Item {
                 required property var modelData
                 required property int index
-                x: index * 880 / 6; width: 880 / 6; height: 40
+                x: index * dash.tabW; width: dash.tabW; height: 40
                 T { anchors.centerIn: parent; text: parent.modelData[0]; font.bold: dash.tab === parent.modelData[1]; opacity: dash.tab === parent.modelData[1] ? 1 : 0.6 }
                 MouseArea { anchors.fill: parent; onClicked: dash.tab = parent.modelData[1] }
             }
@@ -234,7 +238,7 @@ Column {
     }
 
     Item {
-        width: 880; height: dash.tab >= 5 && dash.tab < 8 ? 440 : 300; visible: dash.tab > 0
+        width: 880; height: dash.tab >= 5 && dash.tab < 8 ? 440 : dash.tab === 9 ? 380 : 300; visible: dash.tab > 0
         transform: Appear { side: true; from: 60; key: dash.tab }
         NumberAnimation on opacity { id: fadeIn; from: 0; to: 1; duration: 300 }
         Connections { target: dash; function onTabChanged() { fadeIn.restart() } }
@@ -243,6 +247,7 @@ Column {
         Extra { x: 160; width: 560; cfg: dash.cfg; s: dash.s; page: dash.tab; visible: dash.tab === 4 }
         NoteStage { cfg: dash.cfg; s: dash.s; visible: dash.tab === 3 }
         NotesTab { id: notesTab; cfg: dash.cfg; visible: dash.tab === 8 }
+        AiTab { id: aiTab; cfg: dash.cfg; s: dash.s; visible: dash.tab === 9 }
         MusicStage { cfg: dash.cfg; s: dash.s; visible: dash.tab === 5; onBack: dash.tab = 0 }
         LinkStage { id: link; vpn: dash.s.vpn; cfg: dash.cfg; mode: "wifi"; visible: dash.tab === 6; onBack: dash.tab = 0 }
         LinkStage { vpn: dash.s.vpn; cfg: dash.cfg; mode: "bt"; visible: dash.tab === 7; onBack: dash.tab = 0 }

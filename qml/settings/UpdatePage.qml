@@ -7,18 +7,18 @@ Item {
     id: p
     property var cfg
     signal changed(string key, var value)
-    readonly property bool can: Updates.mode === "ok" || Updates.mode === ""
-    readonly property bool ask: Updates.fresh && can && !Updates.busy && !Updates.checking
+    readonly property bool ask: Updates.fresh && Updates.can && !Updates.busy && !Updates.checking
     onVisibleChanged: if (visible) { Updates.look(); if (Date.now() - (Updates.known.at ?? 0) > 600000) Updates.check(); mark.rise() }
 
-    readonly property string title: Updates.phase === "fetch" ? L.t("Завантажую оновлення") : Updates.phase === "restart" ? L.t("Перезапускаю панель")
+    readonly property string title: Updates.phase === "fetch" ? L.t("Завантажую оновлення") : Updates.phase === "pkgs" ? L.t("Доставляю програми") : Updates.phase === "restart" ? L.t("Перезапускаю панель")
         : Updates.checking ? L.t("Шукаю оновлення") : Updates.fresh ? L.t("Вийшла версія ") + Updates.latest
         : Updates.error === "net" ? L.t("Не вдалося перевірити") : Updates.latest ? L.t("У тебе найновіша версія") : L.t("Ще не перевіряв")
-    readonly property string sub: Updates.busy ? L.t("Панель на мить зникне й повернеться сама")
+    readonly property string sub: Updates.phase === "pkgs" ? L.t("Введи пароль, якщо спитає") : Updates.busy ? L.t("Панель на мить зникне й повернеться сама")
         : Updates.why || L.t("Зараз стоїть ") + Updates.version
-    readonly property string hint: ({ nogit: L.t("Цю копію встановлено не через git, тому кнопка її не оновить. Нову версію можна взяти на GitHub."),
-        foreign: L.t("Ця копія не прив’язана до GitHub Driftline, тому кнопка її не чіпає. Онови її через git."),
-        dirty: L.t("Ти змінював файли Driftline. Щоб нічого не затерти, онови сам: git stash, git pull, git stash pop.") })[Updates.mode] ?? ""
+    readonly property string hint: ({ own: L.t("Це робоча копія: у ній пишуть код, тому кнопка її не чіпає"),
+        foreign: L.t("Ця копія стежить за іншим сховищем, не за GitHub Driftline, тому кнопка її не чіпає"),
+        nogit: L.t("Тека Driftline лежить усередині іншого сховища git або закрита для запису, тому кнопка її не чіпає"),
+        dirty: Updates.fresh ? L.t("Ти змінював файли Driftline. Оновлення збереже твої зміни") : "" })[Updates.mode] ?? ""
 
     // ── стан і кнопка ──
     Rectangle {
@@ -44,44 +44,47 @@ Item {
                 NumberAnimation { target: halo; property: "opacity"; from: 0.7; to: 0; duration: 1600 }
             }
         }
-        T { x: 184; y: 52; width: 370; text: p.title; font { pixelSize: 24; bold: true } onTextChanged: hop.restart(); transform: Translate { id: th } NumberAnimation { id: hop; target: th; property: "y"; from: 14; to: 0; duration: 420; easing.type: Easing.OutBack } }
-        T { x: 184; y: 88; width: 370; text: p.sub; font.pixelSize: 14; wrapMode: Text.Wrap; maximumLineCount: 2; opacity: 0.65 }
+        T { x: 184; y: 52; width: 580 - (hold.upd ? hold.width : go.width); text: p.title; font { pixelSize: 24; bold: true } onTextChanged: hop.restart(); transform: Translate { id: th } NumberAnimation { id: hop; target: th; property: "y"; from: 14; to: 0; duration: 420; easing.type: Easing.OutBack } }
+        T { x: 184; y: 88; width: 580 - (hold.upd ? hold.width : go.width); text: p.sub; font.pixelSize: 14; wrapMode: Text.Wrap; maximumLineCount: 2; opacity: 0.65 }
+        HoldBtn {
+            id: hold
+            readonly property bool upd: p.ask || Updates.busy
+            visible: upd; cfg: p.cfg; anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(236, Math.min(280, implicitWidth + 12)); height: 56; size: 15; icon: Updates.busy ? "restart" : "down"; label: Updates.busy ? L.t("Оновлюю") : L.t("Затисни, щоб оновити")
+            busy: Updates.busy; progress: Updates.progress; onHeld: Updates.run()
+        }
         Rectangle {
             id: go
-            readonly property bool on: p.ask
-            readonly property bool dead: Updates.busy || Updates.checking
+            visible: !hold.upd
+            readonly property bool dead: Updates.checking
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter
             width: 200; height: 56; radius: 28; clip: true
-            color: on ? p.cfg.color1 : gm.containsMouse && !dead ? Theme.fade(0.18) : Theme.fade(0.1)
+            color: gm.containsMouse && !dead ? Theme.fade(0.18) : Theme.fade(0.1)
             Behavior on color { ColorAnimation { duration: 260 } }
-            scale: gm.pressed && !dead ? 0.94 : gm.containsMouse && on ? 1.04 : 1
+            scale: gm.pressed && !dead ? 0.94 : 1
             Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
-            // поступ, поки оновлюється
-            Rectangle { height: parent.height; radius: 28; color: Qt.alpha(p.cfg.color1, 0.45); visible: Updates.busy; width: !Updates.busy ? 56 : Updates.phase === "fetch" ? 120 : 190; Behavior on width { NumberAnimation { duration: 2600; easing.type: Easing.OutCubic } } }
             Row {
                 anchors.centerIn: parent; spacing: 10
                 Icon {
                     id: gi
-                    anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; name: p.ask ? "down" : "restart"; tint: go.on ? Theme.bg : Theme.text
+                    anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; name: "restart"; tint: Theme.text
                     RotationAnimation on rotation { running: p.visible && go.dead; from: 0; to: 360; duration: 1100; loops: Animation.Infinite; onStopped: gi.rotation = 0 }
-                    SequentialAnimation on anchors.verticalCenterOffset {
-                        running: p.visible && p.ask; loops: Animation.Infinite; onStopped: gi.anchors.verticalCenterOffset = 0
-                        NumberAnimation { to: 4; duration: 420; easing.type: Easing.InOutSine } NumberAnimation { to: -2; duration: 420; easing.type: Easing.InOutSine } NumberAnimation { to: 0; duration: 200 } PauseAnimation { duration: 700 }
-                    }
                 }
-                T { anchors.verticalCenter: parent.verticalCenter; text: Updates.busy ? L.t("Оновлюю") : Updates.checking ? L.t("Перевіряю") : p.ask ? L.t("Оновити") : L.t("Перевірити"); font { pixelSize: 16; bold: true } color: go.on ? Theme.bg : Theme.text }
+                T { anchors.verticalCenter: parent.verticalCenter; text: Updates.checking ? L.t("Перевіряю") : L.t("Перевірити"); font { pixelSize: 16; bold: true } }
             }
             Pulse { id: pulse; tint: p.cfg.color1 }
-            MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { if (go.dead) return; pulse.hit(); if (p.ask) Updates.run(); else Updates.check() } }
+            MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { if (go.dead) return; pulse.hit(); Updates.check() } }
         }
     }
 
     // ── чому кнопка тут не допоможе ──
     Rectangle {
         id: note
-        y: 188; width: 808; height: p.hint ? 50 : 0; visible: p.hint !== ""; radius: 18; color: Qt.alpha(p.cfg.color1, 0.14)
-        Icon { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; name: "help"; tint: p.cfg.color1 }
-        T { x: 50; width: 740; anchors.verticalCenter: parent.verticalCenter; text: p.hint }
+        readonly property bool poor: Updates.lack !== "" && !Updates.busy && !p.ask    // оновлення саме доставить, чого бракує
+        y: 188; width: 808; height: 50; visible: poor || p.hint !== ""; radius: 18; color: Qt.alpha(p.cfg.color1, 0.14)
+        Icon { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; name: note.poor ? "down" : "help"; tint: p.cfg.color1 }
+        T { x: 50; width: note.poor ? 550 : 740; anchors.verticalCenter: parent.verticalCenter; text: note.poor ? L.t("Бракує програм: ") + Updates.lack.split(" ").join(", ") : p.hint }
+        HoldBtn { visible: note.poor; cfg: p.cfg; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 180; height: 34; size: 13; label: L.t("Затисни, щоб додати"); onHeld: Updates.supply() }
     }
 
     Column {

@@ -25,7 +25,13 @@ for d in /sys/class/drm/card*/device; do
         [ "$o" = 1 ] && command -v nvidia-smi >/dev/null && IFS=', ' read -r b t < <(timeout 1 nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null)
         [[ $t =~ ^[0-9]+$ ]] && t=$((t * 1000))
     else
+        # датчик AMD показує одну мить і часто каже 100, коли карта майже спить: беремо середнє з кількох
         { read -r b < "$d/gpu_busy_percent"; } 2>/dev/null
+        if [[ $b =~ ^[0-9]+$ ]]; then
+            [ -n "${z:-}" ] || exec {z}<> <(:)
+            for _ in 1 2 3 4 5 6 7 8 9; do read -rt 0.02 -u "$z"; read -r x < "$d/gpu_busy_percent" && b=$((b + x)); done 2>/dev/null
+            b=$((b / 10))
+        fi
         for f in "$d"/hwmon/hwmon*/temp1_input; do { read -r t < "$f"; } 2>/dev/null; break; done
     fi
     [[ $t =~ ^[0-9]+$ ]] || t=0

@@ -46,6 +46,20 @@ Flickable {
         id: keyStore; path: Quickshell.shellPath("keys.json"); blockLoading: true; printErrors: false
         onLoaded: try { b.over = JSON.parse(text()) } catch (e) {}
     }
+    // прибрані клавіші: Hyprland їх забуває, хоч би хто їх поставив
+    property var off: []
+    FileView { id: offStore; path: Quickshell.shellPath("off.json"); blockLoading: true; printErrors: false; onLoaded: try { b.off = JSON.parse(text()) } catch (e) {} }
+    FileView { id: offLua; path: Quickshell.shellPath("off.lua"); printErrors: false; onSaved: reload.restart() }
+    function applyOff(next) {
+        off = next; offStore.setText(JSON.stringify(next))
+        offLua.setText("-- пише Driftline, не редагуй\nreturn {\n" + next.map(k => "    " + JSON.stringify(k) + ",\n").join("") + "}\n")
+    }
+    function remove(keys) {
+        const x = builtin.find(x => keysOf(x) === keys)
+        if (x) { const n = Object.assign({}, over); n[x[0]] = ""; applyKeys(n) }
+        else if (items.some(i => i.keys === keys)) apply(items.filter(i => i.keys !== keys))
+        else if (off.indexOf(keys) < 0) applyOff(off.concat(keys))
+    }
     // повний набір клавіш для вікон і програм; ставить driftline.lua
     property bool full: false
     FileView { id: baseLua; path: Quickshell.shellPath("base.lua"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload(); onLoaded: b.full = /true/.test(text()); onSaved: reload.restart() }
@@ -95,7 +109,9 @@ Flickable {
         const target = rec
         const busy = usedBy(keys, target === "new" ? "my:" + editing : target)
         rec = ""; trap.focus = false
+        if (target === "off") { if (busy || works(keys)) remove(keys); else warn = keys + L.t(" нічого не робить, прибирати нема чого"); return }
         if (busy) { warn = keys + L.t(" уже зайнято: ") + busy; return }
+        if (off.indexOf(keys) >= 0) applyOff(off.filter(k => k !== keys))
         warn = works(keys) ? keys + L.t(" уже має дію в Hyprland, твоя її замінить") : ""
         if (target === "new") { combo = keys; return }
         const next = Object.assign({}, over)
@@ -255,6 +271,19 @@ Flickable {
             MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.play(b.here ? "off" : "on"); b.here = !b.here; desksLua.setText("return " + b.here + "\n") } }
         }
 
+        Rectangle {
+            width: col.width; height: 66 + (b.off.length ? offs.height + 14 : 0); radius: 18; color: Theme.fade(b.rec === "off" ? 0.14 : 0.055)
+            border { width: b.rec === "off" ? 2 : 0; color: b.cfg.color1 }
+            T { x: 18; y: 13; text: L.t("Прибрати клавішу"); font { pixelSize: 15; bold: true } }
+            T { x: 18; y: 37; width: 560; opacity: 0.6; font.pixelSize: 12; text: b.rec === "off" ? L.t("Натисни комбінацію… (Esc скасує)") : L.t("Будь-яку, навіть із твого конфігу Hyprland. Повернути можна тут же") }
+            Pill { anchors.right: parent.right; anchors.rightMargin: 14; y: 16; label: b.rec === "off" ? L.t("Слухаю…") : L.t("Вибрати"); onClicked: b.listen("off") }
+            Flow {
+                id: offs
+                x: 18; y: 66; width: parent.width - 36; spacing: 8
+                Repeater { model: b.off; Pill { required property string modelData; label: modelData + "  ↩"; onClicked: b.applyOff(b.off.filter(k => k !== modelData)) } }
+            }
+        }
+
         T { topPadding: 6; text: L.t("Вбудовані"); font { pixelSize: 15; bold: true } }
         T { opacity: 0.55; font.pixelSize: 12; text: L.t("Зелена крапка: Hyprland бачить клавішу. ▶ запускає дію без клавіатури.") }
         Repeater {
@@ -265,9 +294,10 @@ Flickable {
                 readonly property bool live: b.rec === modelData[0]
                 width: col.width; height: 48; radius: 14; color: Theme.fade(live ? 0.14 : 0.05)
                 border { width: live ? 2 : 0; color: b.cfg.color1 }
-                Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 4.5; visible: b.ready; color: b.works(b.keysOf(own.modelData)) ? "#6ee7a8" : "#ff6b61" }
+                Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 4.5; visible: b.ready && b.keysOf(own.modelData) !== ""; color: b.works(b.keysOf(own.modelData)) ? "#6ee7a8" : "#ff6b61" }
                 T { x: 32; anchors.verticalCenter: parent.verticalCenter; text: own.modelData[2]; font.pixelSize: 14 }
                 Caps { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: !own.live; keys: b.over[own.modelData[0]] ?? own.modelData[1] }
+                T { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: !own.live && b.keysOf(own.modelData) === ""; opacity: 0.5; text: L.t("Прибрано") }
                 T { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: own.live; text: L.t("Натисни нову комбінацію… (Esc скасує)") }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
@@ -281,6 +311,7 @@ Flickable {
                     }
                     Pill { label: "▶"; onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(own.modelData[3].split(" "))) }
                     Pill { label: L.t("Змінити"); onClicked: b.listen(own.modelData[0]) }
+                    Pill { visible: b.keysOf(own.modelData) !== ""; label: "✕"; onClicked: b.remove(b.keysOf(own.modelData)) }
                 }
             }
         }
