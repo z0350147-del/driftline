@@ -497,7 +497,7 @@ ShellRoot {
         screen: Screens.seat
         anchors { top: true; left: true; right: true }
         implicitHeight: 720
-        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.open && (!Ai.busy || Ai.asking) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusiveZone: Screens.many ? Screens.over : 50
         // монітор, на якому стояв острів, від'єднали: вікно закрилось разом із ним, відкриваємо знову
         id: bar
