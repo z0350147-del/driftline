@@ -58,7 +58,7 @@ own("XF86MonBrightnessUp", ipc .. "tools brighter 10", { repeating = true, locke
 own("XF86MonBrightnessDown", ipc .. "tools brighter -10", { repeating = true, locked = true })
 own("XF86PowerOff", ipc .. "power toggle")
 own("SHIFT + Print", ipc .. "tools video")
-own("SUPER + SHIFT + Print", ipc .. "tools shotFull")
+own("SUPER + SHIFT + Print", ipc .. "tools shotFull", { locked = true })
 for i = 1, 10 do
     own("SUPER + ALT + " .. i % 10, hl.dsp.focus({ workspace = i }))
     own("SUPER + ALT + SHIFT + " .. i % 10, hl.dsp.window.move({ workspace = i }))
@@ -76,8 +76,8 @@ for _, b in ipairs({
     { "music", "SUPER + SHIFT + M", "music toggle" },
     { "tray", "SUPER + T", "tray toggle" },
     { "notes", "SUPER + SHIFT + N", "menu open 3" },
-    { "shot", "Print", "tools shot" },
-    { "shotFull", "SUPER + Print", "tools shotFull" },
+    { "shot", "Print", "tools shot", { locked = true } },
+    { "shotFull", "SUPER + Print", "tools shotFull", { locked = true } },
     { "ocr", "SUPER + SHIFT + T", "tools ocr" },
     { "color", "SUPER + SHIFT + C", "tools color" },
     { "emoji", "SUPER + period", "launcher emoji" },
@@ -85,7 +85,11 @@ for _, b in ipairs({
     { "lock", "SUPER + SHIFT + L", "lock lock" },
     { "power", "SUPER + Escape", "power toggle" },
     { "guide", "SUPER + F1", "settings page 16" },
-}) do own(keys[b[1]] or b[2], ipc .. b[3]) end
+}) do own(keys[b[1]] or b[2], ipc .. b[3], b[4]) end
+
+-- файловий менеджер, якщо його поставили разом з оболонкою
+local files = io.open(os.getenv("HOME") .. "/.local/bin/driftline-slack")
+if files then files:close(); own("SUPER + E", os.getenv("HOME") .. "/.local/bin/driftline-slack") end
 
 pcall(dofile, home .. "colors.lua")
 -- якщо оболонка впаде під час блокування, сеанс можна відновити
@@ -94,5 +98,5 @@ pcall(dofile, home .. "userbinds.lua")
 
 -- driftline-autostart
 hl.on("hyprland.start", function()
-    hl.exec_cmd("sh -c 'sleep 1; qs -p " .. home .. "'")
+    hl.exec_cmd("sh -c 'sleep 1; exec bash " .. home .. "scripts/run.sh'")
 end)

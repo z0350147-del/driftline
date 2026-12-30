@@ -5,6 +5,16 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import QtQuick
+import qs.qml.core
+import qs.qml.island
+import qs.qml.menu
+import qs.qml.apps
+import qs.qml.dock
+import qs.qml.lock
+import qs.qml.wall
+import qs.qml.settings
+import qs.qml.welcome
+import qs.qml.widgets
 
 ShellRoot {
     id: root
@@ -17,7 +27,17 @@ ShellRoot {
     property bool fresh: false
     function greet() { booting = true; guard.interval = 30000; guard.restart(); hello.active = true }
     function intro() { if (fresh) { fresh = false; greet(); return } if (cfg.intro === "off") { booting = false; return } booting = true; guard.restart(); splash.active = true }
-    function begin() { if (!once.ready || !file.loaded || once.seen) return; once.seen = true; if (once.played) booting = false; else { once.played = true; intro() } }
+    function begin() {
+        if (!once.ready || !file.loaded || once.seen) return
+        once.seen = true
+        if (once.played) { booting = false; return }
+        once.played = true
+        // розмір панелі змінили: вертаємось одразу, без заставки
+        if (Quickshell.env("DRIFT_FRESH") === "1") fresh = true
+        if (!Screens.quiet || fresh) { Screens.fresh = fresh; intro(); return }
+        booting = false
+        const p = Quickshell.env("DRIFT_PAGE"); if (p) prefs.openPage(Number(p))
+    }
     PersistentProperties { id: once; reloadableId: "intro"; property bool played: false; property bool ready: false; property bool seen: false; onLoaded: { seen = false; ready = true; root.begin() } }
     Timer { id: guard; interval: 6000; running: true; onTriggered: root.booting = false }
     onBootingChanged: if (!booting) hush.restart()
@@ -47,7 +67,7 @@ ShellRoot {
         writer.stop(); file.writeAdapter(); paint.restart()
     }
     // matugen.sh читає налаштування з файла: даємо йому записатись
-    Timer { id: paint; interval: 400; onTriggered: Quickshell.execDetached(["bash", Quickshell.shellPath("matugen.sh")]) }
+    Timer { id: paint; interval: 400; onTriggered: Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/matugen.sh")]) }
     function autoTheme(on) {
         cfg.autoTheme = on; cfg.autoPhase = ""
         // теперішня тема стає денною або вечірньою, як їй личить
@@ -69,7 +89,7 @@ ShellRoot {
     property var wx: null       // повний прогноз для віджетів
     readonly property bool locked: locker.locked
     // гра чи відео на весь екран: острова й стола не видно
-    readonly property bool covered: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    readonly property bool covered: Screens.covered
     signal measured()           // прийшли свіжі дані про систему
     function say(icon, text) { capsule.flash(icon, text, "✓") }
     WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
@@ -118,8 +138,8 @@ ShellRoot {
     Lyrics { id: lyricsKit; p: root.player }
     property var levels: []
     Process {
-        running: !!root.player?.isPlaying
-        command: ["cava", "-p", Quickshell.shellPath("cava.conf")]
+        running: !!root.player?.isPlaying && (!Load.heavy || root.open)
+        command: ["cava", "-p", Quickshell.shellPath("assets/cava.conf")]
         stdout: SplitParser { onRead: line => root.levels = line.split(";").map(Number) }
         onRunningChanged: if (!running) root.levels = []
     }
@@ -147,33 +167,35 @@ ShellRoot {
     function settingsOpen() { open = false; prefs.open = true }
     function save(key, value) {
         if (key.startsWith("_") && writer.running) { writer.stop(); file.writeAdapter() }
-        if (key === "_setwall") Quickshell.execDetached(["bash", Quickshell.shellPath("wall.sh"), value])
+        if (key === "_setwall") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), value])
         else if (key === "_autoTheme") autoTheme(value)
         else if (key === "_matugen" && cfg.autoTheme) {
             // разом з автотемою: зі шпалери беремо і денні, і вечірні кольори
             cfg.themeDay = cfg.themeNight = "matugen"; cfg.autoPhase = ""; turnTheme()
         }
-        else if (key === "_matugen") Quickshell.execDetached(["bash", Quickshell.shellPath("matugen.sh")])
+        else if (key === "_matugen") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/matugen.sh")])
         else if (key === "_wall") { prefs.open = false; picker.open = true }
         else if (key === "_widgetEdit") { prefs.open = false; desk.start(false) }
         else if (key === "_widgetEditLock") { prefs.open = false; desk.start(true) }
+        else if (key === "_looks") prefs.openLooks(value)
         else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
-        else if (key === "_link") { prefs.open = false; Quickshell.execDetached(["xdg-open", value]) }
+        else if (key === "_link") { prefs.open = false; Screens.run(["xdg-open", value]) }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
-        else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("wall.sh"), "--random"])
-        else if (key === "_wallFolder") { prefs.open = false; Quickshell.execDetached(["xdg-open", cfg.wallpaperDir || Thumbs.walls]) }
+        else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), "--random"])
+        else if (key === "_wallFolder") { prefs.open = false; Screens.run(["xdg-open", cfg.wallpaperDir || Thumbs.walls]) }
         else if (key === "_widget") desk.toggle(value)
         else if (key === "_presetSave") {
             const data = {}
             for (const k of presetKeys) data[k] = cfg[k]
-            cfg.presets = cfg.presets.concat({ name: L.t("Пресет ") + Qt.formatDateTime(new Date(), "dd.MM HH:mm:ss"), data: JSON.parse(JSON.stringify(data)) })
+            cfg.presets = cfg.presets.concat({ name: L.t("Мій вигляд ") + Qt.formatDateTime(new Date(), "dd.MM HH:mm:ss"), data: JSON.parse(JSON.stringify(data)) })
             writer.restart()
         }
         else if (key === "_presetLoad") { const d = cfg.presets[value].data; for (const k in d) if (d[k] !== undefined) cfg[k] = d[k]; writer.restart() }
         else if (key === "_presetDel") { cfg.presets = cfg.presets.filter((p, i) => i !== value); writer.restart() }
         else { cfg[key] = value; writer.restart() }
         if (key === "widgets" || key === "_presetLoad") widgetStore.setText(JSON.stringify(cfg.widgets))
-        if (key === "notifTone") Quickshell.execDetached(["pw-play", Quickshell.shellPath(value + ".wav")])
+        if (key === "uiScale") Screens.check(21)
+        if (key === "notifTone") Quickshell.execDetached(["pw-play", Quickshell.shellPath("assets/tones/" + value + ".wav")])
     }
     Timer { id: shutter; interval: 700; onTriggered: snapper.start(false, "") }
     Timer { id: writer; interval: 300; onTriggered: file.writeAdapter() }
@@ -186,11 +208,13 @@ ShellRoot {
         cfg.background = "#f2" + t[1]; cfg.textColor = "#" + t[2]
         cfg.cardColor = light ? "#14000000" : "#14ffffff"
         file.writeAdapter()
-        Quickshell.execDetached(["bash", Quickshell.shellPath("apply.sh"), t[3], t[3], t[1], t[2]])
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/apply.sh"), t[3], t[3], t[1], t[2]])
     }
     Binding { target: Theme; property: "text"; value: cfg.textColor }
     Binding { target: L; property: "lang"; value: cfg.lang }
     Binding { target: Sfx; property: "cfg"; value: root.theme }
+    Binding { target: Favs; property: "cfg"; value: root.theme }
+    Connections { target: Favs; function onSaved(list) { root.save("wallFavs", list) } }
     // ── звуки: відкрилось, закрилось, знімок, замок ──
     onOpenChanged: Sfx.panel(open)
     Connections { target: prefs; function onOpenChanged() { Sfx.panel(prefs.open) } }
@@ -199,6 +223,7 @@ ShellRoot {
     Connections { target: picker; function onOpenChanged() { Sfx.panel(picker.open) } }
     Connections { target: powers; function onOpenChanged() { Sfx.panel(powers.open) } }
     Connections { target: snapper; function onUpChanged() { if (snapper.up) Sfx.panel(true) } function onMadeChanged() { if (snapper.made) Sfx.play("shot") } }
+    Connections { target: deskMenu; function onOpenChanged() { Sfx.panel(deskMenu.open) } }
     Connections { target: desk; function onEditChanged() { Sfx.panel(desk.edit) } }
     Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock") } }
     Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
@@ -253,6 +278,9 @@ ShellRoot {
             property bool weekNumbers: false
             property bool weekends: true
             property bool weatherAnim: true
+            property bool calmLoad: true
+            property int uiScale: 100
+            property string panelScreen: ""
             property string wallAnim: "circle"
             property int wallAnimMs: 900
             property string wallFrom: "cursor"
@@ -272,6 +300,7 @@ ShellRoot {
             property string sun: ""
             property bool privacy: true
             property string wallpaperDir: ""
+            property var wallFavs: []
             property var eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
             property string eqPreset: "Рівно"
             property real eqBass: 5
@@ -320,7 +349,11 @@ ShellRoot {
             property bool lockClock: true
             property var lockLook: ({})
             property real lockDim: 1
+            property string lockPass: "shapes"
             property var presets: []
+            property var deskBefore: null    // своя розкладка до готового вигляду
+            property var lockBefore: null
+            property bool deskMenu: true
             property bool dockOn: true
             property var dockApps: ["code", "firefox", "spotify", "org.telegram.desktop", "steam"]
             property string dockPos: "bottom"
@@ -345,13 +378,20 @@ ShellRoot {
             property real uiVolume: 0.4
             property bool updCheck: true
             property bool autoUpdate: false
+            property string cursorLook: "bibata"
+            property string widgetSkin: "glass"
+            property int cursorSize: 24
+            property int cursorHide: 0
+            property bool cursorTyping: false
+            property bool driftTerm: false
         }
     }
+    Trim { cfg: root.theme; ready: once.seen; onUndo: root.save("driftTerm", false); onCursorUndo: id => root.save("cursorLook", id) }
 
     Process {
         id: stats
         // розкладку питаємо лише спершу, далі її каже Hyprland
-        command: ["bash", Quickshell.shellPath("stats.sh")].concat(root.layout === "?" ? ["layout"] : [])
+        command: ["bash", Quickshell.shellPath("scripts/stats.sh")].concat(root.layout === "?" ? ["layout"] : [])
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n")
@@ -377,10 +417,17 @@ ShellRoot {
                 root.gpuTemp = Number(l[6]) / 1000
                 if (root.layout === "?") root.layout = l[7] || "?"
                 root.measured()
+                if (!root.booting) Load.feed(root.cpu, root.gpu)
             }
         }
     }
-    Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: stats.running = true }
+    Timer { interval: Load.heavy && !root.open ? 5000 : 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: stats.running = true }
+    Binding { target: Load; property: "on"; value: cfg.calmLoad }
+    Binding { target: Screens; property: "cfg"; value: root.theme }
+    Binding { target: Screens; property: "loaded"; value: file.loaded }
+    // після оновлення update.sh ще має побачити, що панель жива
+    Binding { target: Screens; property: "may"; value: file.loaded && once.seen && !root.locked && !toolsKit.recording && !Updates.busy && !writer.running && !desk.edit }
+    IpcHandler { target: "load"; function heavy(): bool { return Load.heavy } }
     Timer { interval: 1000; repeat: true; running: root.open && !!root.player?.isPlaying; onTriggered: root.player.positionChanged() }
 
     Process {
@@ -410,6 +457,7 @@ ShellRoot {
     Process { running: root.night; command: ["hyprsunset", "-t", String(cfg.nightTemp)] }
 
     PanelWindow {
+        screen: Screens.home
         anchors { top: true; left: true; right: true }
         implicitHeight: 720
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -521,23 +569,37 @@ ShellRoot {
 
     Pipette { id: pipette; cfg: root.theme; tools: toolsKit }
     Settings { id: prefs; cfg: root.theme; onPicked: t => root.applyTheme(t); onChanged: (k, v) => root.save(k, v) }
-    Wallpaper { id: wall; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme; wait: root.booting }
+    Wallpaper { id: wall; place: Screens.home; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme; wait: root.booting }
+    Variants { model: Screens.others; Wallpaper { required property var modelData; place: modelData; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme } }
     Timer { interval: Math.max(1, cfg.wallEvery) * 60000; repeat: true; running: cfg.wallEvery > 0 && !root.locked; onTriggered: root.save("_wallRandom", true) }
     // мініатюри шпалер готуються заздалегідь, після запуску
     Timer { interval: 5000; running: true; onTriggered: Thumbs.warm(cfg.wallpaperDir || Thumbs.walls) }
     Picker { id: picker; cfg: root.theme; desk: wall.shown; onChanged: (k, v) => root.save(k, v) }
-    Dock { id: dockPanel; wait: root.booting; cfg: root.theme; skin: root.skin; onSettingsRequested: prefs.openPage(15); onTrayRequested: trayPanel.toggle() }
-    Tray { id: trayPanel; dock: dockPanel; cfg: root.theme; skin: root.skin }
+    Dock { id: dockPanel; screen: Screens.home; wait: root.booting; cfg: root.theme; skin: root.skin; onSettingsRequested: prefs.openPage(15); onTrayRequested: trayPanel.toggle() }
+    Tray { id: trayPanel; screen: Screens.home; dock: dockPanel; cfg: root.theme; skin: root.skin }
     Launcher { id: launcher; cfg: root.settings; opts: root.theme }
     Clipboard { id: clips; cfg: root.settings; onCopied: capsule.flash("clip", L.t("Скопійовано"), "✓") }
     Polkit { cfg: root.theme }
-    Capture { id: snapper; cfg: root.theme; tools: toolsKit; onChanged: (k, v) => root.save(k, v) }
+    Capture { id: snapper; cfg: root.theme; locker: locker; tools: toolsKit; onChanged: (k, v) => root.save(k, v) }
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
-    LazyLoader { id: splash; Splash { kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
-    LazyLoader { id: hello; Welcome { accent: cfg.color1; onReveal: root.booting = false; onDone: hello.active = false } }
+    LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
+    LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: hello.active = false } }
     Idle { cfg: root.theme; onLockRequested: locker.lock() }
     PowerMenu { id: powers; cfg: root.theme; onLockRequested: locker.lock() }
-    WidgetDesk { id: desk; cfg: root.theme; s: root; h: widgetData; onChanged: (k, l) => root.save(k, l) }
+    WidgetDesk { id: desk; screen: Screens.home; cfg: root.theme; s: root; h: widgetData; onChanged: (k, l) => root.save(k, l); onMenu: (x, y, d) => deskMenu.show(x, y, d); onLooksWanted: l => prefs.openLooks(l ? 1 : 0) }
+    DeskMenu {
+        id: deskMenu; cfg: root.theme
+        onPicked: (what, v) => {
+            if (what === "wall") root.save("_setwall", v)
+            else if (what === "random") root.save("_wallRandom", true)
+            else if (what === "walls") root.save("_wall", true)
+            else if (what === "themes") prefs.openPage(0)
+            else if (what === "looks") prefs.openLooks(0)
+            else if (what === "settings") prefs.open = true
+            else if (what === "remove") desk.drop(widget.id)
+            else desk.start(what === "lock", what === "edit" ? widget.id : "")
+        }
+    }
     Notifications { onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || cfg.dnd; onReceived: n => root.received(n) }
 }

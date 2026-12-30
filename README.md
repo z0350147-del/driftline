@@ -13,8 +13,10 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 ## What is inside
 
 - **Island** at the top: workspaces, clock, weather, music. It opens into quick settings, calendar, weather, notifications and power.
-- **Widgets**: 111 looks for clocks, players, lyrics, system meters, weather, notes, a focus timer, the Moon and more, plus 5 ready-made sets. Drag them, resize them, put them on the desktop or the lock screen.
+- **Widgets**: 111 looks for clocks, players, lyrics, system meters, weather, notes, a focus timer, the Moon and more, plus 11 ready-made desktops and 12 lock screens. Drag them, resize them, put them on the desktop or the lock screen. Right-click the desktop for a quick menu.
 - **Lock screen editor**: move, resize, recolour or hide any part of it, on both the first screen and the password screen.
+- **Light under load**: when a game or a render keeps the computer busy, moving widgets freeze and give the power back.
+- **Any screen**: smaller on a laptop, normal on a big monitor, with the size and the monitor for the island up to you.
 - **Capture** on `Print`: area, window or screen, photo or video, drawing, text recognition.
 - **Music**: equalizer, synced lyrics, visualizers.
 - **94 themes**, or colours taken from your wallpaper. Animated wallpaper changes.
@@ -37,12 +39,21 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 
 ## Install
 
-Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2, on one 1920×1080 monitor. Other setups are untested. Hyprland must use the **Lua** config (`hyprland.lua`).
+Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2. It adapts to small laptop screens and several monitors. Hyprland must use the **Lua** config (`hyprland.lua`).
+
+The easy way: a menu that installs the packages, downloads Driftline and adds it to Hyprland. It shows what it will do, and you can choose whether to take the Driftline terminal too.
 
 ```sh
-sudo pacman -S --needed quickshell hyprland cava grim wl-clipboard cliphist \
+curl -fsSL https://raw.githubusercontent.com/z0350147-del/driftline/main/install.sh | bash
+```
+
+By hand:
+
+```sh
+sudo pacman -S --needed quickshell hyprland cava grim slurp wl-clipboard cliphist \
   imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng tesseract-data-ukr \
-  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire wireplumber python python-dateutil curl
+  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber \
+  python python-dateutil curl xdg-utils git
 git clone https://github.com/z0350147-del/driftline ~/.config/driftline
 ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua
 ```
@@ -98,10 +109,27 @@ Calendars: if you connect one, the shell contacts only the address you gave, eve
 
 Your settings stay in `settings.json` and `widgets.json` next to the code. Git ignores both.
 
+## Where things are
+
+| Folder | What is there |
+|---|---|
+| `qml/` | the interface, one folder per part: island, menu, widgets, lock, wall, dock, settings, apps |
+| `scripts/` | helpers for stats, wallpapers, colors, cursors, updates |
+| `shaders/` | waves, water and transitions drawn by the GPU |
+| `assets/` | fonts, sounds, emoji, cursors, color themes |
+| `lang/` | translations |
+| `term/` | kitty and fish look |
+
+`shell.qml` starts everything, `driftline.lua` holds the keys.
+
 ## Uninstall
 
-Remove the `require("driftline")` line, `~/.config/hypr/driftline.lua` and `~/.config/driftline`. If you changed themes, also remove the `include driftline.conf` line from `kitty.conf`.
+If you use the Driftline terminal, turn it off in Settings first. Then remove the `require("driftline")` line, `~/.config/hypr/driftline.lua` and `~/.config/driftline`. If you changed themes, also remove the `include driftline.conf` line from `kitty.conf`.
 
 ## License
 
 [MIT](LICENSE)
+
+The Bibata cursors are by [ful1e5](https://github.com/ful1e5/Bibata_Cursor) (GPL-3.0) and are downloaded from the author's page when you pick one; black is the default. Their preview pictures are in `cursors/bibata` under the same licence. The other cursors are drawn for Driftline.
+
+The big widget lettering is set in [Unbounded](https://github.com/googlefonts/unbounded) (SIL Open Font License, see `assets/fonts/OFL.txt`).

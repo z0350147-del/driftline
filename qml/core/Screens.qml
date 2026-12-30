@@ -1,0 +1,57 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import QtQuick
+
+// монітори: на якому стоїть панель і якого вона там розміру. Розмір задає run.sh при запуску, тож зміна означає швидкий перезапуск
+Singleton {
+    id: m
+    property var cfg
+    property bool may: false        // зараз можна перезапуститись: не заблоковано, не пишемо екран, не оновлюємось
+    property bool fresh: false
+    property int page: -1           // яку сторінку налаштувань відкрити після перезапуску
+    readonly property bool quiet: Quickshell.env("DRIFT_QUIET") === "1"
+    readonly property var all: Quickshell.screens.filter(o => o.name && o.name !== "FALLBACK")
+    property bool loaded: false     // налаштування прочитані; до того місце каже run.sh, щоб вікна не переїжджали
+    readonly property string place: loaded ? cfg.panelScreen : Quickshell.env("DRIFT_HOME") ?? ""
+    readonly property var home: all.find(o => o.name === place) ?? all[0] ?? Quickshell.screens[0]
+    readonly property var others: all.filter(o => o !== home)
+    readonly property var space: Hyprland.monitors.values.find(o => o.name === home?.name)?.activeWorkspace ?? Hyprland.focusedWorkspace
+    readonly property bool covered: space?.hasFullscreen ?? false
+
+    function parse(t) { const r = {}; for (const p of t.split(";")) { const i = p.lastIndexOf("="); if (i > 0) r[p.slice(0, i)] = Number(p.slice(i + 1)) } return r }
+    readonly property var now: parse(Quickshell.env("DRIFT_SCALE") ?? "")
+    readonly property real low: Math.min(...Object.values(now))
+    // у скільки разів точка панелі більша за точку Hyprland
+    function of(o) { return now[o?.name] ?? (Object.keys(now).length ? low : 1) }
+
+    // «на весь екран, не зважаючи на чужі смужки»: Hyprland чекає рівно -1, а Qt множить на спільний розмір і відкидає дріб
+    readonly property int over: low < 1 && Object.keys(now).length ? -2 : -1
+
+    // програми з панелі не мають успадкувати її розмір
+    readonly property var clean: ({ QT_SCALE_FACTOR: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCALE_FACTOR") : Quickshell.env("DRIFT_QT") || null,
+        QT_SCREEN_SCALE_FACTORS: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCREEN_SCALE_FACTORS") : Quickshell.env("DRIFT_QTS") || null,
+        DRIFT_SCALE: null, DRIFT_QT: null, DRIFT_QTS: null, DRIFT_QUIET: null, DRIFT_PAGE: null, DRIFT_FRESH: null, DRIFT_HOME: null })
+    function run(command, dir) { const c = { command: command, environment: clean }; if (dir) c.workingDirectory = dir; Quickshell.execDetached(c) }
+    function open(app) { if (app) { if (app.command) run(app.command, app.workingDirectory); else app.execute() } }
+
+    // ── чи пасує теперішній розмір ──
+    function check(p) { page = p ?? -1; ask.restart() }
+    onAllChanged: ask.restart()
+    Timer { id: ask; interval: m.fresh ? 50 : 700; onTriggered: if (m.cfg) { want.running = false; want.running = true } }
+    Process {
+        id: want
+        command: ["bash", Quickshell.shellPath("scripts/run.sh"), "want", String(m.cfg?.uiScale ?? 100)]
+        stdout: StdioCollector { onStreamFinished: {
+            const w = m.parse(text.trim())
+            m.wrong = m.all.some(o => w[o.name] !== undefined && Math.abs(w[o.name] - m.of(o)) > 0.001)
+        } }
+    }
+    property bool wrong: false
+    property bool gone: false
+    Timer { interval: 250; repeat: true; triggeredOnStart: true; running: m.wrong && m.may && !m.gone; onTriggered: {
+        m.gone = true
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/run.sh"), "restart", String(Quickshell.processId), m.page < 0 ? "" : String(m.page), m.fresh ? "1" : ""])
+    } }
+}
