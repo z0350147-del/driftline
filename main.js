@@ -102,6 +102,13 @@ function onScroll() {
 }
 addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll) } }, { passive: true })
 addEventListener('resize', islandWidth)
+// Перехід до розділу не лишає його в адресі: інакше сайт наступного разу відкриється з середини
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]')
+  if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+  e.preventDefault(); location.replace(a.hash)
+  history.replaceState(null, '', location.pathname + location.search)
+})
 
 /* ── теми ── */
 const HOME = ['Driftline', '140f24', 'f1eafc', 'd3b0ff']
