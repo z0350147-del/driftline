@@ -1,0 +1,338 @@
+#!/usr/bin/env bash
+# Установник Driftline: меню, пакети, завантаження й один рядок у hyprland.lua.
+#   curl -fsSL https://raw.githubusercontent.com/z0350147-del/driftline/main/install.sh | bash
+# --update: оновити встановлене без меню. --dry-run: показати все й нічого не змінити. --yes [--terminal] [--no-autostart]: без меню.
+# Усе в main(): так bash дочитує файл до кінця, перш ніж щось робити
+
+main() {
+set -u
+shopt -s checkwinsize
+export LC_ALL=C.UTF-8 GIT_TERMINAL_PROMPT=0
+SHELL_REPO=${DRIFTLINE_REPO:-https://github.com/z0350147-del/driftline}
+SLACK_REPO=${DRIFTLINE_SLACK_REPO:-https://github.com/z0350147-del/driftline-slack}
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}; HYPR=$CONF/hypr; LUA=$HYPR/hyprland.lua; LINK=$HYPR/driftline.lua
+LOG=${XDG_STATE_HOME:-$HOME/.local/state}/driftline-install.log
+SAMPLE=/usr/share/hypr/hyprland.lua
+PKGS="quickshell hyprland cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils"
+TERM_PKGS="kitty fish starship fastfetch ttf-jetbrains-mono-nerd"
+SLACK_PKGS="python-gobject libarchive udisks2 poppler qt6-multimedia xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk"
+
+dry=0 yes=0 act=install want_term=0 want_slack=0 want_auto=1 force_auto=
+for a in "$@"; do case $a in
+    --dry-run) dry=1 ;;
+    --yes) yes=1 ;;
+    --slack) want_slack=1 ;;
+    --update) yes=1 act=update ;;
+    --no-autostart) force_auto=0 ;;
+    --terminal) want_term=1 ;;
+    --no-terminal) want_term=0 ;;
+    *) printf 'Usage: install.sh [--dry-run] [--yes [--terminal] [--no-autostart]] [--update]\n'; [ "$a" = --help ]; exit ;;
+esac; done
+[ "$(id -u)" != 0 ] || { echo "Run this as your normal user, not as root. It asks for your password when packages need it."; exit 1; }
+[ $yes = 1 ] || { exec 3<> /dev/tty; } 2> /dev/null || { echo "This menu needs a terminal. Without one, use --yes."; exit 1; }
+
+# ── що вже є на цьому комп'ютері ──
+look() {
+    dir=$CONF/driftline had=0 blocked= linked=0 lua=yes
+    local at; at=$(readlink -f "$LINK" 2> /dev/null)
+    [ -n "$at" ] && [ -f "${at%/*}/shell.qml" ] && dir=${at%/*}
+    if [ -f "$dir/shell.qml" ] && [ -f "$dir/driftline.lua" ]; then had=1
+    elif [ -n "$(ls -A "$dir" 2> /dev/null)" ]; then blocked="${dir/#$HOME/\~} already has other files in it. Move them away, then start again."; fi
+    grep -qsE '^[^-]*require *\(? *["'\'']driftline["'\'']' "$LUA" && [ -e "$LINK" ] && linked=1
+    if [ ! -f "$LUA" ]; then lua=new; [ -f "$HYPR/hyprland.conf" ] && lua=conf; fi
+    slack=$(dirname "$dir")/driftline-slack; has_slack=0; slack_blocked=0
+    if [ -f "$slack/install.sh" ] && [ -f "$slack/Pane.qml" ]; then
+        [ "$(readlink -f "$HOME/.local/bin/driftline-slack" 2> /dev/null)" = "$(readlink -f "$slack")/bin/driftline-slack" ] && has_slack=1
+    elif [ -n "$(ls -A "$slack" 2> /dev/null)" ]; then slack_blocked=1; fi
+    # Slack ще не вийшов: доки його нема на GitHub, меню про нього мовчить
+    no_slack=0; [ $has_slack = 0 ] && [ -z "${DRIFTLINE_SLACK_REPO:-}" ] && [ ! -f "$slack/install.sh" ] && no_slack=1 want_slack=0
+    has_term=0; [ $had = 1 ] && [ ! -f "$dir/scripts/term.sh" ] && want_term=0   # стара версія: спершу оновлення
+    [ $had = 1 ] && [ -f "$dir/scripts/term.sh" ] && [ "$(bash "$dir/scripts/term.sh" status)" = on ] && has_term=1
+    # свій конфіг не міняємо без згоди: з hyprland.conf автозапуск спершу вимкнений
+    [ $lua = conf ] && want_auto=0
+    [ -n "$force_auto" ] && want_auto=$force_auto
+    if command -v pacman > /dev/null; then arch=1; need_shell=$(pacman -T $PKGS | xargs); need_slack=$(pacman -T $SLACK_PKGS | xargs); need_term=$(pacman -T $TERM_PKGS | xargs)
+    else arch=0; need_shell=; need_slack=; need_term=; for c in qs Hyprland git python3 curl; do command -v $c > /dev/null || need_shell+="$c "; done; fi
+    # нові версії шукаємо у фоні: меню не чекає на інтернет
+    [ $had = 1 ] && news "$dir" shell; [ $has_slack = 1 ] && news "$slack" slack
+    bars=; for c in waybar mako dunst swaync ags eww; do pgrep -xu "$(id -u)" $c > /dev/null && bars+="${bars:+, }$c"; done
+}
+OWN='github\.com[:/]z0350147-del/driftline(-slack)?(\.git)?/?$'
+news() { # у файл пише: new, same, own (не наша копія), dirty, offline
+    : > "$TMP/$2"; {
+        local tip url; url=$(git -C "$1" config remote.origin.url)
+        if [ "$(git -C "$1" rev-parse --show-toplevel 2> /dev/null)" != "$(readlink -f "$1")" ] || ! { [[ $url =~ $OWN ]] || [ "$url" = "$SHELL_REPO" ] || [ "$url" = "$SLACK_REPO" ]; }; then echo own
+        elif [ -n "$(git -C "$1" status --porcelain -uno)" ]; then echo dirty
+        else
+            tip=$(timeout 20 git -C "$1" ls-remote origin refs/heads/main 2> /dev/null | cut -f1)
+            if [ -z "$tip" ]; then echo offline; elif git -C "$1" merge-base --is-ancestor "$tip" HEAD 2> /dev/null; then echo same; else echo new; fi
+        fi > "$TMP/$2.part"; mv "$TMP/$2.part" "$TMP/$2"; } &
+}
+is() { [ "$(cat "$TMP/$1" 2> /dev/null)" = "$2" ]; }
+fresh() { { [ $had = 1 ] && is shell new; } || { [ $has_slack = 1 ] && is slack new; }; }
+version() { cat "$dir/VERSION" 2> /dev/null; }
+update_text() {
+    local a= b=; [ $had = 1 ] && a=$(cat "$TMP/shell"); [ $has_slack = 1 ] && b=$(cat "$TMP/slack")
+    if [ $had = 1 ] && [ -z "$a" ] || [ $has_slack = 1 ] && [ -z "$b" ]; then echo "Checking for a new version..."
+    elif [ "$a" = new ] && [ "$b" = new ]; then echo "New versions of Driftline and Slack are out. Your settings stay."
+    elif [ "$a" = new ]; then echo "A new version of Driftline is out. You have $(version). Your settings stay."
+    elif [ "$b" = new ]; then echo "A new version of Slack is out."
+    elif [ "$a$b" != "${a/offline/}$b" ] || [ "$b" = offline ]; then echo "Could not check for a new version. Is the internet on?"
+    elif [ "$a" = dirty ] || [ "$b" = dirty ]; then echo "You changed the code yourself, so it can't be updated from here."
+    elif [ "$a" = own ] || [ "$b" = own ]; then echo "This copy was not downloaded from GitHub, so it can't be updated from here."
+    else echo "You have the latest version, $(version)."; fi
+}
+missing() { local m=$need_shell; { [ $want_slack = 1 ] || [ $has_slack = 1 ]; } && m+=" $need_slack"; [ $want_term = 1 ] && [ $has_term = 0 ] && [ $act = install ] && m+=" $need_term"; echo $m; }
+todo() { [ $had = 0 ] || { [ $want_auto = 1 ] && [ $linked = 0 ]; } || { [ $want_slack = 1 ] && [ $has_slack = 0 ]; } || { [ $want_term = 1 ] && [ $has_term = 0 ]; } || [ -n "$(missing)" ]; }
+
+# ── малювання ──
+W=64
+WORD=("      ██          ██    ▄█▀▀    ▄▄    ██  ██                    "
+" ▄▄▄▄▄██  ▄▄ ▄▄▄  ▄▄  ▄▄██▄▄  ▄▄██▄▄  ██  ▄▄  ▄▄▄▄▄▄▄    ▄▄▄▄▄▄ "
+"██    ██  ██▀▀    ██    ██      ██    ██  ██  ██    ██  ██    ██"
+"██    ██  ██      ██    ██      ██    ██  ██  ██    ██  ██▀▀▀▀▀▀"
+"▀█▄▄▄▄██  ██      ██    ██      ▀█▄▄  ██  ██  ██    ██  ▀█▄▄▄▄▄▄")
+BAR=(" " ▁ ▂ ▃ ▄ ▅ ▆ ▇ █)
+B=$'\e[1m' D=$'\e[2m' N=$'\e[0m'
+if [ "${TERM:-}" = linux ]; then A=$'\e[35m' OK=$'\e[32m' BAD=$'\e[31m'; tone() { C=$'\e[35m'; }
+else A=$'\e[38;2;167;139;250m' OK=$'\e[38;2;61;168;110m' BAD=$'\e[38;2;226;92;84m'
+    tone() { C=$'\e[38;2;'"$((167 - 109 * $1 / W));$((139 + 16 * $1 / W));$((250 - 26 * $1 / W))m"; }; fi
+SIN=($(awk 'BEGIN { for (i = 0; i < 64; i++) printf "%d ", 100 * sin(i * 6.2831853 / 64) }'))
+T=0 frame= paint=
+put() { frame+="$PAD$1$N"$'\e[K\n'; }
+head_() {
+    local i x r h lo hi top= low=
+    PAD=$(printf '%*s' $(( COLUMNS > W + 4 ? (COLUMNS - W) / 2 : 2 )) '')
+    frame=$'\e[H\e[K\n'; for ((i = 0; i < (LINES - 34) / 3; i++)); do frame+=$'\e[K\n'; done
+    if [ "$LINES" -ge 34 ] && [ "$COLUMNS" -ge $((W + 2)) ]; then
+        if [ -z "$paint" ]; then for r in "${WORD[@]}"; do for ((x = 0; x < W; x += 4)); do tone $x; paint+=$C${r:x:4}; done; paint+=$'\n'; done; fi
+        while IFS= read -r r; do put "$r"; done <<< "${paint%$'\n'}"
+    else put "${B}driftline"; fi
+    # вода під назвою. Поки ставимо, вона піднімається зліва направо: це і є поступ
+    for ((x = 0; x < W; x++)); do
+        ((x % 4)) || { tone $x; top+=$C; low+=$C; }
+        if [ "$1" -lt 0 ]; then h=$(( 5 + (SIN[(x * 3 + T) & 63] * 3 + SIN[(x * 5 - T * 2) & 63] * 2) / 100 ))
+        elif [ $((x * 100)) -lt $(($1 * W)) ]; then h=$(( 11 + (SIN[(x * 4 - T * 2) & 63] * 3 + SIN[(x * 7 + T) & 63]) / 100 )); else h=1; fi
+        ((h < 1)) && h=1
+        lo=$((h > 8 ? 8 : h)); hi=$((h > 8 ? h - 8 : 0)); top+=${BAR[hi]}; low+=${BAR[lo]}
+    done
+    put "$top"; put "$low"; put ""
+    [ $dry = 1 ] && { put "${A}Dry run: nothing on this computer will change."; put ""; }
+}
+flush() { printf '%s\e[J' "$frame" >&3; T=$((T + 1)); }
+wrap() { local l; while IFS= read -r l; do put "$2$l"; done < <(fold -sw $(((COLUMNS - 4 < W ? COLUMNS - 4 : W) - ${3:-0})) <<< "$1"); }
+enter_ui() { printf '\e[?1049h\e[?25l\e[2J' >&3; ui=1; }
+leave_ui() { [ "${ui:-0}" = 1 ] && printf '\e[?25h\e[?1049l' >&3; ui=0; }
+size() { read -r LINES COLUMNS < <(stty size <&3 2> /dev/null); [ "${COLUMNS:-0}" -gt 0 ] || { LINES=24 COLUMNS=80; }; }
+key() { # одна клавіша або порожньо, якщо за цей час нічого
+    local k r; K=; IFS= read -rsn1 -t 0.06 k <&3; r=$?
+    [ $r -gt 0 ] && { [ $r -gt 128 ] || quit; return; }
+    case "$k" in "") K=enter ;; " ") K=space ;; $'\e') IFS= read -rsn2 -t 0.02 k <&3; case "$k" in '[A' | OA) K=up ;; '[B' | OB) K=down ;; "") K=esc ;; esac ;; *) K=$k ;; esac
+}
+quit() { leave_ui; [ -n "${1:-}" ] && printf '%s\n' "$1"; exit "${2:-0}"; }
+
+# ── меню ──
+ready() { [ $arch = 1 ] || [ -z "$(missing)" ]; }
+row() { # номер, стан (1, 0, done), назва, пояснення
+    local mark="[ ]" at="  "; [ "$2" = 1 ] && mark="${A}[x]$N"; [ "$2" = done ] && mark="${OK} ✓ $N"
+    [ $pos = $1 ] && at="$A> $N"
+    put "$at$mark $B$3"; wrap "$4" "      $D" 6; put ""
+}
+menu() {
+    local pos=$((1 + no_slack)) list=0 m n rows moved=0
+    enter_ui
+    while :; do
+        size; head_ -1
+        m=$(missing); n=$(wc -w <<< "$m")
+        if [ $had = 1 ]; then row 0 done "Driftline" "Already here: ${dir/#$HOME/\~}"
+        else row 0 1 "Driftline" "The shell: island, dock, widgets, lock screen."; fi
+        if [ $no_slack = 1 ]; then :; elif [ $has_slack = 1 ]; then row 1 done "Slack file manager" "Already here: ${slack/#$HOME/\~}"
+        elif [ $slack_blocked = 1 ]; then row 1 0 "Slack file manager" "${slack/#$HOME/\~} already has other files in it."
+        else row 1 $want_slack "Slack file manager" "Optional. Made for Driftline, in the same colours. Apps will use it too when you open or save a file."; fi
+        if [ $has_term = 1 ]; then row 2 done "Driftline terminal" "The Driftline look is on."
+        elif [ $had = 1 ] && [ ! -f "$dir/scripts/term.sh" ]; then row 2 0 "Driftline terminal" "Comes with the next version. Update first."
+        else row 2 $want_term "Driftline terminal" "Optional. Kitty that opens fish, with a gliding cursor, theme colours and a short prompt. Your own configs stay, and you can turn it on or off later in Settings, Animations."; fi
+        if [ $linked = 1 ]; then row 3 done "Start with Hyprland" "Already in hyprland.lua"
+        elif [ $lua = conf ]; then row 3 $want_auto "Start with Hyprland" "Creates hyprland.lua, and Hyprland will use it instead of your hyprland.conf. The old file stays, but its keys and rules stop working."
+        else row 3 $want_auto "Start with Hyprland" "Adds one line to hyprland.lua and sets the Driftline keys. Your current file is copied first."; fi
+        rows=4; if [ $had = 1 ]; then rows=5
+            fresh && [ $moved = 0 ] && { pos=4 moved=1; }
+            local at="  " face="$D[ Update ]"; fresh && face="$A$B[ Update ]"; [ $pos = 4 ] && at="$A> $N"
+            put "$at$face"; wrap "$(update_text)" "      $D" 6; put ""; fi
+        if [ -n "$blocked" ]; then wrap "$blocked" "$BAD"
+        elif [ $arch = 0 ] && [ -n "$m" ]; then wrap "Packages can be installed only on Arch Linux. Install these yourself first: $m" "$BAD"
+        elif [ $n -gt 0 ]; then
+            put "$n $([ $n = 1 ] && echo package || echo packages) to install.$D P shows them."
+            [ $list = 1 ] && wrap "$m" "$D"
+        else put "All packages are already installed."; fi
+        [ -n "$bars" ] && wrap "Running now: $bars. Turn it off later, or it will overlap with Driftline." "$A"
+        put ""
+        if fresh && [ $pos = 4 ]; then put "${D}Up and down move   Enter updates   Q quits"
+        elif todo; then put "${D}Up and down move   Space chooses   Enter installs   Q quits"; else put "${D}Everything is installed.   Q quits"; fi
+        flush; key
+        case $K in
+            up | k) pos=$(((pos + rows - 1) % rows)) moved=1; [ $no_slack$pos = 11 ] && pos=0 ;;
+            down | j) pos=$(((pos + 1) % rows)) moved=1; [ $no_slack$pos = 11 ] && pos=2 ;;
+            space) case $pos in 1) [ $has_slack$slack_blocked = 00 ] && want_slack=$((1 - want_slack)) ;; 2) [ $has_term = 0 ] && { [ $had = 0 ] || [ -f "$dir/scripts/term.sh" ]; } && want_term=$((1 - want_term)) ;; 3) [ $linked = 0 ] && want_auto=$((1 - want_auto)) ;; esac ;;
+            p | P) list=$((1 - list)) ;;
+            q | Q | esc) quit ;;
+            u | U) fresh && ready && { act=update; return; } ;;
+            enter) if [ $pos = 4 ]; then fresh && ready && { act=update; return; }; continue; fi
+                act=install; [ -z "$blocked" ] && { [ $arch = 1 ] || [ -z "$m" ]; } && todo && return ;;
+        esac
+    done
+}
+
+# ── кроки ──
+STEPS=() NAMES=() STATE=()
+step() { NAMES+=("$1"); STEPS+=("$2"); STATE+=(wait); }
+do_packages() { sudo -n pacman -S --needed --noconfirm $PLAN; }
+clone() { # у тимчасову теку поряд: обірване завантаження не лишає половини
+    mkdir -p "$(dirname "$2")"; rm -rf "$2.part"
+    git clone --progress "$1" "$2.part" && [ -f "$2.part/$3" ] && { [ ! -e "$2" ] || rmdir "$2"; } && mv -T "$2.part" "$2" && return
+    rm -rf "$2.part"; return 1
+}
+do_shell() { clone "$SHELL_REPO" "$dir" shell.qml; }
+do_slack() { clone "$SLACK_REPO" "$slack" Pane.qml; }
+do_slack_setup() { bash "$slack/install.sh" && { hyprctl reload || true; }; }   # reload: з'являється Super + E
+pull() { git -C "$1" fetch --progress origin main && git -C "$1" merge --ff-only FETCH_HEAD; }
+do_update() {
+    local on=0; started && on=1
+    pull "$dir" || return
+    # панель перезапускаємо, щоб не лишилась наполовину стара
+    [ $on = 0 ] || { qs kill -p "$dir"; sleep 1; setsid bash "$dir/scripts/run.sh" > /dev/null 2>&1 < /dev/null & }
+    [ $linked = 0 ] || hyprctl reload || true
+}
+do_slack_update() { pull "$slack" && bash "$slack/install.sh"; }
+do_term() { bash "$dir/scripts/term.sh" on; }
+do_config() {
+    mkdir -p "$HYPR"
+    [ -f "$LUA" ] || { [ -f $SAMPLE ] && cp $SAMPLE "$LUA"; } || { echo "$SAMPLE is missing. Update Hyprland and start again."; return 1; }
+    if [ -e "$LINK" ] || [ -L "$LINK" ]; then [ "$(readlink -f "$LINK")" = "$(readlink -f "$dir/driftline.lua")" ] || mv "$LINK" "$LINK.before-driftline" || return; fi
+    [ -e "$LINK" ] || ln -s "$dir/driftline.lua" "$LINK" || return
+    grep -qE '^[^-]*require *\(? *["'\'']driftline["'\'']' "$LUA" && return
+    [ -e "$LUA.before-driftline" ] || cp "$LUA" "$LUA.before-driftline" || return
+    # дописуємо, а не переписуємо: hyprland.lua може бути посиланням у теку з dotfiles
+    printf '\n-- Driftline\nrequire("driftline")\n' >> "$LUA"
+}
+why() { # що пішло не так простими словами
+    local t; t=$(tail -n 40 "$LOG" 2> /dev/null)
+    case "$t" in
+        *"a password is required"*) echo "The password was not accepted in time. Start again." ;;
+        *"unable to lock database"*) echo "Another package manager is running. Wait for it, then start again." ;;
+        *"404"* | *"failed retrieving file"*) echo "Some packages could not be downloaded. Update the system first with: sudo pacman -Syu" ;;
+        *"Not possible to fast-forward"* | *"iverging"* | *"would be overwritten"*) echo "Your copy differs from the one on GitHub, so it was left as it is." ;;
+        *"are in conflict"* | *"conflicting"*) echo "One of the packages conflicts with something you have. Install it by hand to choose which one stays." ;;
+        *"Could not resolve host"* | *"unable to access"*) echo "GitHub could not be reached. Check the internet and start again." ;;
+        *"epository"*"not found"* | *"could not read Username"*) echo "It is not available for download right now." ;;
+        *) echo "Something went wrong. The log is in ${LOG/#$HOME/\~}.failed." ;;
+    esac
+}
+part() { # скільки поточного кроку зроблено, 0–100
+    local a b; case $1 in
+        do_packages) a=$(grep -cE '^(installing|upgrading|reinstalling) ' "$LOG"); b=$(sed -n 's/^Packages (\([0-9]*\)).*/\1/p' "$LOG" | tail -1); echo $((a * 100 / ${b:-1000})) ;;
+        do_shell | do_slack | do_update | do_slack_update) a=$(tr '\r' '\n' < "$LOG" | sed -n 's/^Receiving objects: *\([0-9]*\)%.*/\1/p' | tail -1); echo "${a:-0}" ;;
+        *) echo 50 ;;
+    esac
+}
+draw_steps() { # поступ, нижній рядок
+    local i s; head_ "$1"
+    for i in "${!NAMES[@]}"; do case ${STATE[i]} in
+        done) put " $OK✓$N  ${NAMES[i]}" ;; fail) put " $BAD✗$N  ${NAMES[i]}" ;;
+        now) s=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏); [ "${TERM:-}" = linux ] && s=(- - - / / / '|' '|' '|' '\'); put " $A${s[T % 10]}$N  $B${NAMES[i]}" ;; *) put "    $D${NAMES[i]}" ;; esac; done
+    put ""; [ -n "${2:-}" ] && put "$D$2"
+}
+run() {
+    local i n=${#STEPS[@]} p f pid code; FAILED=; REASON=
+    for i in "${!STEPS[@]}"; do
+        f=${STEPS[i]}; STATE[i]=now; : > "$LOG"
+        if [ $f = do_slack_setup ] && [[ $FAILED == *do_slack* ]]; then STATE[i]=fail; continue; fi
+        if [ $dry = 1 ]; then sleep 1.6 & else $f > "$LOG" 2>&1 < /dev/null & fi
+        pid=$!; local t0=$T
+        # перервати pacman посередині не можна: лишилась би заблокована база
+        if [ $f = do_packages ] || [[ $f == *update ]]; then trap '' INT TERM; else trap 'kill $pid 2> /dev/null; rm -rf "$dir.part" "$slack.part"; quit "Stopped. Start it again to continue." 130' INT TERM; fi
+        if [ $yes = 1 ]; then echo "${NAMES[i]}…"; else
+            while kill -0 $pid 2> /dev/null; do
+                size; if [ $dry = 1 ]; then p=$(((T - t0) * 5)); [ $p -gt 100 ] && p=100; elif ((T % 6 == 0)) || [ $T = $t0 ]; then p=$(part $f); fi
+                draw_steps $(((i * 100 + p) / n)) "$([ $f = do_packages ] && [ $dry = 0 ] && sed -nE 's/^(installing|upgrading) ([^ .]*).*/\2/p' "$LOG" | tail -1)"; flush; key
+            done; fi
+        wait $pid; code=$?
+        if [ $code = 0 ]; then STATE[i]=done; continue; fi
+        STATE[i]=fail; FAILED+=" $f"; [ $f = do_term ] && bad_slack="The terminal look was not turned on."; REASON=$(why); cp "$LOG" "$LOG.failed"
+        # без файлового менеджера оболонка працює; без решти далі йти нема куди
+        [[ $f == do_slack* ]] || [ $f = do_term ] || return 1
+    done
+}
+
+started() { pgrep -xu "$(id -u)" -a qs 2> /dev/null | grep -qF -- "$dir"; }
+finish() {
+    local can=0; [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && ! started && can=1
+    [ $dry = 1 ] && can=0
+    while :; do
+        size; draw_steps 100
+        if [ -n "$FAILED" ]; then wrap "$bad_slack $REASON Driftline works without it. Start this again to retry." "$BAD"; put ""; fi
+        if [ $act = update ]; then put "${B}Updated. You have $(version)."; put ""; put "${D}Enter closes"; flush; key
+            case $K in enter | q | Q | esc) quit "Driftline $(version)" ;; esac; continue; fi
+        put "${B}Driftline is ready."; put ""
+        if [ $want_auto = 1 ] || [ $linked = 1 ]; then put "Super + Space      find and open apps"; put "Super + ,          settings"; put "Super + F1         guide to everything else"
+        else put "Start it with      qs -p ${dir/#$HOME/\~}"; put "Settings           Settings in the island menu"; fi
+        put ""; wrap "Change things in Settings. The settings.json file appears in ${dir/#$HOME/\~} after the first start." "$D"
+        [ $want_slack = 1 ] && [ -z "$FAILED" ] && wrap "Log out and back in once, so every app starts using Slack." "$D"
+        [ -n "$bars" ] && wrap "Turn off $bars, or it will overlap with Driftline." "$A"
+        put ""
+        if [ $can = 1 ]; then put "${D}Enter starts Driftline   Q closes"; else put "${D}Enter closes"; fi
+        flush; key
+        case $K in enter) [ $can = 1 ] && { setsid bash "$dir/scripts/run.sh" > /dev/null 2>&1 < /dev/null & }; quit "Driftline is in ${dir/#$HOME/\~}" ;; q | Q | esc) quit "Driftline is in ${dir/#$HOME/\~}" ;; esac
+    done
+}
+failed() {
+    if [ $yes = 1 ]; then echo "$REASON"; tail -n 6 "$LOG.failed"; exit 1; fi
+    while :; do
+        size; draw_steps 0; wrap "$REASON" "$BAD"; put ""
+        while IFS= read -r l; do put "$D${l:0:W}"; done < <(tr '\r' '\n' < "$LOG.failed" | grep -v '^ *$' | tail -n 6)
+        put ""; put "${D}Whole log: ${LOG/#$HOME/\~}.failed"; put ""; put "${D}Enter goes back to the menu   Q quits"; flush; key
+        case $K in enter) return ;; q | Q | esc) quit "" 1 ;; esac
+    done
+}
+
+mkdir -p "$(dirname "$LOG")" || exit 1
+TMP=$(mktemp -d) || exit 1
+trap 'leave_ui; rm -rf "$TMP"' EXIT
+while :; do
+    look
+    if [ $yes = 1 ]; then
+        [ -z "$blocked" ] || { echo "$blocked"; exit 1; }
+        [ $arch = 1 ] || [ -z "$(missing)" ] || { echo "Install these first: $(missing)"; exit 1; }
+        if [ $act = update ]; then
+            [ $had = 1 ] || { echo "Driftline is not installed yet."; exit 1; }
+            wait; fresh || { update_text; exit; }
+        else todo || { echo "Everything is already installed."; exit; }; fi
+    else trap 'quit "" 130' INT TERM; menu; fi
+    STEPS=() NAMES=() STATE=(); PLAN=$(missing)
+    [ -n "$PLAN" ] && step "Install packages" do_packages
+    bad_slack="Slack is not installed."
+    if [ $act = update ]; then
+        bad_slack="Slack is not updated."
+        is shell new && step "Update Driftline" do_update
+        [ $has_slack = 1 ] && is slack new && step "Update Slack" do_slack_update
+    else
+    [ $had = 0 ] && step "Download Driftline" do_shell
+    [ $want_auto = 1 ] && [ $linked = 0 ] && step "Add it to Hyprland" do_config
+    [ $want_term = 1 ] && [ $has_term = 0 ] && step "Set up the terminal" do_term
+    if [ $want_slack = 1 ] && [ $has_slack = 0 ]; then [ -f "$slack/install.sh" ] || step "Download Slack" do_slack; step "Make Slack the file manager" do_slack_setup; fi
+    fi
+    if [ -n "$PLAN" ] && [ $dry = 0 ] && ! sudo -n true 2> /dev/null; then
+        leave_ui; echo "Installing packages needs your password."
+        if [ $yes = 1 ]; then sudo -v || exit 1; else sudo -v <&3 || { echo "No packages were installed."; exit 1; }; fi
+    fi
+    [ $yes = 1 ] || enter_ui
+    if run; then
+        [ $yes = 0 ] && finish
+        [ -z "$FAILED" ] || { echo "$bad_slack $REASON"; exit 1; }
+        [ $act = update ] && { echo "Updated. You have $(version)."; exit; }
+        echo "Driftline is ready in $dir"; exit
+    fi
+    failed; leave_ui
+done
+}
+main "$@"

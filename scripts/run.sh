@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# run.sh                       запустити панель; розмір підбирається під кожен монітор
+# run.sh restart <pid> [сторінка] [fresh]   замінити запущену панель собою, без заставки
+# run.sh want <відсотки>       надрукувати потрібні розміри: «T1=0.7;T2=1»
+d=$(dirname "$(dirname "$(realpath "$0")")")
+sizes() { # екран менший за 1920×1080: зменшуємо, щоб усе вміщалось. Більший не чіпаємо
+    hyprctl -j monitors 2> /dev/null | python3 -c '
+import json, sys
+try: pct = float(sys.argv[1] or json.load(open(sys.argv[2])).get("uiScale", 100))
+except Exception: pct = 100
+out = []
+for m in json.load(sys.stdin):
+    a, b = sorted((m["width"] / m["scale"], m["height"] / m["scale"]))
+    fit = max(0.7, min(1, round(min(b / 1920, a / 1080) * 20) / 20))
+    out.append("%s=%g" % (m["name"], round(max(0.5, min(2, fit * pct / 100)), 3)))
+print(";".join(out))' "$1" "$d/settings.json" 2> /dev/null
+}
+[ "$1" = want ] && { sizes "$2"; exit; }
+
+# чужі значення запам'ятовуємо: програми з панелі мають отримати їх, а не наші
+[ -n "${DRIFT_SCALE+x}" ] || export DRIFT_QT="${QT_SCALE_FACTOR:-}" DRIFT_QTS="${QT_SCREEN_SCALE_FACTORS:-}"
+DRIFT_HOME=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("panelScreen", ""))' "$d/settings.json" 2> /dev/null); export DRIFT_HOME
+unset DRIFT_QUIET DRIFT_PAGE DRIFT_FRESH
+if [ "$1" = restart ]; then
+    export DRIFT_QUIET=1 DRIFT_PAGE="${3:-}" DRIFT_FRESH="${4:-}"
+    kill -0 "$2" 2> /dev/null && { qs kill --pid "$2" > /dev/null 2>&1; for _ in {1..50}; do kill -0 "$2" 2> /dev/null || break; sleep 0.05; done; }
+fi
+export DRIFT_SCALE; DRIFT_SCALE=$(sizes "")
+# Qt не приймає для окремого екрана менше за 1: спільним стає найменший розмір, а решту доводимо до свого
+read -r base each < <(python3 -c '
+import sys
+p = [x.rsplit("=", 1) for x in sys.argv[1].split(";") if x]; b = min([float(v) for _, v in p] or [1])
+print("%g" % b, ";".join("%s=%.6g" % (n, float(v) / b) for n, v in p))' "$DRIFT_SCALE")
+if [[ $DRIFT_SCALE =~ =(0|2|1\.) ]]; then export QT_SCALE_FACTOR=$base QT_SCREEN_SCALE_FACTORS=$each
+else
+    unset QT_SCALE_FACTOR QT_SCREEN_SCALE_FACTORS
+    [ -z "$DRIFT_QT" ] || export QT_SCALE_FACTOR=$DRIFT_QT; [ -z "$DRIFT_QTS" ] || export QT_SCREEN_SCALE_FACTORS=$DRIFT_QTS
+fi
+exec qs -p "$d"
