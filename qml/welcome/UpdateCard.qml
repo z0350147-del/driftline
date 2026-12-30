@@ -14,9 +14,14 @@ Scope {
     Timer { id: wait; interval: 900; onTriggered: { card.open = true; Sfx.play("open") } }
     function close() { Updates.keep({ report: "" }); open = false }
 
+    // монітор із вікном від’єднали: показуємо його наново на тому, що лишився
+    property bool lost: false
+    Timer { id: again; interval: 400; onTriggered: lost = false }
     LazyLoader {
-        active: card.open
+        active: card.open && !lost
         PanelWindow {
+            property bool seen: false
+            onBackingWindowVisibleChanged: if (backingWindowVisible) seen = true; else if (seen && card.open) Qt.callLater(() => { lost = true; again.restart() })
             anchors { top: true; bottom: true; left: true; right: true }
             exclusiveZone: Screens.over
             color: "transparent"

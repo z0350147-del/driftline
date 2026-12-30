@@ -32,7 +32,23 @@ Singleton {
     property bool sending: false    // щойно надіслали: репліка вистрибує
     property bool checking: false   // перевіряємо ключ або питаємо моделі
     property string fault: ""       // чому не вийшло з ключем
+    // тека належить розмові: у ній він читає без запитань. Про решту питає; дозволене «Не питати знову» лежить у may
+    readonly property string dir: chat?.dir ?? ""
+    property var asking: null       // зміна, яка чекає на дозвіл
+    property string step: ""        // що робить зараз
+    property var did: []            // що вже змінено в цій відповіді
+    property var undoing: null
     signal answered()
+    signal asked()
+    signal hide()                   // меню має сховатись, бо він дивиться на екран
+    signal show()
+    property bool hid: false
+    readonly property var may: chat?.may ?? ({})
+    readonly property var free: {
+        const l = []
+        if (may.screen) l.push(L.t("екран")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення"))
+        return l.concat((may.out ?? []).concat(may.key ?? []).filter((x, i, all) => all.indexOf(x) === i).map(near))
+    }
     signal joined()                 // ключ підійшов
 
     function say(code, text) {
@@ -40,10 +56,25 @@ Singleton {
         return ({ key: L.t("Ключ не підійшов. Перевір його або встав інший"), money: L.t("На рахунку закінчились гроші"), denied: L.t("Цей ключ не має доступу до такої моделі"),
             model: L.t("Такої моделі більше нема. Вибери іншу"), long: L.t("Розмова задовга. Почни нову"), limit: L.t("Забагато запитів або скінчився ліміт. Спробуй трохи згодом"),
             net: L.t("Немає зв’язку. Перевір інтернет"), noollama: L.t("Ollama не запущена. Увімкни її й спробуй ще раз"), slow: L.t("Відповіді довго немає. Спробуй ще раз"),
-            lost: L.t("Зв’язок обірвався посеред відповіді"), cut: L.t("Відповідь завелика й обірвалась"), refusal: L.t("Модель відмовилась на це відповідати"),
+            lost: L.t("Зв’язок обірвався посеред відповіді"), cut: L.t("Відповідь завелика й обірвалась"), nodir: L.t("Цю теку відкрити не можна. Вибери іншу"), notools: L.t("Ця модель не вміє працювати з файлами. Вибери іншу або прибери теку"), noeyes: L.t("Ця модель не вміє дивитись на картинки. Вибери іншу"), steps: L.t("Забагато кроків за раз. Напиши «далі», і він продовжить"), refusal: L.t("Модель відмовилась на це відповідати"),
             nomodels: L.t("Ollama працює, але моделей ще немає. Скачай якусь: ollama pull") })[code] ?? n + ": " + (text || L.t("щось пішло не так"))
     }
 
+    function near(d) { const h = Quickshell.env("HOME"); return d === h ? "~" : d.startsWith(h + "/") ? "~" + d.slice(h.length) : d }
+    function give(d) { if (busy) return; if (!chat) fresh(); const id = cur; chats = chats.map(c => c.id === id ? Object.assign({}, c, { dir: d }) : c); saver.restart() }
+    function allowed(id, may) { chats = chats.map(c => c.id === id ? Object.assign({}, c, { may: may }) : c); saver.restart() }
+    function askAgain() { if (!busy) allowed(cur, {}) }
+    function reply(ok, always) {
+        if (!asking) return
+        if (ok && always) {
+            const m = Object.assign({}, chats.find(c => c.id === busyIn)?.may)
+            for (const k in asking.grant) m[k] = asking.grant[k] === true ? true : (m[k] ?? []).concat(asking.grant[k])
+            allowed(busyIn, m)
+        }
+        talk.write(JSON.stringify({ ask: asking.ask, ok: ok, always: ok && !!always }) + "\n"); asking = null
+    }
+    Timer { id: veil; interval: 650; onTriggered: talk.write(JSON.stringify({ ask: "shoot" }) + "\n") }
+    function unveil() { veil.stop(); if (hid) { hid = false; show() } }
     // ── розмови ──
     function fresh() { if (chats[0] && chats[0].msgs.length === 0) { cur = chats[0].id; return } const id = Date.now(); chats = [{ id: id, title: "", msgs: [] }].concat(chats).slice(0, 60); cur = id }
     function drop(id) {
@@ -61,21 +92,27 @@ Singleton {
     }
     function again() { if (busy || !ready || !chat) return; edit(cur, m => m.filter((x, i) => !(i === m.length - 1 && x.role === "assistant"))); start(cur) }
     function start(id) {
-        live = pile = ""; edge = 0; over = false; busyIn = id; busy = true; talk.ended = false
+        live = pile = step = ""; asking = null; did = []; edge = 0; over = false; busyIn = id; busy = true; talk.ended = false
         // порожні й невдалі відповіді не посилаємо; двоє «user» поспіль зливаємо
         const l = []
-        for (const m of chats.find(c => c.id === id).msgs) {
+        const c = chats.find(c => c.id === id); let note = ""
+        for (const m of c.msgs) {
+            // що сталося з файлами, модель сама не пам'ятає
+            if (m.did?.length) note += "[Driftline: what you did in your previous reply: " + m.did.map(d => d.kind + " " + d.path + (d.back ? " (the user then undid this)" : "")).join("; ") + "]\n\n"
             if (!m.content) continue
-            if (l.length && l[l.length - 1].role === m.role) l[l.length - 1].content += "\n\n" + m.content
-            else l.push({ role: m.role, content: m.content })
+            let t = m.content; if (m.role === "user") { t = note + t; note = "" }
+            if (l.length && l[l.length - 1].role === m.role) l[l.length - 1].content += "\n\n" + t
+            else l.push({ role: m.role, content: t })
         }
-        talk.query = JSON.stringify({ who: by, model: model, talk: l }); talk.running = true
+        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may }); talk.running = true
     }
     function finish(bad) {
         if (!busy) return
         flow.stop(); live += pile; pile = ""; over = false; edge = 0; busy = false; talk.ended = true
         const m = { role: "assistant", content: live.trim() }; if (bad) m.bad = bad
-        if (m.content || bad) edit(busyIn, l => l.concat(m))
+        if (did.length) m.did = did
+        asking = null; step = ""; did = []; unveil()
+        if (m.content || bad || m.did) edit(busyIn, l => l.concat(m))
         live = ""; answered()
     }
     function stop() { if (!busy) return; const had = live + pile; finish(had.trim() ? "" : L.t("Зупинено")); talk.running = false }
@@ -89,7 +126,13 @@ Singleton {
         stdout: SplitParser { onRead: line => {
             if (talk.ended) return
             let d; try { d = JSON.parse(line) } catch (e) { return }
-            if (d.t) { a.pile += d.t; if (!flow.running) flow.start() }
+            if (d.ask) { a.asking = d; a.step = ""; a.asked() }
+            else if (d.shoot === true) { a.step = L.t("Дивиться на екран"); a.hide(); veil.restart() }
+            else if (d.shoot === false) a.unveil()
+            else if (d.step) a.step = a.doing(d.step, d.path)
+            else if (d.did) a.did = a.did.concat(d.did)
+            else if (d.turn) { a.step = ""; if (a.live + a.pile && !/\n\n$/.test(a.live + a.pile)) a.pile += "\n\n" }
+            else if (d.t) { a.pile += d.t; if (!flow.running) flow.start() }
             else if (d.done) { talk.ended = true; a.over = true; if (!flow.running) flow.start() }
             else if (d.error) a.finish(a.say(d.error, d.text))
         } }
@@ -109,6 +152,26 @@ Singleton {
             else if (a.over) a.finish("")
             else stop()
         }
+    }
+
+    function doing(what, path) {
+        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
+    }
+    // повернути файли, як були до відповіді номер at
+    function undo(at) {
+        const m = chat?.msgs[at]; if (undoing || !m?.did) return
+        undoing = { chat: cur, at: at }; back.query = JSON.stringify({ ids: m.did.filter(d => d.id && !d.back).map(d => d.id) }); back.running = true
+    }
+    Process {
+        id: back
+        property string query
+        command: ["python3", Quickshell.shellPath("scripts/ai.py"), "undo"]; stdinEnabled: true
+        onStarted: { write(query + "\n"); query = "" }
+        stdout: StdioCollector { onStreamFinished: {
+            let d = { back: [] }; try { d = JSON.parse(text) } catch (e) {}
+            const u = a.undoing; a.undoing = null
+            a.edit(u.chat, l => l.map((m, i) => i !== u.at ? m : Object.assign({}, m, { did: m.did.map(x => d.back.indexOf(x.id) >= 0 ? Object.assign({}, x, { back: true }) : x), stuck: m.did.some(x => x.id && !x.back && d.back.indexOf(x.id) < 0) })))
+        } }
     }
 
     // ── ключі й моделі ──

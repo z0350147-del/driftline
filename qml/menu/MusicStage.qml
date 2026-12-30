@@ -126,8 +126,8 @@ Item {
             }
         }
 
-        T { x: 16; y: 304; width: 278; horizontalAlignment: Text.AlignHCenter; text: m.p?.trackTitle || L.t("Нічого не грає"); font { pixelSize: 17; bold: true } }
-        T { x: 16; y: 328; width: 278; horizontalAlignment: Text.AlignHCenter; text: m.p?.trackArtist ?? ""; opacity: 0.65 }
+        T { x: 16; y: 304; width: 278; horizontalAlignment: Text.AlignHCenter; text: Song.title(m.p) || L.t("Нічого не грає"); font { pixelSize: 17; bold: true } }
+        T { x: 16; y: 328; width: 278; horizontalAlignment: Text.AlignHCenter; text: Song.artist(m.p); opacity: 0.65 }
         T { x: 16; y: 348; width: 278; horizontalAlignment: Text.AlignHCenter; text: m.s.clockText(m.p?.position ?? 0) + " / " + m.s.clockText(m.p?.length ?? 0); font.pixelSize: 11; opacity: 0.5 }
 
         Row {

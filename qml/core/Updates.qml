@@ -125,12 +125,13 @@ Singleton {
 
     readonly property bool watching: cfg?.updCheck === true || cfg?.autoUpdate === true
     Timer { interval: 25000; running: true; onTriggered: { u.look(); tick.start() } }
+    // після запуску питаємо майже одразу, далі раз на годину
     Timer {
         id: tick
         interval: 60000; repeat: true; triggeredOnStart: true
         onTriggered: {
             if (!u.watching || u.busy) return
-            if (Math.abs(Date.now() - (u.known.at ?? 0)) > 6 * 3600000 && Date.now() - u.tried > 1800000) { u.tried = Date.now(); u.check(); return }
+            if (Math.abs(Date.now() - (u.known.at ?? 0)) > (u.tried ? 3600000 : 300000) && Date.now() - u.tried > 1800000) { u.tried = Date.now(); u.check(); return }
             if (u.cfg.autoUpdate && u.fresh && u.mode === "ok" && u.quiet && u.known.skip !== u.known.tag && Date.now() - u.pushed > 1800000) { u.pushed = Date.now(); u.run(true) }
         }
     }

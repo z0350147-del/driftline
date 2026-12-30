@@ -41,6 +41,8 @@ Scope {
 
     PanelWindow {
         screen: pip.screen; visible: pip.up
+        // монітор із цим вікном від’єднали: стан скидаємо, інакше вікно більше не відкриється
+        onBackingWindowVisibleChanged: if (!backingWindowVisible && pip.up) pip.up = false
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: Screens.over; color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.namespace: "driftline-capture"

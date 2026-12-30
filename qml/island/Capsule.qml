@@ -13,7 +13,7 @@ Item {
     property bool hovered: false
     property bool peek: false
     readonly property bool playing: !!s.player?.isPlaying
-    readonly property bool hasTrack: !!s.player?.trackTitle
+    readonly property bool hasTrack: Song.title(s.player) !== ""
     readonly property var act: activities.current
     // копія лишається під час зникнення, щоб вміст не блимав
     property var last: null
@@ -384,8 +384,8 @@ Item {
                 Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: c.s.player?.trackArtUrl ?? ""; sourceSize.width: 120; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 450 } } }
                 MouseArea { anchors.fill: parent; onClicked: c.s.openMusic() }
             }
-            Smooth { x: 64; y: 4; width: 290; value: c.s.player?.trackTitle ?? ""; font { pixelSize: 14; bold: true } }
-            Smooth { x: 64; y: 23; width: 290; value: c.s.player?.trackArtist ?? ""; font.pixelSize: 12; dim: 0.6 }
+            Smooth { x: 64; y: 4; width: 290; value: Song.title(c.s.player); font { pixelSize: 14; bold: true } }
+            Smooth { x: 64; y: 23; width: 290; value: Song.artist(c.s.player); font.pixelSize: 12; dim: 0.6 }
             Rectangle {
                 x: 64; y: 45; width: 290; height: 4; radius: 2; color: Theme.fade(0.14)
                 Rectangle {

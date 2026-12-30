@@ -10,18 +10,19 @@ Item {
     width: 880; height: 380
     property bool setup: false
     readonly property bool joining: setup || !Ai.ready
+    readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
-    function land() { if (visible && !joining) edit.forceActiveFocus() }
-    onVisibleChanged: if (visible) { setup = false; Qt.callLater(land); foot.snap() }
+    function land() { if (visible && !joining && !choosing) edit.forceActiveFocus() }
+    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() }
     Connections { target: n.s; function onOpenChanged() { if (n.s.open) Qt.callLater(n.land) } }
     onJoiningChanged: Qt.callLater(land)
 
     // ── розмови ──
     // клац повз кнопки не має закривати меню посеред розмови
-    MouseArea { anchors.fill: parent; onClicked: if (!n.joining) edit.forceActiveFocus() }
+    MouseArea { anchors.fill: parent; onClicked: if (!n.joining && !n.choosing) edit.forceActiveFocus() }
     Rectangle {
         width: 230; height: n.height; radius: 24; color: Theme.fade(0.055)
-        Btn { x: 12; y: 12; width: 206; cfg: n.cfg; on: true; label: L.t("+  Нова розмова"); onClicked: { n.setup = false; Ai.fresh(); n.land() } }
+        Btn { x: 12; y: 12; width: 206; cfg: n.cfg; on: true; label: L.t("+  Нова розмова"); onClicked: { n.setup = false; pick.visible = false; Ai.fresh(); n.land() } }
         T { visible: Ai.chats.length === 0; x: 14; width: 202; y: 66; text: L.t("Тут будуть твої розмови"); opacity: 0.45; wrapMode: Text.Wrap }
         ListView {
             x: 12; y: 56; width: 206; height: n.height - 116; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
@@ -35,7 +36,7 @@ Item {
                 color: sel ? Qt.alpha(n.cfg.color1, 0.28) : m.containsMouse || dm.containsMouse ? Theme.fade(0.1) : "transparent"
                 Behavior on color { ColorAnimation { duration: 160 } }
                 T { x: 14; width: 206 - 28 - (bin.visible ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: row.it?.title || L.t("Нова розмова"); opacity: row.it?.title ? 1 : 0.5; font.bold: row.sel }
-                MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.setup = false; Ai.cur = row.it.id; n.land() } }
+                MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.setup = false; pick.visible = false; Ai.cur = row.it.id; n.land() } }
                 Icon { id: bin; visible: m.containsMouse || dm.containsMouse; anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "trash"; opacity: dm.containsMouse ? 1 : 0.5
                     MouseArea { id: dm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.drop(row.it.id) } } }
             }
@@ -52,16 +53,18 @@ Item {
 
     AiSetup { id: keys; x: 242; visible: n.joining; cfg: n.cfg; canLeave: Ai.ready; onLeave: n.setup = false; onOpened: url => { n.s.open = false; n.s.save("_link", url) } }
 
+    AiFolder { id: pick; x: 242; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() } onPicked: d => { Ai.give(d); visible = false; n.land() } }
+
     // ── чат ──
     Rectangle {
-        visible: !n.joining
+        visible: !n.joining && !pick.visible
         x: 242; width: 638; height: n.height; radius: 24; color: Theme.fade(0.055)
         readonly property var msgs: Ai.chat?.msgs ?? []
         id: pane
         readonly property bool here: Ai.busy && Ai.busyIn === Ai.cur
         Flickable {
             id: flick
-            x: 18; y: 12; width: 602; height: parent.height - 24 - box.height; clip: true; boundsBehavior: Flickable.StopAtBounds
+            x: 18; y: 12; width: 602; height: parent.height - 24 - box.height - (free.visible ? 26 : 0); clip: true; boundsBehavior: Flickable.StopAtBounds
             contentHeight: talk.height + 12
             Item { id: foot; property bool stick: true; function snap() { stick = true; flick.contentY = Math.max(0, flick.contentHeight - flick.height) } }
             // нижній край тримаємо на виду, доки людина сама не прокрутила вгору
@@ -72,11 +75,12 @@ Item {
             Column {
                 id: talk
                 width: 602; spacing: 10
-                Repeater { model: pane.msgs.length; AiSay { required property int index; cfg: n.cfg; msg: pane.msgs[index] ?? ({}); last: index === pane.msgs.length - 1 && !pane.here; onAgain: { foot.snap(); Ai.again() } } }
-                AiSay { visible: pane.here && Ai.live !== ""; cfg: n.cfg; msg: ({ role: "assistant", content: Ai.live }); live: true; edge: Ai.edge }
+                Repeater { model: pane.msgs.length; AiSay { required property int index; cfg: n.cfg; msg: pane.msgs[index] ?? ({}); last: index === pane.msgs.length - 1 && !pane.here; onAgain: { foot.snap(); Ai.again() } onUndo: Ai.undo(index) } }
+                AiSay { visible: pane.here && (Ai.live !== "" || Ai.did.length > 0); cfg: n.cfg; msg: ({ role: "assistant", content: Ai.live, did: Ai.did }); live: true; edge: Ai.edge }
+                AiAsk { visible: pane.here && !!Ai.asking; cfg: n.cfg; it: Ai.asking; onAnswer: (ok, always) => Ai.reply(ok, always) }
                 // думає: хвиля з трьох крапель
                 Row {
-                    visible: pane.here && Ai.live === ""; spacing: 6; height: 30; x: 4
+                    visible: pane.here && !Ai.asking && (Ai.live === "" || Ai.step !== ""); spacing: 6; height: 30; x: 4
                     Repeater { model: 3; Rectangle {
                         id: dot
                         required property int index
@@ -84,6 +88,7 @@ Item {
                         SequentialAnimation on y { running: dot.visible; loops: Animation.Infinite
                             PauseAnimation { duration: dot.index * 130 } NumberAnimation { to: 5; duration: 260; easing.type: Easing.OutSine } NumberAnimation { to: 12; duration: 320; easing.type: Easing.InSine } PauseAnimation { duration: 520 - dot.index * 130 } }
                     } }
+                    T { visible: Ai.step !== ""; y: 6; leftPadding: 6; width: Math.min(implicitWidth, 540); text: Ai.step; opacity: 0.6; elide: Text.ElideMiddle }
                 }
             }
         }
@@ -91,7 +96,15 @@ Item {
             visible: pane.msgs.length === 0 && !pane.here; anchors.horizontalCenter: parent.horizontalCenter; y: (flick.height - height) / 2 + 12; spacing: 10
             Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 38; height: 38; name: "spark"; tint: n.cfg.color1 }
             T { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Питай що завгодно"); font { pixelSize: 18; bold: true } }
-            T { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Файлів і екрана він не бачить, лише те, що ти напишеш"); opacity: 0.55 }
+            T { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Він може глянути на екран, виконати команду чи змінити файл, але спершу спитає"); width: Math.min(implicitWidth, 560); elide: Text.ElideMiddle; opacity: 0.55 }
+        }
+        // що дозволено без запитань; клац скасовує
+        Row {
+            id: free
+            visible: Ai.free.length > 0; x: 22; y: box.y - 24; spacing: 8
+            T { width: Math.min(implicitWidth, 430); text: L.t("Без запитань: ") + Ai.free.join(", "); font.pixelSize: 12; opacity: 0.6 }
+            T { text: L.t("Питати знову"); font { pixelSize: 12; bold: true } color: n.cfg.color1; opacity: Ai.busy ? 0.4 : 1
+                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { if (Ai.busy) return; Sfx.pick(); Ai.askAgain() } } }
         }
         Rectangle {
             id: box
@@ -99,7 +112,7 @@ Item {
             color: Theme.fade(edit.activeFocus ? 0.12 : 0.08); border { width: edit.activeFocus ? 2 : 0; color: n.cfg.color1 }
             Flickable {
                 id: ef
-                x: 18; y: 12; width: parent.width - 74; height: parent.height - 24; clip: true; contentHeight: edit.contentHeight; boundsBehavior: Flickable.StopAtBounds
+                x: chip.width + 16; y: 12; width: parent.width - chip.width - 72; height: parent.height - 24; clip: true; contentHeight: edit.contentHeight; boundsBehavior: Flickable.StopAtBounds
                 TextEdit {
                     KeySound {}
                     id: edit
@@ -114,6 +127,19 @@ Item {
                 }
             }
             MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.IBeamCursor; onClicked: edit.forceActiveFocus() }
+            // тека, яку бачить ШІ
+            Rectangle {
+                id: chip
+                anchors { left: parent.left; leftMargin: 6; bottom: parent.bottom; bottomMargin: 6 }
+                width: Ai.dir ? Math.min(170, Math.ceil(fm2.advanceWidth) + 64) : 32; height: 32; radius: 16; opacity: Ai.busy ? 0.6 : 1
+                color: Ai.dir ? Qt.alpha(n.cfg.color1, 0.28) : fm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
+                Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "folder"; tint: Ai.dir ? n.cfg.color1 : Theme.text }
+                TextMetrics { id: fm2; text: Ai.dir.replace(/.*\//, ""); font.pixelSize: 13 }
+                T { visible: Ai.dir !== ""; x: 30; width: chip.width - 60; anchors.verticalCenter: parent.verticalCenter; text: fm2.text }
+                MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: { if (Ai.busy) return; Sfx.pick(); edit.focus = false; pick.show(Ai.dir) } }
+                T { visible: Ai.dir !== ""; anchors { right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter } text: "✕"; font.pixelSize: 11; opacity: xm.containsMouse ? 1 : 0.55
+                    MouseArea { id: xm; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.give("") } } }
+            }
             Rectangle {
                 readonly property bool can: Ai.busy || edit.text.trim() !== ""
                 anchors { right: parent.right; rightMargin: 6; bottom: parent.bottom; bottomMargin: 6 } width: 32; height: 32; radius: 16; color: can ? n.cfg.color1 : Theme.fade(0.1)

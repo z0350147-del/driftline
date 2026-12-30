@@ -25,7 +25,7 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 - **Auto theme**: light by day, dark after sunset.
 - **Calendar** from Google (read-only) or CalDAV: iCloud, Nextcloud, Fastmail.
 - **VPN**: WireGuard and OpenVPN (needs `networkmanager-openvpn`) next to Wi-Fi.
-- **AI chat** in the main menu: OpenAI, Claude or Gemini with your own key, or Ollama on your computer. The key stays in a file only you can read, and the chat sees only what you type.
+- **AI chat** in the main menu: OpenAI, Claude or Gemini with your own key, or Ollama on your computer. The key stays in a file only you can read, and it can also look at your screen, run commands and work with files. It shows what it wants to do and waits for **Allow**; **Don’t ask again** covers that kind of action in that chat only. Changed and deleted files can be put back with one button; commands can’t.
 - **Add-ons** page in the settings: turn the AI chat and the terminal look on or off.
 - **Emoji** with search in five languages. If the Apple Color Emoji font is installed they look like on iPhone; it is not included here.
 - **Also**: notes, dock, launcher, clipboard history, lock screen, polkit prompt, tray, volume display.
@@ -110,11 +110,11 @@ Automatic updates are off by default. When on, they wait until the screen is unl
 
 ## Network
 
-New versions: the shell asks GitHub every 6 hours. You can turn this off in Settings, under Updates.
+New versions: the shell asks GitHub at startup and every hour. You can turn this off in Settings, under Updates.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) for the city set in Settings (at first it is guessed from your time zone, without the internet). Lyrics come from [LRCLIB](https://lrclib.net): the track title and artist are sent only while lyrics are on screen.
 
-AI chat: nothing is sent until you add a key and write something. Then your messages go straight to the service you chose: OpenAI, Anthropic (Claude) or Google (Gemini). With Ollama they stay on your computer. Keys are in `~/.local/state/driftline/ai-keys.json`, readable only by you. For some Claude models, a refused question may be answered by another Claude model.
+AI chat: nothing is sent until you add a key and write something. Then your messages go straight to the service you chose: OpenAI, Anthropic (Claude) or Google (Gemini). With Ollama they stay on your computer. Keys are in `~/.local/state/driftline/ai-keys.json`, readable only by you. For some Claude models, a refused question may be answered by another Claude model. Screenshots, files and command output go to the same service, but only after you allow it: each time, or once with “Don’t ask again”. In a folder you gave to a chat it reads without asking, except for files that look like keys or passwords. Copies for undo are in `~/.local/state/driftline/ai-undo`.
 
 Calendars: if you connect one, the shell contacts only the address you gave, every 15 minutes. The address and app password are stored in a separate file only you can read, outside the project folder.
 

@@ -46,8 +46,8 @@ Item {
         Card { anchors.horizontalCenter: parent.horizontalCenter; y: 140; width: 140; height: 40; radius: 20; Icon { anchors.centerIn: parent; name: "keys"; tint: sm.a } } } }
     Component { id: music; Card { width: 390; height: 96; radius: 28
         Rectangle { x: 14; y: 14; width: 68; height: 68; radius: 18; color: "#2a2138"; Icon { anchors.centerIn: parent; width: 28; height: 28; name: "note"; tint: sm.a } }
-        LockText { x: 98; y: 16; width: 274; elide: Text.ElideRight; text: sm.s.player?.trackTitle || L.t("Без назви"); font.bold: true }
-        LockText { x: 98; y: 36; width: 274; elide: Text.ElideRight; text: sm.s.player?.trackArtist || L.t("Видно, коли щось грає"); opacity: 0.65; font.pixelSize: 12 }
+        LockText { x: 98; y: 16; width: 274; elide: Text.ElideRight; text: Song.title(sm.s.player) || L.t("Без назви"); font.bold: true }
+        LockText { x: 98; y: 36; width: 274; elide: Text.ElideRight; text: Song.artist(sm.s.player) || L.t("Видно, коли щось грає"); opacity: 0.65; font.pixelSize: 12 }
         Row { x: 100; y: 62; spacing: 22; Repeater { model: ["prev", "play", "next"]; Icon { required property string modelData; width: 18; height: 18; name: modelData; tint: "#ffffff" } } } } }
     Component { id: power; Column { spacing: 6
         LockText { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Затисни, щоб спрацювало"); font.pixelSize: 11; opacity: 0.5 }

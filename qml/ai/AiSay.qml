@@ -22,8 +22,22 @@ Item {
         NumberAnimation { target: lift; property: "y"; from: 22; to: 0; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
     }
     signal again()
+    signal undo()
+    readonly property var did: msg.did ?? []
+    readonly property var done: did.filter(d => d.id)       // те, що можна повернути
+    readonly property bool undone: done.length > 0 && done.every(d => d.back)
+    function names(l) { return l.map(d => d.path).filter((x, i, all) => all.indexOf(x) === i).join(", ") }
+    function tale() {
+        const l = [], part = (name, k) => { const x = done.filter(d => k.indexOf(d.kind) >= 0); if (x.length) l.push(name + names(x)) }
+        if (did.some(d => d.kind === "screen")) l.push(L.t("Дивився на екран"))
+        const ran = did.filter(d => d.kind === "run"); if (ran.length) l.push(L.t("Виконано: ") + names(ran))
+        if (undone) l.push(L.t("Повернуто, як було: ") + names(done))
+        else { part(L.t("Змінено: "), ["edit", "new"]); part(L.t("Перенесено: "), ["move"]); part(L.t("Видалено: "), ["delete"]) }
+        if (msg.stuck) l.push(L.t("Не все вдалось повернути: ці файли вже міняли після ШІ"))
+        return l.join("\n")
+    }
     readonly property bool mine: msg.role === "user"
-    width: 602; height: visible ? body.height + (foot.visible ? 30 : 0) : 0
+    width: 602; height: visible ? body.height + (files.visible ? files.height + 6 : 0) + (foot.visible ? 30 : 0) : 0
     Rectangle {
         id: body
         x: r.mine ? r.width - width : 0
@@ -47,11 +61,19 @@ Item {
             T { width: Math.min(implicitWidth, 560); text: r.msg.bad ?? ""; opacity: 0.75; wrapMode: Text.Wrap; elide: Text.ElideNone }
         }
     }
+    // що змінено у файлах, з поверненням назад
+    Rectangle {
+        id: files
+        visible: r.did.length > 0; y: body.height + 4; width: r.width; height: Math.max(44, said.height + 20); radius: 16; color: Theme.fade(0.07)
+        Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 17; height: 17; name: r.undone ? "restart" : "check"; tint: r.cfg.color1 }
+        T { id: said; x: 42; anchors.verticalCenter: parent.verticalCenter; width: files.width - 56 - (ub.visible ? ub.width + 8 : 0); wrapMode: Text.Wrap; elide: Text.ElideRight; maximumLineCount: 8; text: r.did.length ? r.tale() : "" }
+        Btn { id: ub; visible: r.done.length > 0 && !r.undone && !r.live; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } height: 32; cfg: r.cfg; label: L.t("Повернути"); onClicked: r.undo() }
+    }
     Row {
         id: foot
-        visible: !r.mine && r.last; y: body.height + 4; spacing: 4
+        visible: !r.mine && r.last; y: body.height + 4 + (files.visible ? files.height + 6 : 0); spacing: 4
         opacity: visible ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 260 } }
         Btn { visible: !!r.msg.content; height: 26; cfg: r.cfg; icon: copied.running ? "check" : "copy"; onClicked: { Quickshell.clipboardText = r.msg.content; copied.restart() } Timer { id: copied; interval: 1400 } }
-        Btn { height: 26; cfg: r.cfg; icon: "restart"; onClicked: r.again() }
+        Btn { visible: !r.done.length; height: 26; cfg: r.cfg; icon: "restart"; onClicked: r.again() }
     }
 }

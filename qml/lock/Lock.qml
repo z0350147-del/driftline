@@ -443,8 +443,8 @@ Scope {
                         Icon { anchors.centerIn: parent; width: 28; height: 28; name: "note"; tint: root.a }
                         Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: root.s.player?.trackArtUrl ?? "" }
                     }
-                    LockText { x: 98; y: 16; width: 274; elide: Text.ElideRight; text: root.s.player?.trackTitle || L.t("Без назви"); font.bold: true }
-                    LockText { x: 98; y: 36; width: 274; elide: Text.ElideRight; text: root.s.player?.trackArtist ?? ""; opacity: 0.65; font.pixelSize: 12 }
+                    LockText { x: 98; y: 16; width: 274; elide: Text.ElideRight; text: Song.title(root.s.player) || L.t("Без назви"); font.bold: true }
+                    LockText { x: 98; y: 36; width: 274; elide: Text.ElideRight; text: Song.artist(root.s.player); opacity: 0.65; font.pixelSize: 12 }
                     Row {
                         x: 92; y: 56; spacing: 6
                         Repeater {

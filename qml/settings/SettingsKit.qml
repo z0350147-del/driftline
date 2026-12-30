@@ -88,6 +88,7 @@ Singleton {
         { p: 20, type: "choice", key: "cursorSize", title: L.t("Розмір"), sub: L.t("Відкриті програми треба перезапустити"), choices: [[L.t("Малий"), 20], [L.t("Звичайний"), 24], [L.t("Більший"), 32], [L.t("Великий"), 40], [L.t("Величезний"), 48]] },
         { p: 20, type: "choice", key: "cursorHide", title: L.t("Ховати, коли не рухаєш"), sub: L.t("Поворухнеш мишкою, і він повернеться"), choices: [[L.t("Ніколи"), 0], ["3 " + L.t("с"), 3], ["10 " + L.t("с"), 10], ["30 " + L.t("с"), 30]] },
         { p: 20, type: "flag", key: "cursorTyping", title: L.t("Ховати, коли друкуєш"), sub: L.t("Щоб не затуляв текст") },
+        { p: 4, type: "menutabs", title: L.t("Вкладки меню"), sub: L.t("Перетягни, щоб поміняти місцями, або сховай зайві") },
         { p: 4, type: "head", title: L.t("Блоки на головній") },
         { p: 4, type: "toggle", key: "media", title: L.t("Музика"), sub: L.t("Платівка, керування, візуалізатор") },
         { p: 4, type: "toggle", key: "controls", title: L.t("Кнопки та гучність"), sub: L.t("Мережа, Bluetooth, нічне світло") },
@@ -178,7 +179,7 @@ Singleton {
         { p: 19, type: "button", key: "_link", index: "https://discord.gg/mARAFPwsgU", title: "Discord", sub: L.t("Спілкування, ідеї та баги"), action: L.t("Відкрити") },
         { p: 19, type: "button", key: "_link", index: "https://www.tiktok.com/@driftline_hyprland", title: "TikTok", sub: L.t("Короткі відео з Driftline"), action: L.t("Відкрити") },
         { p: 19, type: "button", key: "_link", index: "https://github.com/z0350147-del/driftline", title: "GitHub", sub: L.t("Код, версії та помилки"), action: L.t("Відкрити") },
-        { p: 17, type: "flag", key: "updCheck", title: L.t("Шукати нові версії"), sub: L.t("Раз на 6 годин питає GitHub і скаже, коли щось вийшло") },
+        { p: 17, type: "flag", key: "updCheck", title: L.t("Шукати нові версії"), sub: L.t("Після запуску й раз на годину питає GitHub і скаже, коли щось вийшло") },
         { p: 17, type: "flag", key: "autoUpdate", title: L.t("Оновлювати автоматично"), sub: L.t("Чекає слушної миті: не під час гри, запису чи блокування") }
     ])
 }
