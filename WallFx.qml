@@ -11,7 +11,7 @@ Item {
     property bool flip: false
     property bool busy: false
     property real p: 0
-    readonly property var modes: ["fade", "zoom", "circle", "curtain", "slide", "rise", "tide", "ripple", "smoke", "blinds", "mosaic"]
+    readonly property var modes: ["fade", "zoom", "circle", "curtain", "slide", "rise", "tide", "ripple", "smoke", "blinds", "mosaic", "glass", "swirl", "glow"]
     property string playing: "fade"
     readonly property Image front: flip ? two : one
     readonly property Image back: flip ? one : two

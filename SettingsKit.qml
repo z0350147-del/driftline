@@ -32,9 +32,9 @@ Singleton {
     readonly property var order: [14].concat(groups.reduce((a, g) => a.concat(g[1]), []), 16)
     // початкові значення: за ними пункт знає, що його змінили
     readonly property var base: ({ wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
-        vizStyle: "bars", vizSmooth: 0.6, notifTone: "notify", notifPos: "right", voiceLang: "auto", notifSec: 6, launcherGrid: false, launcherWidth: 520, lockBlur: 0.8, lockMin: 0, screenMin: 0, sleepMin: 0,
+        vizStyle: "bars", vizSmooth: 0.6, notifTone: "notify", notifPos: "right", voiceLang: "auto", notifSec: 6, launcherGrid: false, launcherWidth: 520, lockBlur: 0.8, lockDim: 1, lockMin: 0, screenMin: 0, sleepMin: 0,
         dockPos: "bottom", dockAlways: false, dockDelay: 450, dockGap: 6, dockSpacing: 12, dockSize: 28, dockOpacity: 1, dockRadius: 18, updCheck: true, autoUpdate: false, lang: "en", uiSounds: true, uiKeys: true, uiVolume: 0.4 })
-    readonly property var fx: [[L.t("Розчин"), "fade"], [L.t("Зум"), "zoom"], [L.t("Коло"), "circle"], [L.t("Штора"), "curtain"], [L.t("Зсув"), "slide"], [L.t("Підйом"), "rise"], [L.t("Приплив"), "tide"], [L.t("Крапля"), "ripple"], [L.t("Дим"), "smoke"], [L.t("Стрічки"), "blinds"], [L.t("Мозаїка"), "mosaic"], [L.t("Щоразу інший"), "random"]]
+    readonly property var fx: [[L.t("Розчин"), "fade"], [L.t("Зум"), "zoom"], [L.t("Коло"), "circle"], [L.t("Штора"), "curtain"], [L.t("Зсув"), "slide"], [L.t("Підйом"), "rise"], [L.t("Приплив"), "tide"], [L.t("Крапля"), "ripple"], [L.t("Дим"), "smoke"], [L.t("Стрічки"), "blinds"], [L.t("Мозаїка"), "mosaic"], [L.t("Скло"), "glass"], [L.t("Вир"), "swirl"], [L.t("Світло"), "glow"], [L.t("Щоразу інший"), "random"]]
     readonly property var options: [
         { p: 1, type: "head", title: L.t("Як змінюється шпалера") },
         { p: 1, type: "fx", key: "wallAnim", title: L.t("Перехід") },
@@ -52,6 +52,7 @@ Singleton {
         { p: 2, type: "stepper", key: "workspaces", title: L.t("Кількість столів"), sub: L.t("Скільки крапок показувати") },
         { p: 2, type: "flag", key: "islandDate", title: L.t("Дата"), sub: L.t("Поруч із годинником") },
         { p: 2, type: "flag", key: "islandWeather", title: L.t("Погода"), sub: L.t("Значок і температура") },
+        { p: 2, type: "flag", key: "privacy", title: L.t("Приватність"), sub: L.t("Крапка: зелена для камери, помаранчева для мікрофона, червона для екрана") },
         { p: 2, type: "head", title: L.t("Про що острів повідомляє") },
         { p: 2, type: "flag", key: "evUsb", title: L.t("USB-пристрої"), sub: L.t("Мишка, флешка, телефон, навушники") },
         { p: 2, type: "flag", key: "evPower", title: L.t("Зарядка й батарея"), sub: L.t("Підключили, від’єднали, мало заряду") },
@@ -82,6 +83,8 @@ Singleton {
         { p: 6, type: "head", title: L.t("Календар") },
         { p: 6, type: "flag", key: "weekNumbers", title: L.t("Номери тижнів"), sub: L.t("Зліва від днів") },
         { p: 6, type: "flag", key: "weekends", title: L.t("Виділяти вихідні"), sub: L.t("Акцентним кольором") },
+        { p: 6, type: "head", title: L.t("Інші календарі") },
+        { p: 6, type: "calsync", key: "_cal", title: "" },
         { p: 6, type: "head", title: L.t("Погода") },
         { p: 6, type: "flag", key: "weatherAnim", title: L.t("Анімований значок"), sub: L.t("Сонце, хмари, дощ, сніг") },
         { p: 7, type: "head", title: L.t("Поведінка") },
@@ -101,6 +104,7 @@ Singleton {
         { p: 8, type: "slider", key: "launcherWidth", title: L.t("Ширина"), unit: "px", min: 420, max: 900, dec: 0 },
         { p: 9, type: "head", title: L.t("Знімки й запис екрана") },
         { p: 9, type: "button", key: "_capture", title: L.t("Вікно знімка"), sub: L.t("Клавіша Print. Там і фото, і відео"), action: L.t("Відкрити") },
+        { p: 9, type: "button", key: "_run", index: "tools color", title: L.t("Піпетка"), sub: L.t("Взяти колір з екрана. SUPER + SHIFT + C"), action: L.t("Відкрити") },
         { p: 9, type: "flag", key: "recSound", title: L.t("Звук системи в записі"), sub: L.t("Музика, гра, дзвінок") },
         { p: 9, type: "flag", key: "recMic", title: L.t("Мікрофон у записі"), sub: L.t("Разом зі звуком системи, коли пишеш екран") },
         { p: 9, type: "choice", key: "recFps", title: L.t("Плавність запису"), sub: L.t("Більше кадрів: плавніше, але файл важчий"), choices: [[L.t("30 кадрів"), 30], [L.t("60 кадрів"), 60]] },
@@ -109,8 +113,8 @@ Singleton {
         { p: 10, type: "head", title: L.t("Екран блокування") },
         { p: 10, type: "lockpick", title: L.t("Шпалера замка") },
         { p: 10, type: "slider", key: "lockBlur", title: L.t("Розмиття"), sub: L.t("Наскільки розпливається шпалера замка"), min: 0, max: 1, dec: 1 },
-        { p: 10, type: "flag", key: "lockClock", title: L.t("Великий годинник замка"), sub: L.t("Вимкни, якщо поставив свій віджет") },
-        { p: 10, type: "button", key: "_widgetEditLock", title: L.t("Віджети на замку"), sub: L.t("Ховаються, коли вводиш пароль"), action: L.t("Редагувати") },
+        { p: 10, type: "slider", key: "lockDim", title: L.t("Затемнення"), sub: L.t("Щоб годинник і текст читались на світлій шпалері"), min: 0, max: 1, dec: 1 },
+        { p: 10, type: "button", key: "_widgetEditLock", title: L.t("Редактор замка"), sub: L.t("Годинник, портрет, поле пароля, віджети й готові набори"), action: L.t("Редагувати") },
         { p: 10, type: "head", title: L.t("Коли нічого не робиш") },
         { p: 10, type: "slider", key: "lockMin", title: L.t("Заблокувати через"), sub: L.t("Екран попросить пароль"), unit: L.t("хв"), zero: L.t("Ніколи"), min: 0, max: 60, dec: 0 },
         { p: 10, type: "slider", key: "screenMin", title: L.t("Вимкнути екран через"), sub: L.t("Комп’ютер працює далі"), unit: L.t("хв"), zero: L.t("Ніколи"), min: 0, max: 60, dec: 0 },
@@ -118,7 +122,6 @@ Singleton {
         { p: 11, type: "head", title: L.t("Розкладка") },
         { p: 11, type: "button", key: "_widgetEdit", title: L.t("Віджети на столі"), sub: L.t("Додати, пересунути, змінити вигляд і розмір"), action: L.t("Редагувати") },
         { p: 11, type: "button", key: "_widgetEditLock", title: L.t("Віджети на замку"), sub: L.t("Окрема розкладка для екрана блокування"), action: L.t("Редагувати") },
-        { p: 11, type: "flag", key: "snow", title: L.t("Сніг на столі"), sub: L.t("Падає позаду вікон") },
     ].concat(WidgetKit.cats.reduce((out, name, i) => out.concat({ p: 11, type: "head", title: name }, WidgetKit.types.filter(t => t.cat === i).map(t => ({ p: 11, type: "widget", key: t.id, title: t.name, sub: t.looks.map(l => l[1]).join(", ") }))), []), [
         { p: 12, type: "button", key: "_presetSave", title: L.t("Зберегти поточний вигляд"), sub: L.t("Кольори, форма, шпалери, віджети"), action: L.t("Зберегти") },
         { p: 15, type: "head", title: L.t("Поведінка") },

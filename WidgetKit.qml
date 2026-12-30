@@ -11,9 +11,14 @@ Singleton {
         { id: "calendar", name: L.t("Календар"), cat: 0, looks: [["month", L.t("Місяць"), 280, 280], ["day", L.t("День"), 180, 210], ["week", L.t("Тиждень"), 400, 120]] },
         { id: "year", name: L.t("Прогрес"), cat: 0, looks: [["bars", L.t("День, місяць, рік"), 300, 180], ["ring", L.t("Рік кільцем"), 180, 180, true], ["dots", L.t("Рік у крапках"), 400, 130]] },
         { id: "sun", name: L.t("Сонце"), cat: 0, looks: [["arc", L.t("Дуга"), 300, 180], ["line", L.t("Лінія"), 300, 100], ["pair", L.t("Схід і захід"), 240, 130]] },
+        { id: "moon", name: L.t("Місяць у небі"), cat: 0, looks: [["disc", L.t("Диск"), 180, 180, true], ["card", L.t("Картка"), 320, 140], ["week", L.t("Тиждень"), 400, 120]] },
+        { id: "time", name: L.t("Час інакше"), cat: 0, looks: [["orbit", L.t("Орбіти"), 240, 240, true], ["scale", L.t("Шкала дня"), 424, 116], ["binary", L.t("Двійковий"), 210, 190]] },
+        { id: "until", name: L.t("Скільки лишилось"), cat: 0, looks: [["days", L.t("Дні"), 220, 200], ["ring", L.t("Кільце"), 180, 180, true], ["bar", L.t("Смужка"), 340, 110]] },
+        { id: "world", name: L.t("Світовий час"), cat: 0, looks: [["list", L.t("Список"), 300, 220], ["row", L.t("Циферблати"), 460, 140]] },
         { id: "player", name: L.t("Плеєр"), cat: 1, looks: [["card", L.t("Картка"), 380, 150], ["vinyl", L.t("Платівка"), 230, 280], ["cover", L.t("Обкладинка"), 250, 250], ["strip", L.t("Смужка"), 340, 80]] },
         { id: "viz", name: L.t("Візуалізатор"), cat: 1, looks: [["bars", L.t("Смужки"), 420, 130], ["dots", L.t("Крапки"), 420, 130], ["ring", L.t("Коло"), 230, 230, true]] },
         { id: "lyrics", name: L.t("Текст пісні"), cat: 1, looks: [["lines", L.t("Рядки"), 380, 230], ["now", L.t("Поточний рядок"), 460, 120], ["cover", L.t("З обкладинкою"), 440, 170]] },
+        { id: "volume", name: L.t("Гучність"), cat: 1, looks: [["pill", L.t("Стовпчик"), 90, 240], ["ring", L.t("Кільце"), 180, 180, true], ["bar", L.t("Смужка"), 320, 90]] },
         { id: "cpu", name: L.t("Процесор"), cat: 2, looks: meters },
         { id: "gpu", name: L.t("Відеокарта"), cat: 2, looks: meters },
         { id: "ram", name: L.t("Пам’ять"), cat: 2, looks: meters },
@@ -21,19 +26,31 @@ Singleton {
         { id: "temp", name: L.t("Температура"), cat: 2, looks: meters },
         { id: "net", name: L.t("Мережа"), cat: 2, looks: [["bars", L.t("Стовпчики"), 320, 140], ["line", L.t("Графік"), 340, 150], ["arrows", L.t("Швидкість"), 260, 120]] },
         { id: "uptime", name: L.t("Час роботи"), cat: 2, looks: [["bar", L.t("Смужка"), 280, 150], ["ring", L.t("Кільце"), 180, 180, true], ["text", L.t("Рядок"), 260, 90]] },
+        { id: "system", name: L.t("Уся система"), cat: 2, looks: [["rings", L.t("Кільця"), 230, 230, true], ["bars", L.t("Смужки"), 320, 206], ["text", L.t("Термінал"), 320, 208]] },
+        { id: "battery", name: L.t("Заряд пристроїв"), cat: 2, looks: [["list", L.t("Список"), 300, 180], ["ring", L.t("Кільце"), 170, 170, true]] },
+        { id: "spaces", name: L.t("Робочі столи"), cat: 2, looks: [["dots", L.t("Крапки"), 320, 60], ["grid", L.t("Плитка"), 240, 160], ["big", L.t("Номер"), 150, 150]] },
         { id: "weather", name: L.t("Погода"), cat: 3, looks: [["now", L.t("Зараз"), 300, 150], ["hours", L.t("По годинах"), 420, 160], ["days", L.t("По днях"), 300, 230]] },
         { id: "wellbeing", name: L.t("Добробут"), cat: 3, looks: [["list", L.t("Список"), 360, 270], ["ring", L.t("Кільце"), 220, 220, true], ["columns", L.t("Стовпчики"), 340, 200]] },
         { id: "power", name: L.t("Живлення"), cat: 3, looks: [["row", L.t("Ряд"), 300, 110], ["grid", L.t("Квадрат"), 180, 180], ["column", L.t("Стовпчик"), 84, 290]] },
+        { id: "forecast", name: L.t("Прогноз"), cat: 3, looks: [["curve", L.t("Крива"), 400, 170], ["rain", L.t("Дощ"), 340, 150]] },
+        { id: "notifs", name: L.t("Сповіщення"), cat: 3, looks: [["list", L.t("Список"), 360, 246], ["count", L.t("Кількість"), 170, 170, true]] },
+        { id: "toggles", name: L.t("Перемикачі"), cat: 3, looks: [["row", L.t("Ряд"), 350, 74], ["grid", L.t("Плитка"), 200, 140]] },
+        { id: "apps", name: L.t("Програми"), cat: 3, looks: [["row", L.t("Ряд"), 372, 80], ["grid", L.t("Плитка"), 210, 210]] },
         { id: "agenda", name: L.t("Справи"), cat: 4, looks: [["list", L.t("Список"), 290, 230], ["next", L.t("Найближча"), 320, 110], ["ring", L.t("Виконано"), 180, 180, true]] },
         { id: "note", name: L.t("Нотатка"), cat: 4, looks: [["paper", L.t("Папірець"), 220, 220], ["glass", L.t("Картка"), 280, 140], ["line", L.t("Великий рядок"), 420, 100]] },
         { id: "user", name: L.t("Користувач"), cat: 4, looks: [["card", L.t("Картка"), 300, 110], ["hello", L.t("Привітання"), 360, 120], ["face", L.t("Портрет"), 170, 210]] },
-        { id: "logo", name: "Driftline", cat: 4, looks: [["mark", L.t("Лого"), 180, 180, true], ["name", L.t("Назва"), 300, 90], ["both", L.t("Разом"), 260, 270]] }
+        { id: "logo", name: "Driftline", cat: 4, looks: [["mark", L.t("Лого"), 180, 180, true], ["name", L.t("Назва"), 300, 90], ["both", L.t("Разом"), 260, 270]] },
+        { id: "focus", name: L.t("Фокус"), cat: 4, looks: [["ring", L.t("Кільце"), 200, 200, true], ["card", L.t("Картка"), 320, 120]] },
+        { id: "water", name: L.t("Вода за день"), cat: 4, looks: [["glass", L.t("Склянка"), 170, 220], ["drops", L.t("Краплі"), 340, 106]] },
+        { id: "photo", name: L.t("Фото"), cat: 4, looks: [["frame", L.t("Рамка"), 320, 220], ["polaroid", L.t("Полароїд"), 220, 260], ["circle", L.t("Коло"), 200, 200, true]] }
     ]
     readonly property var meters: [["ring", L.t("Кільце"), 170, 170], ["wave", L.t("Вода"), 170, 170, true], ["graph", L.t("Графік"), 270, 130], ["bar", L.t("Смужка"), 270, 90]]
     // з чим можна взаємодіяти поза редактором
-    readonly property var hot: ["player", "power", "agenda"]
-    // чого на замку бути не може: кнопки живлення там уже є свої
-    readonly property var deskOnly: ["power"]
+    readonly property var hot: ["player", "power", "agenda", "focus", "volume", "toggles", "spaces", "water", "photo", "apps"]
+    // чого на замку бути не може: там кнопки не діють, а сповіщення бачив би будь-хто
+    readonly property var deskOnly: ["power", "toggles", "spaces", "apps", "notifs"]
+    // віджети зі своїм текстом: підказка для поля в редакторі
+    readonly property var words: ({ note: L.t("Текст нотатки"), until: L.t("31.12 Новий рік"), photo: L.t("/шлях/до/картинки, порожньо: шпалери") })
 
     // другий рядок галереї: у «Системі» спершу вигляд (кільце, вода…), в інших розділах сам віджет
     function groups(cat, lock) {

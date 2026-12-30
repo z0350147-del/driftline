@@ -3,13 +3,20 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 
+// вікно обирача шпалер. Поки закрите, всередині нічого нема
 Scope {
     id: p
     property var cfg
     property bool open: false
-    property real k: open ? 1 : 0
-    Behavior on k { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
-    onOpenChanged: if (open) { Thumbs.warm(sheet.folder); Qt.callLater(sheet.grab) }
+    property bool live: false
+    property string desk: ""            // що зараз на столі
+    property string was: ""
+    property bool landing: false        // стіл міняється під вікном, тому без переходу
+    signal changed(string key, var value)
+    onOpenChanged: {
+        if (open) { live = false; landing = false; live = true }
+        else if (box.item && !box.item.leaving) box.item.leave()
+    }
 
     IpcHandler {
         target: "wallpapers"
@@ -17,24 +24,27 @@ Scope {
     }
 
     PanelWindow {
-        visible: p.k > 0.001
+        visible: p.live
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
-        color: Qt.rgba(0, 0, 0, 0.45 * p.k)
+        color: "transparent"
+        mask: p.open ? null : none
+        Region { id: none }
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: p.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        MouseArea { anchors.fill: parent; onClicked: p.open = false }
-        PickerView {
-            id: sheet
-            anchors.horizontalCenter: parent.horizontalCenter
-            // панель виїжджає знизу й так само ховається
-            y: parent.height - (height + 24) * p.k
-            opacity: p.k
-            cfg: p.cfg
-            folder: p.cfg.wallpaperDir || Quickshell.env("HOME") + "/Pictures/Wallpapers"
-            onPicked: path => Quickshell.execDetached(["bash", Quickshell.shellPath("wall.sh"), path])
-            onClosed: p.open = false
+        Loader {
+            id: box
+            anchors.fill: parent; active: p.live; focus: true
+            sourceComponent: WallDeck {
+                cfg: p.cfg
+                folder: p.cfg.wallpaperDir || Thumbs.walls
+                settled: !p.landing || p.desk !== p.was
+                onChanged: (k, v) => p.changed(k, v)
+                onApplied: path => { p.was = p.desk; p.landing = true; p.changed("_setwall", path); p.open = false }
+                onClosed: p.open = false
+                onGone: { p.live = false; p.landing = false }
+            }
         }
     }
 }

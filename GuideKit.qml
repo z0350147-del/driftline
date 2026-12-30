@@ -8,6 +8,7 @@ Singleton {
         { icon: "star", scene: "start", title: L.t("Перші кроки"), sub: L.t("Цього вистачить на перший день"),
           tip: L.t("SUPER це клавіша з логотипом Windows, ліворуч від пробілу. З неї починається майже все."), rows: [
             { id: "launcher", k: "SUPER + SPACE", t: L.t("Знайти й запустити програму"), d: L.t("Просто почни друкувати назву. Також рахує: 25*4"), run: "launcher toggle" },
+            { id: "emoji", k: "SUPER + period", t: L.t("Емодзі"), d: L.t("Клац копіює. З SHIFT можна зібрати кілька"), run: "launcher emoji" },
             { k: "SUPER + Q", t: L.t("Термінал"), d: L.t("Відкриває kitty") },
             { k: "SUPER + F", t: L.t("Браузер"), d: L.t("Відкриває Firefox") },
             { k: "SUPER + ALT + E", t: L.t("Файли"), d: L.t("Відкриває ski") },
@@ -51,6 +52,7 @@ Singleton {
             { id: "shotFull", k: "SUPER + Print", t: L.t("Знімок усього екрана"), d: L.t("Без запитань"), run: "tools shotFull" },
             { k: "SUPER + SHIFT + S", t: L.t("Область лише в буфер"), d: L.t("Файл не створюється") },
             { id: "ocr", k: "SUPER + SHIFT + T", t: L.t("Текст із картинки"), d: L.t("Обведи, і текст уже скопійовано"), run: "tools ocr" },
+            { id: "color", k: "SUPER + SHIFT + C", t: L.t("Піпетка"), d: L.t("Клац копіює код кольору. Tab міняє HEX, RGB, HSL"), run: "tools color" },
             { id: "record", k: "SUPER + SHIFT + R", t: L.t("Запис екрана"), d: L.t("Одразу весь екран. Ще раз: зупинити. Лежить у «Відео / Records»") }] },
         { icon: "grid", scene: "widgets", title: L.t("Віджети й вигляд"), sub: L.t("Зробити все під себе"),
           tip: L.t("Редактор сам відкриє чистий стіл, а після «Готово» поверне назад. Помилився: CTRL + Z."), rows: [

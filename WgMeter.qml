@@ -30,7 +30,7 @@ Item {
     }
     ClippingRectangle {
         visible: v.look === "graph"; anchors.fill: parent; color: "transparent"; radius: Math.max(20, Math.min(32, v.cfg.cardRadius))
-        WgLine { x: 0; y: 56; width: 270; height: 74; tint: v.tint; values: v.h.hist[v.key] ?? [] }
+        WgLine { x: 0; y: 56; width: 270; height: 74; tint: v.tint; values: v.look === "graph" ? v.h.hist[v.key] ?? [] : [] }
         T { x: 20; y: 14; text: v.name; font.bold: true } T { x: 20; y: 33; text: v.h.detail(v.key); opacity: 0.6; font.pixelSize: 12 }
         T { anchors.right: parent.right; anchors.rightMargin: 20; y: 12; text: v.txt; color: v.tint; font { pixelSize: 26; bold: true } }
     }
@@ -38,6 +38,6 @@ Item {
         visible: v.look === "bar"; anchors.fill: parent
         T { x: 20; y: 14; text: v.name; font.bold: true } T { x: 20; y: 32; text: v.h.detail(v.key); opacity: 0.6; font.pixelSize: 12 }
         T { anchors.right: parent.right; anchors.rightMargin: 20; y: 14; text: v.txt; font { pixelSize: 24; bold: true } }
-        WgBar { x: 20; y: 60; width: 230; tint: v.tint; value: v.val; live: v.live }
+        WgBar { calm: 0.015; x: 20; y: 60; width: 230; tint: v.tint; value: v.val; live: v.live }
     }
 }

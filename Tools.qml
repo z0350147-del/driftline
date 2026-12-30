@@ -10,6 +10,7 @@ Scope {
     signal told(string icon, string text, string right)
     signal capture(bool video, string quick)    // відкрити вікно знімка
     signal wholeScreen()
+    signal pickColor()                          // піпетка
     signal recorded(string file)
     readonly property string runDir: Quickshell.env("XDG_RUNTIME_DIR")
 
@@ -95,6 +96,7 @@ Scope {
         function video(): void { if (t.recording) t.stop(); else t.capture(true, "") }
         function ocr(): void { t.capture(false, "text") }
         function shot(): void { t.capture(false, "") }
+        function color(): void { t.pickColor() }
         function shotFull(): void { t.wholeScreen() }
         function brightness(percent: int): void { t.setBrightness(percent / 100) }
         function brighter(step: int): void { t.setBrightness(t.brightness + step / 100); if (t.brightness >= 0) t.told("sun", L.t("Яскравість"), Math.round(t.brightness * 100) + "%") }

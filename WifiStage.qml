@@ -20,7 +20,8 @@ Item {
     property real strength: active?.signal ?? 0
     Behavior on strength { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
     FrameAnimation { running: w.visible; onTriggered: w.clock += frameTime }
-    readonly property var tabs: [L.t("Мережі"), L.t("Швидкість"), L.t("Деталі")]
+    readonly property var tabs: [L.t("Мережі"), L.t("Швидкість"), L.t("Деталі"), "VPN"]
+    readonly property int tabW: 390 / tabs.length
     readonly property bool cable: stage.cable
     readonly property bool linked: stage.net.iface !== ""
     readonly property real peak: Math.max(200000, ...stage.hist)
@@ -36,7 +37,7 @@ Item {
     }
     readonly property string activeName: active ? active.name : ""
     onActiveNameChanged: if (visible) { celebrate.restart(); wrong = "" }
-    onVisibleChanged: if (visible) { wrong = ""; holding = false; page = stage.cable ? 1 : 0; sync(); intro.restart() }
+    onVisibleChanged: if (visible) { wrong = ""; holding = false; page = stage.start >= 0 ? stage.start : stage.cable ? 1 : 0; stage.start = -1; sync(); intro.restart() }
     onCableChanged: if (cable && page === 0) page = 1
 
     function fail(name) { wrong = name; shiver.restart() }
@@ -217,7 +218,7 @@ Item {
         Rectangle {
             width: 396; height: 40; radius: 20; color: Theme.fade(0.06)
             Rectangle {
-                x: 3 + w.page * 130; y: 3; width: 130; height: 34; radius: 17; color: w.cfg.color1
+                x: 3 + w.page * w.tabW; y: 3; width: w.tabW; height: 34; radius: 17; color: w.cfg.color1
                 Behavior on x { NumberAnimation { duration: w.cfg.animationMs; easing.type: Easing.OutBack } }
             }
             Repeater {
@@ -226,7 +227,7 @@ Item {
                     id: tab
                     required property string modelData
                     required property int index
-                    x: 3 + index * 130; width: 130; height: 40
+                    x: 3 + index * w.tabW; width: w.tabW; height: 40
                     T { anchors.centerIn: parent; text: tab.modelData; font.bold: w.page === tab.index; color: w.page === tab.index ? Theme.bg : Theme.text }
                     MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); w.page = tab.index } }
                 }
@@ -337,6 +338,13 @@ Item {
         }
         }
 
+        VpnPane {
+            y: 52; width: 558; height: 388
+            cfg: w.cfg; vpn: w.stage.vpn; shown: w.visible && w.page === 3
+            opacity: w.page === 3 ? 1 : 0; visible: opacity > 0; enabled: w.page === 3
+            transform: Translate { x: (3 - w.page) * 40; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } }
+            Behavior on opacity { NumberAnimation { duration: 220 } }
+        }
         Item {
             y: 52; width: 558; height: 388; clip: true
             opacity: w.page === 1 ? 1 : 0

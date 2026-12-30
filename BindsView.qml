@@ -28,6 +28,8 @@ Flickable {
         ["shot", "Print", L.t("Знімок і запис"), "tools shot"],
         ["shotFull", "SUPER + Print", L.t("Знімок екрана"), "tools shotFull"],
         ["ocr", "SUPER + SHIFT + T", L.t("Текст зі знімка"), "tools ocr"],
+        ["color", "SUPER + SHIFT + C", L.t("Піпетка"), "tools color"],
+        ["emoji", "SUPER + period", L.t("Емодзі"), "launcher emoji"],
         ["record", "SUPER + SHIFT + R", L.t("Запис екрана"), "tools record"],
         ["lock", "SUPER + SHIFT + L", L.t("Блокування"), "lock lock"],
         ["power", "SUPER + Escape", L.t("Живлення"), "power toggle"],

@@ -8,9 +8,16 @@ Item {
     property real thick: 10
     property real inset: 0
     property color tint
+    property real calm: 0          // менші за це зміни показуємо одразу, без анімації
+    property bool ready: false
     property real shown: 0
-    Component.onCompleted: shown = Qt.binding(() => Math.max(0, Math.min(1, value)))
-    Behavior on shown { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+    function put() {
+        const v = Math.max(0, Math.min(1, value))
+        if (visible && Math.abs(v - shown) > calm) { go.to = v; go.restart() } else { go.stop(); shown = v }
+    }
+    onValueChanged: if (ready) put()
+    Component.onCompleted: { ready = true; put() }
+    NumberAnimation { id: go; target: r; property: "shown"; duration: r.calm > 0 ? 450 : 900; easing.type: Easing.OutCubic }
     Shape {
         anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
         ShapePath {

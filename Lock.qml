@@ -27,10 +27,10 @@ Scope {
     function free() { session.locked = false; locked = false }
 
     readonly property color a: cfg.color1
-    readonly property color b: Qt.hsla(((a.hslHue < 0 ? 0 : a.hslHue) + 0.7) % 1, 0.7, 0.72, 1)
+    readonly property color b: LockKit.second(a)
     readonly property string user: cfg.nick || Quickshell.env("USER")
     readonly property string pic: cfg.lockWall || cfg.wallpaper
-    readonly property string avatar: "file://" + encodeURI(cfg.avatar || Quickshell.env("HOME") + "/.face")
+    readonly property string avatar: "file://" + encodeURI(cfg.avatar || Quickshell.env("HOME") + "/.face").replace(/#/g, "%23").replace(/\?/g, "%3F")
     readonly property string lang: s.layout.startsWith("Uk") ? "Українська" : s.layout.startsWith("En") ? "English" : s.layout.startsWith("Ru") ? "Русский" : s.layout
     readonly property string greeting: {
         const h = s.now.getHours()
@@ -42,7 +42,7 @@ Scope {
         : typed ? L.t("Enter: увійти    Esc: назад")
         : L.t("Введи пароль від системи")
 
-    function lock() { testing = false; typed = ""; error = ""; open = false; leaving = false; peek = false; tries = 0; session.locked = true; locked = true }
+    function lock() { bye.stop(); testing = false; typed = ""; error = ""; open = false; leaving = false; peek = false; tries = 0; session.locked = true; locked = true }
     function submit() { if (typed && !pam.active && !leaving) { error = ""; peek = false; pam.start() } }
     function back() { open = false; typed = ""; error = ""; peek = false }
     IpcHandler { target: "lock"; function lock(): void { root.lock() } }
@@ -83,6 +83,22 @@ Scope {
                 Behavior on out { NumberAnimation { duration: 800; easing.type: Easing.InOutCubic } }
                 // усе, крім шпалери, зникає при розблокуванні
                 readonly property real ui: intro * Math.max(0, 1 - out * 1.5)
+                // місця частин: свої або типові, див. LockKit
+                function at(id) { return LockKit.at(root.cfg, id, width, height) }
+                function mix(a, b) { return a + (b - a) * k }
+                readonly property var pPill: at("pill")
+                readonly property var pDate: at("date")
+                readonly property var pDateIn: at("dateIn")
+                readonly property var pClock: at("clock")
+                readonly property var pClockIn: at("clockIn")
+                readonly property var pThread: at("thread")
+                readonly property var pHint: at("hint")
+                readonly property var pFace: at("face")
+                readonly property var pHello: at("hello")
+                readonly property var pTag: at("tag")
+                readonly property var pPass: at("pass")
+                readonly property var pMusic: at("music")
+                readonly property var pPower: at("power")
                 property real mx: 0
                 property real my: 0
                 Behavior on mx { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
@@ -91,7 +107,7 @@ Scope {
                 Connections { target: root; function onKeyHit(power) { thread.pluck(power) } }
 
                 // шпалера: на початку й у кінці така сама, як на столі, тому перехід без стрибка
-                Image { id: bg; anchors.fill: parent; visible: false; fillMode: Image.PreserveAspectCrop; source: root.pic ? "file://" + encodeURI(root.pic) : "" }
+                Image { id: bg; anchors.fill: parent; visible: false; fillMode: Image.PreserveAspectCrop; source: root.pic ? "file://" + encodeURI(root.pic).replace(/#/g, "%23").replace(/\?/g, "%3F") : "" }
                 MultiEffect {
                     anchors.fill: parent; source: bg; autoPaddingEnabled: false
                     blurEnabled: true; blurMax: 64; blur: page.k * (1 - page.out) * (root.cfg.lockBlur ?? 0.8)
@@ -101,7 +117,7 @@ Scope {
                     transform: Translate { x: -page.mx * 0.012 * page.intro * (1 - page.out); y: -page.my * 0.012 * page.intro * (1 - page.out) }
                 }
                 Rectangle {
-                    anchors.fill: parent; opacity: page.intro * (1 - page.out)
+                    anchors.fill: parent; opacity: page.intro * (1 - page.out) * (root.cfg.lockDim ?? 1)
                     gradient: Gradient {
                         GradientStop { position: 0; color: "#8c0d0b14" }
                         GradientStop { position: 0.4; color: "#330d0b14" }
@@ -136,8 +152,8 @@ Scope {
 
                 // ── острів стану вгорі ──
                 Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: -50 + 66 * page.intro
+                    visible: !page.pPill.hide; scale: page.pPill.k
+                    x: page.pPill.x - width / 2; y: page.pPill.y - height / 2 - 66 * (1 - page.intro)
                     width: state_.implicitWidth + 84; height: 42; radius: 21; color: "#000000"; clip: true
                     Behavior on width { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
                     Item {
@@ -160,54 +176,37 @@ Scope {
 
                 // ── дата й годинник ──
                 LockText {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: page.height * 0.165 * (1 - page.k) + 76 * page.k - 80 * page.out
-                    opacity: page.ui * (root.cfg.lockClock === false ? page.k : 1)
+                    x: page.mix(page.pDate.x, page.pDateIn.x) - width / 2
+                    y: page.mix(page.pDate.y, page.pDateIn.y) - height / 2 - 80 * page.out
+                    opacity: page.ui * page.mix(page.pDate.hide ? 0 : 1, page.pDateIn.hide ? 0 : 1); visible: opacity > 0.01
                     readonly property string day: L.loc.toString(root.s.now, "dddd, d MMMM")
                     text: day.charAt(0).toUpperCase() + day.slice(1) + "  ·  " + root.s.temp
+                    color: LockKit.ink(page.pDate.paint, root.a)
                     font { pixelSize: 30; weight: Font.DemiBold; letterSpacing: 1 }
-                    scale: 1 - 0.4 * page.k
+                    scale: page.mix(page.pDate.k, page.pDateIn.k)
                 }
-                Row {
-                    id: clock
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: page.height * 0.205 * (1 - page.k) + 100 * page.k + 50 * (1 - page.intro) - 80 * page.out
-                    opacity: page.ui * (root.cfg.lockClock === false ? page.k : 1)
-                    scale: 1 - 0.64 * page.k; transformOrigin: Item.Top
-                    readonly property string hm: Qt.formatTime(root.s.now, "HHmm")
-                    LockDigit { ch: clock.hm.charAt(0) }
-                    LockDigit { ch: clock.hm.charAt(1) }
-                    Item {
-                        width: 70; height: 264
-                        Repeater {
-                            model: 2
-                            Rectangle {
-                                required property int index
-                                x: 25; y: 100 + index * 70; width: 20; height: 20; radius: 10
-                                color: index ? root.b : root.a
-                                SequentialAnimation on opacity {
-                                    loops: Animation.Infinite
-                                    NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-                                    NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
-                                }
-                            }
-                        }
-                    }
-                    LockDigit { ch: clock.hm.charAt(2) }
-                    LockDigit { ch: clock.hm.charAt(3) }
+                LockClock {
+                    x: page.mix(page.pClock.x, page.pClockIn.x) - width / 2
+                    y: page.mix(page.pClock.y, page.pClockIn.y) - height / 2 + 50 * (1 - page.intro) - 80 * page.out
+                    opacity: page.ui * page.mix(page.pClock.hide ? 0 : 1, page.pClockIn.hide ? 0 : 1); visible: opacity > 0.01
+                    scale: page.mix(page.pClock.k, page.pClockIn.k)
+                    look: LockKit.look(root.cfg); ink: LockKit.ink(page.pClock.paint, root.a); a: root.a; b: root.b
+                    hm: Qt.formatTime(root.s.now, "HHmm")
                 }
 
                 // ── нитка ──
                 LockLine {
                     id: thread
-                    readonly property real center: page.height * (0.72 - 0.1 * page.k)
-                    width: page.width; height: 240
-                    y: center - height / 2
+                    // на екрані пароля нитка проходить крізь поле, де б воно не стояло
+                    readonly property real center: page.mix(page.pThread.y, page.pPass.y - 50 * page.pPass.k)
+                    readonly property real mid0: page.mix(page.width / 2, page.pPass.x)
+                    width: page.width + 2 * Math.abs(mid0 - page.width / 2); height: 240
+                    x: mid0 - width / 2; y: center - height / 2; visible: !page.pThread.hide
                     c1: root.leaving ? "#6ee7a8" : root.error ? "#ff5a6a" : root.a
                     c2: root.leaving ? "#6ee7a8" : root.error ? "#ff8a5a" : root.b
                     Behavior on c1 { ColorAnimation { duration: 300 } }
                     Behavior on c2 { ColorAnimation { duration: 300 } }
-                    flat: 290 * page.k * (1 - page.out)
+                    flat: 290 * page.k * (1 - page.out) * page.pPass.k
                     amp: (1 + 1.4 * page.out) * page.intro
                     busy: pam.active
                     opacity: page.intro * (1 - Math.max(0, page.out - 0.5) * 2)
@@ -215,13 +214,12 @@ Scope {
 
                 // ── підказка на першому екрані ──
                 Column {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: page.height * 0.72 + 62 + 30 * page.k
-                    opacity: page.ui * Math.max(0, 1 - page.k * 2); spacing: 6
+                    x: page.pHint.x - width / 2; y: page.pHint.y - height / 2 + 30 * page.k; scale: page.pHint.k
+                    visible: !page.pHint.hide; opacity: page.ui * Math.max(0, 1 - page.k * 2); spacing: 6
                     LockText {
                         id: up
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "⌃"; font.pixelSize: 24
+                        text: "⌃"; color: hintText.color; font.pixelSize: 24
                         transform: Translate { id: hop }
                         SequentialAnimation {
                             running: true; loops: Animation.Infinite
@@ -230,7 +228,7 @@ Scope {
                             PauseAnimation { duration: 500 }
                         }
                     }
-                    LockText { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Натисни будь-яку клавішу або клікни"); font { pixelSize: 17; letterSpacing: 0.5 } }
+                    LockText { id: hintText; anchors.horizontalCenter: parent.horizontalCenter; text: page.pHint.text || L.t("Натисни будь-яку клавішу або клікни"); color: LockKit.ink(page.pHint.paint, root.a); font { pixelSize: 17; letterSpacing: 0.5 } }
                 }
 
                 // ── віджети: ховаються, коли вводиш пароль ──
@@ -245,10 +243,10 @@ Scope {
                 Item {
                     id: halo
                     width: 380; height: 380
-                    x: (page.width - width) / 2
-                    y: page.height * 0.37 - height / 2 + 90 * (1 - page.k) - 140 * page.out
-                    opacity: page.k * page.ui; visible: opacity > 0.01
-                    scale: 0.5 + 0.5 * page.k
+                    x: page.pFace.x - width / 2
+                    y: page.pFace.y - height / 2 + 90 * (1 - page.k) - 140 * page.out
+                    opacity: page.k * page.ui; visible: opacity > 0.01 && !page.pFace.hide
+                    scale: (0.5 + 0.5 * page.k) * page.pFace.k
                     transform: Translate { id: nod }
                     SequentialAnimation {
                         running: root.error !== ""; loops: 2
@@ -279,8 +277,7 @@ Scope {
                 }
                 // спалах при вдалому вході
                 Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: page.height * 0.37 - height / 2
+                    x: page.pFace.x - width / 2; y: page.pFace.y - height / 2
                     width: 160 + 1500 * page.out; height: width; radius: width / 2
                     color: "transparent"; border { width: 3; color: "#6ee7a8" }
                     opacity: root.leaving ? (1 - page.out) * 0.9 : 0; visible: opacity > 0
@@ -288,11 +285,10 @@ Scope {
 
                 // ── привітання, букви вилітають по черзі ──
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: page.height * 0.49 - 60 * page.out
-                    opacity: page.ui; visible: page.k > 0.01
+                    x: page.pHello.x - width / 2; y: page.pHello.y - height / 2 - 60 * page.out; scale: page.pHello.k
+                    opacity: page.ui; visible: page.k > 0.01 && !page.pHello.hide
                     Repeater {
-                        model: root.greeting.split("")
+                        model: Array.from(page.pHello.text || root.greeting)
                         LockText {
                             id: letter
                             required property string modelData
@@ -302,24 +298,23 @@ Scope {
                                 PauseAnimation { duration: root.open ? 120 + letter.index * 22 : 0 }
                                 NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
                             } }
-                            text: modelData; font { pixelSize: 30; weight: Font.DemiBold }
+                            text: modelData; color: LockKit.ink(page.pHello.paint, root.a); font { pixelSize: 30; weight: Font.DemiBold }
                             opacity: Math.max(0, Math.min(1, p))
                             transform: Translate { y: (1 - letter.p) * 22 }
                         }
                     }
                 }
                 LockText {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: page.height * 0.49 + 46
-                    visible: !!root.cfg.tag; text: root.cfg.tag ?? ""; opacity: 0.6 * page.k * page.ui
+                    x: page.pTag.x - width / 2; y: page.pTag.y - height / 2; scale: page.pTag.k
+                    text: page.pTag.text || (root.cfg.tag ?? ""); visible: text !== "" && !page.pTag.hide; color: LockKit.ink(page.pTag.paint, root.a)
+                    opacity: (page.pTag.paint ? 1 : 0.6) * page.k * page.ui
                 }
 
                 // ── поле пароля: скляна капсула, нитка проходить крізь неї ──
                 Rectangle {
                     id: capsule
                     width: 560 * (0.35 + 0.65 * page.k); height: 80; radius: 40
-                    x: (page.width - width) / 2
-                    y: thread.center - height / 2
+                    x: page.pPass.x - width / 2; y: thread.center - height / 2; scale: page.pPass.k
                     opacity: page.k * page.ui; visible: opacity > 0.01
                     color: "#a60d0b14"
                     border { width: 1.5; color: root.error ? "#ff5a6a" : root.typed ? root.a : "#40ffffff" }
@@ -416,12 +411,11 @@ Scope {
                 // ── що відбувається і що робити ──
                 LockText {
                     id: tip
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: thread.center + 60
+                    x: page.pPass.x - width / 2; y: thread.center + 70 * page.pPass.k - height / 2
                     opacity: page.k * page.ui; visible: opacity > 0.01
                     text: root.hint
                     color: root.error ? "#ff8b96" : root.leaving ? "#6ee7a8" : "#ffffff"
-                    font { pixelSize: 16; weight: Font.Medium }
+                    font { pixelSize: Math.round(16 * page.pPass.k); weight: Font.Medium }
                     transform: Translate { id: rise }
                     onTextChanged: swap.restart()
                     ParallelAnimation {
@@ -431,8 +425,7 @@ Scope {
                     }
                 }
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: thread.center + 100 + 30 * (1 - page.k)
+                    x: page.pPass.x - width / 2; y: thread.center + 120 * page.pPass.k - height / 2 + 30 * (1 - page.k); scale: page.pPass.k
                     spacing: 10; opacity: page.k * page.ui; visible: opacity > 0.01
                     Rectangle {
                         id: chip
@@ -459,10 +452,11 @@ Scope {
 
                 // ── музика зліва знизу ──
                 Rectangle {
-                    x: 28; y: page.height - height - 28 + 160 * (1 - page.intro) + 160 * page.out
+                    x: page.pMusic.x - width / 2; y: page.pMusic.y - height / 2 + (page.pMusic.y > page.height / 2 ? 160 : -160) * (1 - page.intro + page.out)
+                    scale: page.pMusic.k; opacity: page.intro * (1 - page.out)
                     width: 390; height: 96; radius: 28
                     color: "#b30d0b14"; border { width: 1; color: "#26ffffff" }
-                    visible: !!root.s.player && !(root.cfg.lockWidgets ?? []).some(o => o.type === "player")
+                    visible: !!root.s.player && !page.pMusic.hide
                     ClippingRectangle {
                         x: 14; y: 14; width: 68; height: 68; radius: root.s.player?.isPlaying ? 34 : 18; color: "#2a2138"
                         Behavior on radius { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
@@ -497,8 +491,8 @@ Scope {
 
                 // ── живлення справа знизу ──
                 Column {
-                    x: page.width - width - 20
-                    y: page.height - height - 16 + 160 * (1 - page.intro) + 160 * page.out
+                    x: page.pPower.x - width / 2; y: page.pPower.y - height / 2 + (page.pPower.y > page.height / 2 ? 160 : -160) * (1 - page.intro + page.out)
+                    scale: page.pPower.k; visible: !page.pPower.hide; opacity: page.intro * (1 - page.out)
                     spacing: 6
                     LockText { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Затисни, щоб спрацювало"); font.pixelSize: 11; opacity: 0.5 }
                     Row {

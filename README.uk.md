@@ -4,17 +4,25 @@
 
 [English](README.md) · [Дивитись відео](https://github.com/z0350147-del/driftline/releases/tag/v1.0.0) · [Discord](https://discord.gg/mARAFPwsgU) · [Telegram](https://t.me/driftline_hyprland)
 
+**Сайт:** https://z0350147-del.github.io/driftline/
+
 ![Демо Driftline](docs/demo.webp)
 
 ## Що всередині
 
 - **Острів** угорі: столи, годинник, погода, музика. Розгортається у швидкі налаштування, календар, погоду, сповіщення й живлення.
-- **Віджети**: 74 вигляди годинників, плеєрів, тексту пісень, датчиків, погоди й нотаток. Їх можна тягати, збільшувати, ставити на стіл або замок.
+- **Віджети**: 111 виглядів годинників, плеєрів, тексту пісень, датчиків, погоди, нотаток, фокус-таймера, Місяця тощо і 5 готових наборів. Їх можна тягати, збільшувати, ставити на стіл або замок.
+- **Редактор замка**: будь-яку частину обох його екранів можна пересунути, збільшити, перефарбувати або сховати.
 - **Знімки** на `Print`: область, вікно чи екран, фото або відео, малювання, розпізнавання тексту.
 - **Музика**: еквалайзер, текст у такт, візуалізатори.
 - **94 теми** або кольори зі шпалери. Анімована зміна шпалер.
 - **П’ять мов**: англійська, українська, польська, німецька, іспанська. Спершу стоїть англійська, змінити можна тут: Settings → Language and sounds.
 - **Звуки** меню, перемикачів, знімків і замка. Тихі, їх легко вимкнути.
+- **Приватність**: крапка в острові показує, хто слухає мікрофон, знімає камеру чи екран.
+- **Автотема**: світла вдень, темна після заходу сонця.
+- **Календар** із Google (лише читання) або CalDAV: iCloud, Nextcloud, Fastmail.
+- **VPN**: WireGuard та OpenVPN (для нього ще `networkmanager-openvpn`) поруч із Wi-Fi.
+- **Емодзі** з пошуком п’ятьма мовами. Якщо в системі є шрифт Apple Color Emoji, вони виглядають як на айфоні; у проєкті його немає.
 - **А ще**: нотатки, док, лаунчер, історія буфера, замок, вікно пароля, трей, показ гучності.
 
 | | |
@@ -33,7 +41,7 @@
 ```sh
 sudo pacman -S --needed quickshell hyprland cava grim wl-clipboard cliphist \
   imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng tesseract-data-ukr \
-  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire wireplumber python curl
+  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire wireplumber python python-dateutil curl
 git clone https://github.com/z0350147-del/driftline ~/.config/driftline
 ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua
 ```
@@ -58,6 +66,8 @@ require("driftline")
 |---|---|
 | `SUPER + Space` | Лаунчер |
 | `SUPER + ,` | Налаштування |
+| `SUPER + .` | Емодзі |
+| `SUPER + SHIFT + C` | Піпетка |
 | `SUPER + F1` | Довідка |
 | `SUPER + SHIFT + E` | Редактор віджетів |
 | `SUPER + SHIFT + W` | Шпалери |
@@ -82,6 +92,8 @@ require("driftline")
 Нові версії: панель питає GitHub раз на 6 годин. Це можна вимкнути в налаштуваннях, пункт «Оновлення».
 
 Погода йде з [Open-Meteo](https://open-meteo.com) для міста з налаштувань (типово Київ). Текст пісень береться з [LRCLIB](https://lrclib.net): назва й виконавець надсилаються лише тоді, коли текст показано на екрані.
+
+Календарі: якщо ти підключиш свій, панель раз на 15 хвилин звертається лише до вказаної адреси. Адреса й пароль для програм лежать в окремому файлі поза текою проєкту, читати його можеш тільки ти.
 
 Твої налаштування лежать у `settings.json` і `widgets.json` поруч із кодом. Git їх ігнорує.
 

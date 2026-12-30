@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell.Widgets
-import Qt.labs.folderlistmodel
 
 // галерея шпалер
 Item {
@@ -16,7 +15,7 @@ Item {
         Btn { cfg: w.cfg; icon: "folder"; label: L.t("Відкрити теку"); onClicked: w.changed("_wallFolder", true) }
         T { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; opacity: 0.55; text: Thumbs.left > 0 ? L.t("Готую мініатюри, лишилось ") + Thumbs.left : files.count + L.t(" картинок") }
     }
-    FolderListModel { id: files; folder: "file://" + w.dir; showDirs: false; caseSensitive: false; nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"] }
+    Pics { id: files; dir: w.dir }
     T { anchors.centerIn: parent; visible: files.count === 0; text: L.t("Поклади картинки в ") + w.dir; opacity: 0.6 }
     GridView {
         id: grid
