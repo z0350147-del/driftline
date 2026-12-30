@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import QtQuick
@@ -577,14 +578,13 @@ ShellRoot {
             Timer { id: closer; interval: 900; onTriggered: if (!dash.typing) root.open = false }
             WheelHandler { onWheel: e => root.setVolume(root.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05)) }
 
-            Rectangle {
+            ClippingRectangle {
                 anchors.fill: parent
                 radius: parent.radius
                 color: "transparent"
                 opacity: island.aiK
                 visible: opacity > 0
                 enabled: false
-                clip: true
                 Canvas {
                     id: aiFlow
                     anchors.fill: parent
