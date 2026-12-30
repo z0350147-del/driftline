@@ -49,6 +49,10 @@ Flickable {
     // повний набір клавіш для вікон і програм; ставить driftline.lua
     property bool full: false
     FileView { id: baseLua; path: Quickshell.shellPath("base.lua"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload(); onLoaded: b.full = /true/.test(text()); onSaved: reload.restart() }
+    // стіл відкривається на тому моніторі, де людина зараз; ставить driftline.lua
+    property bool here: false
+    FileView { id: desksLua; path: Quickshell.shellPath("desks.lua"); blockLoading: true; printErrors: false; onSaved: reload.restart() }
+    Process { id: desks; running: true; command: ["bash", Quickshell.shellPath("scripts/desks.sh"), Quickshell.shellPath("")]; stdout: StdioCollector { onStreamFinished: b.here = /here/.test(text) } }
     FileView { id: lua; path: Quickshell.shellPath("userbinds.lua"); printErrors: false; onSaved: reload.restart() }
     FileView { id: keyLua; path: Quickshell.shellPath("keys.lua"); printErrors: false; onSaved: reload.restart() }
     Timer { id: reload; interval: 200; onTriggered: { Quickshell.execDetached(["hyprctl", "reload"]); look.restart() } }
@@ -236,6 +240,19 @@ Flickable {
                 Rectangle { y: 4; x: b.full ? 26 : 4; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } width: 24; height: 24; radius: 12; color: b.full ? Theme.bg : Theme.text }
             }
             MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.play(b.full ? "off" : "on"); b.full = !b.full; baseLua.setText("return " + b.full + "\n") } }
+        }
+
+        Rectangle {
+            visible: Screens.all.length > 1
+            width: col.width; height: 66; radius: 18; color: Theme.fade(hm.containsMouse ? 0.1 : 0.055)
+            T { x: 18; y: 13; text: L.t("Стіл відкривається на цьому моніторі"); font { pixelSize: 15; bold: true } }
+            T { x: 18; y: 37; width: 690; opacity: 0.6; font.pixelSize: 12; text: L.t("SUPER + цифра не перекидає на інший монітор, де цей стіл був відкритий") }
+            Rectangle {
+                x: parent.width - 72; y: 17; width: 54; height: 32; radius: 16; color: b.here ? b.cfg.color1 : Theme.fade(0.16)
+                Behavior on color { ColorAnimation { duration: 220 } }
+                Rectangle { y: 4; x: b.here ? 26 : 4; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } width: 24; height: 24; radius: 12; color: b.here ? Theme.bg : Theme.text }
+            }
+            MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.play(b.here ? "off" : "on"); b.here = !b.here; desksLua.setText("return " + b.here + "\n") } }
         }
 
         T { topPadding: 6; text: L.t("Вбудовані"); font { pixelSize: 15; bold: true } }

@@ -49,6 +49,11 @@ end
 local function there(path) local f = io.open(path); if f then f:close() end; return f ~= nil end
 local known, full = pcall(dofile, home .. "base.lua")
 if not known then full = not there(home .. "settings.json") end
+-- кілька моніторів: стіл відкривається там, де людина зараз, а не перекидає на монітор, де він був.
+-- Вимикається в налаштуваннях, «Клавіші»; відповідь лежить у desks.lua
+local asked, here = pcall(dofile, home .. "desks.lua")
+if not asked then here = true end
+local function desk(i) return hl.dsp.focus({ workspace = i, on_current_monitor = here or nil }) end
 if full == true then
     local open = "bash " .. home .. "scripts/open.sh "
     local move = hl.dsp.window
@@ -63,10 +68,10 @@ if full == true then
     own("SUPER + S", hl.dsp.workspace.toggle_special("magic"))
     own("SUPER + M", "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'")
     own("SUPER + SHIFT + S", 'area=$(slurp) && grim -g "$area" - | wl-copy -t image/png')
-    own("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-    own("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+    own("SUPER + mouse_down", hl.dsp.focus({ workspace = here and "m+1" or "e+1" }))
+    own("SUPER + mouse_up", hl.dsp.focus({ workspace = here and "m-1" or "e-1" }))
     for i = 1, 10 do
-        own("SUPER + " .. i % 10, hl.dsp.focus({ workspace = i }))
+        own("SUPER + " .. i % 10, desk(i))
         own("SUPER + SHIFT + " .. i % 10, move.move({ workspace = i }))
     end
     for _, mod in ipairs({ "SUPER", "SUPER + ALT" }) do
@@ -89,6 +94,15 @@ if full == true then
     own("XF86AudioPause", ipc .. "player toggle", { locked = true })
     own("XF86AudioNext", ipc .. "player next", { locked = true })
     own("XF86AudioPrev", ipc .. "player prev", { locked = true })
+elseif here then
+    -- клавіші свої: міняємо лише звичайні «SUPER + цифра» зі зразка Hyprland або коли людина сама ввімкнула
+    local said = ""
+    pcall(function() local p = io.popen("bash '" .. home .. "scripts/desks.sh' '" .. home .. "'"); said = p:read("a"); p:close() end)
+    if said:find("here") then for i = 1, 10 do own("SUPER + " .. i % 10, desk(i)) end end
+    if said:find("wheel") then
+        own("SUPER + mouse_down", hl.dsp.focus({ workspace = "m+1" }))
+        own("SUPER + mouse_up", hl.dsp.focus({ workspace = "m-1" }))
+    end
 end
 
 -- те саме на SUPER + ALT, якщо так звичніше
@@ -108,7 +122,7 @@ own("XF86PowerOff", ipc .. "power toggle")
 own("SHIFT + Print", ipc .. "tools video")
 own("SUPER + SHIFT + Print", ipc .. "tools shotFull", { locked = true })
 for i = 1, 10 do
-    own("SUPER + ALT + " .. i % 10, hl.dsp.focus({ workspace = i }))
+    own("SUPER + ALT + " .. i % 10, desk(i))
     own("SUPER + ALT + SHIFT + " .. i % 10, hl.dsp.window.move({ workspace = i }))
 end
 

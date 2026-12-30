@@ -1229,5 +1229,7 @@
 "На решті моніторів": "On other monitors",
 "Меню відкривається там, де ти зараз": "The menu opens where you are working",
 "Без віджетів": "No widgets",
-"Лише шпалера": "Wallpaper only"
+"Лише шпалера": "Wallpaper only",
+"Стіл відкривається на цьому моніторі": "Open workspaces on this monitor",
+"SUPER + цифра не перекидає на інший монітор, де цей стіл був відкритий": "SUPER + a number no longer jumps to the other monitor where that workspace was open"
 }
