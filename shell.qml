@@ -637,11 +637,17 @@ ShellRoot {
                             NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
                         }
                     }
-                    T {
+                    Icon {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        text: "AI"
-                        color: "#e7ecff"
-                        font { pixelSize: 13; bold: true; letterSpacing: 1.5 }
+                        width: 24; height: 24
+                        name: Ai.by || "spark"
+                        tint: ({
+                            openai: "#d8e7e0",
+                            claude: "#ef9b73",
+                            gemini: "#a6b8ff",
+                            ollama: "#f1f3f5"
+                        })[Ai.by] ?? "#e7ecff"
+                        solid: Ai.by === "gemini"
                     }
                 }
 
