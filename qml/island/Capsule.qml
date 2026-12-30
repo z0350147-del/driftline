@@ -149,7 +149,7 @@ Item {
             visible: c.cfg.islandSpaces !== false
             // спецстоли (від'ємні id) і коротке null під час перемикання ігноруємо
             // кожен монітор показує свій стіл
-            readonly property int focused: (Screens.many ? Screens.spaceOf(Screens.seat)?.id : Hyprland.focusedWorkspace?.id) ?? 0
+            readonly property int focused: (Screens.all.length > 1 ? Screens.spaceOf(Screens.seat)?.id : Hyprland.focusedWorkspace?.id) ?? 0
             property int current: 1
             onFocusedChanged: if (focused > 0) current = focused
             Component.onCompleted: if (focused > 0) current = focused
@@ -160,7 +160,7 @@ Item {
             Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             Connections { target: c; function onPeekChanged() { if (c.peek) Hyprland.refreshToplevels() } }
 
-            function go(n) { Hyprland.dispatch("hl.dsp.focus({ workspace = " + n + " })") }
+            function go(n) { Screens.go(n, Screens.seat) }
             // колесо над крапками перемикає столи (поза ними, як і було, гучність)
             property real turned: 0
             WheelHandler {

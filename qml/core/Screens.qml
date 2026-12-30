@@ -24,6 +24,12 @@ Singleton {
     readonly property var seat: many ? all.find(o => o.name === chair) ?? home : home
     function sit(name) { if (many && all.some(o => o.name === name)) chair = name }
     function spaceOf(o) { return Hyprland.monitors.values.find(x => x.name === o?.name)?.activeWorkspace ?? null }
+    // стіл відкривається там, де клацнули: інакше Hyprland перескочить на монітор, де цей стіл був. Якщо його видно там, столи міняються місцями
+    function go(n, o) {
+        if (all.length < 2 || !o?.name) { Hyprland.dispatch("hl.dsp.focus({ workspace = " + n + " })"); return }
+        if (Hyprland.focusedMonitor?.name !== o.name) Hyprland.dispatch('hl.dsp.focus({ monitor = "' + o.name + '" })')
+        Hyprland.dispatch("hl.dsp.focus({ workspace = " + n + ", on_current_monitor = true })")
+    }
     readonly property var space: Hyprland.monitors.values.find(o => o.name === home?.name)?.activeWorkspace ?? Hyprland.focusedWorkspace
     readonly property bool covered: space?.hasFullscreen ?? false
 
