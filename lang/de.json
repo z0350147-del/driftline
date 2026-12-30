@@ -1229,5 +1229,7 @@
 "На решті моніторів": "Auf den anderen Monitoren",
 "Меню відкривається там, де ти зараз": "Das Menü öffnet sich dort, wo du gerade bist",
 "Без віджетів": "Ohne Widgets",
-"Лише шпалера": "Nur Hintergrundbild"
+"Лише шпалера": "Nur Hintergrundbild",
+"Стіл відкривається на цьому моніторі": "Arbeitsbereiche auf diesem Monitor öffnen",
+"SUPER + цифра не перекидає на інший монітор, де цей стіл був відкритий": "SUPER + Ziffer springt nicht mehr zum anderen Monitor, auf dem der Arbeitsbereich offen war"
 }
