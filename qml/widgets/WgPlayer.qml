@@ -17,8 +17,8 @@ Item {
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property var p: s.player
     readonly property bool on: !!p?.isPlaying
-    readonly property string title: p?.trackTitle || L.t("Музика")
-    readonly property string who: p?.trackArtist || L.t("Нічого не грає")
+    readonly property string title: Song.title(p) || L.t("Музика")
+    readonly property string who: Song.artist(p) || (Song.title(p) ? "" : L.t("Нічого не грає"))
     readonly property real k: p && p.length > 0 ? Math.min(1, p.position / p.length) : 0
     Timer { interval: 1000; repeat: true; running: v.live && v.visible && v.on; onTriggered: v.p.positionChanged() }
     component Art: ClippingRectangle {

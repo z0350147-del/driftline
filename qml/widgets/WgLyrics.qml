@@ -51,7 +51,7 @@ Item {
         visible: !v.found; spacing: 8
         Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 28; name: "note"; tint: v.accent }
         T { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: v.status; wrapMode: Text.Wrap; opacity: 0.75 }
-        T { visible: text !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: v.p?.trackTitle ?? ""; maximumLineCount: 1; opacity: 0.5; font.pixelSize: 12 }
+        T { visible: text !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Song.title(v.p); maximumLineCount: 1; opacity: 0.5; font.pixelSize: 12 }
     }
 
     Item {
@@ -90,7 +90,7 @@ Item {
             Icon { anchors.centerIn: parent; width: 46; height: 46; name: "note"; opacity: 0.6 }
             Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 300; source: v.p?.trackArtUrl ?? "" }
         }
-        T { x: 174; y: 18; width: 248; maximumLineCount: 1; text: v.p?.trackTitle || L.t("Музика"); opacity: 0.6; font.pixelSize: 12 }
+        T { x: 174; y: 18; width: 248; maximumLineCount: 1; text: Song.title(v.p) || L.t("Музика"); opacity: 0.6; font.pixelSize: 12 }
         Verse { visible: v.found; x: 174; y: 38; width: 248; height: 82; size: 22; rows: 3; ink: v.kit?.synced ? v.accent : Theme.text; text: v.look === "cover" ? v.line(v.row) || "♪" : "" }
         Verse { visible: v.found; x: 174; y: 126; width: 248; height: 26; size: 13; rows: 1; opacity: 0.55; text: v.look === "cover" ? v.line(v.row + 1) : "" }
         T { visible: !v.found; x: 174; y: 38; width: 248; height: 114; verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap; text: v.status; font { pixelSize: 17; bold: true } }

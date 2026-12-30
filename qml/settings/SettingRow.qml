@@ -19,7 +19,7 @@ Rectangle {
     readonly property bool head: o.type === "head"
     readonly property bool sw: o.type === "toggle" || o.type === "flag" || o.type === "widget"
     readonly property bool on: o.type === "widget" ? cfg.widgets.some(w => w.type === o.key) : o.type === "flag" ? cfg[o.key] === true : o.type === "toggle" && cfg.columns.indexOf(o.key) >= 0
-    readonly property bool wide: o.type === "fx" || o.type === "lockpick" || o.type === "passpick" || o.type === "calsync" || o.type === "city" || o.type === "layouts"
+    readonly property bool wide: o.type === "fx" || o.type === "lockpick" || o.type === "passpick" || o.type === "calsync" || o.type === "city" || o.type === "layouts" || o.type === "menutabs"
     readonly property var stock: SettingsKit.base[o.key]
     readonly property bool touched: stock !== undefined && !wide && (typeof stock === "number" ? Math.abs(cfg[o.key] - stock) > 0.001 : cfg[o.key] !== stock)
     readonly property string sub: o.type === "city" ? L.t("Зараз: ") + L.t(cfg.city) : (from ? from + (o.sub ? "  ·  " : "") : "") + (o.sub ?? "")
@@ -30,7 +30,7 @@ Rectangle {
         const a = Array.from(cfg.columns)
         changed("columns", on ? a.filter(c => c !== o.key) : a.concat(o.key))
     }
-    width: 808; height: head ? 44 : o.type === "lockpick" ? 150 : o.type === "passpick" ? 290 : o.type === "calsync" ? (sync.item?.tall ?? 200) : o.type === "city" ? (town.item?.tall ?? 118) : o.type === "layouts" ? (boards.item?.tall ?? 200) : o.type === "fx" ? 674 : o.type === "saved" ? 82 : 66
+    width: 808; height: head ? 44 : o.type === "lockpick" ? 150 : o.type === "passpick" ? 290 : o.type === "calsync" ? (sync.item?.tall ?? 200) : o.type === "city" ? (town.item?.tall ?? 118) : o.type === "layouts" ? (boards.item?.tall ?? 200) : o.type === "menutabs" ? (bar.item?.tall ?? 398) : o.type === "fx" ? 674 : o.type === "saved" ? 82 : 66
     topLeftRadius: first ? 20 : 4; topRightRadius: topLeftRadius
     bottomLeftRadius: last ? 20 : 4; bottomRightRadius: bottomLeftRadius
     color: head ? "transparent" : hover.hovered && !wide ? Theme.fade(0.1) : Theme.fade(0.055)
@@ -137,6 +137,7 @@ Rectangle {
     }
     // ── як виглядає набраний пароль ──
     Loader { id: boards; active: card.o.type === "layouts"; x: 16; sourceComponent: LayoutPick { cfg: card.cfg } }
+    Loader { id: bar; active: card.o.type === "menutabs"; x: 16; sourceComponent: MenuTabs { cfg: card.cfg; onChanged: (k, v) => card.changed(k, v) } }
     Loader { id: town; active: card.o.type === "city"; x: 16; sourceComponent: CityPick { cfg: card.cfg; onPicked: p => card.changed("_place", p) } }
     Loader { active: card.o.type === "passpick"; x: 16; y: 62; sourceComponent: PassPick { cfg: card.cfg; onPicked: k => card.changed("lockPass", k) } }
     Loader { id: sync; active: card.o.type === "calsync"; sourceComponent: CalSync { cfg: card.cfg } }

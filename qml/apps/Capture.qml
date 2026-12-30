@@ -50,6 +50,8 @@ Scope {
     PanelWindow {
         id: win
         screen: cap.screen; visible: cap.up
+        // монітор із цим вікном від’єднали: стан скидаємо, інакше вікно більше не відкриється
+        onBackingWindowVisibleChanged: if (!backingWindowVisible && cap.up) { view.shown = false; cap.up = false }
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: Screens.over; color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -166,6 +168,7 @@ Scope {
     // ── картка ──
     PanelWindow {
         screen: cap.screen; visible: card.open || linger.running
+        onBackingWindowVisibleChanged: if (!backingWindowVisible && card.open) card.open = false
         anchors { right: true; bottom: true }
         implicitWidth: 348; implicitHeight: 300; exclusiveZone: Screens.over; color: "transparent"
         // не item: картка виїжджає через Translate, і зона лишалась би там, де вона стартувала, тобто за краєм

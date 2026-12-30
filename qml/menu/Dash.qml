@@ -48,6 +48,8 @@ Column {
         property string icon
         property bool on: false
         signal clicked()
+        property bool holds: false     // є що відкрити правим клацом або затисканням
+        signal held()
         width: 56; height: 56; radius: height / 2
         onOnChanged: bump.restart()
         SequentialAnimation {
@@ -60,7 +62,8 @@ Column {
         Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 3 } }
         Behavior on color { ColorAnimation { duration: 180 } }
         Icon { id: face; anchors.centerIn: parent; name: key.icon; tint: key.on ? Theme.bg : Theme.text }
-        MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); key.clicked() } }
+        MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; onPressAndHold: e => { if (key.holds) { Sfx.pick(); key.held() } else e.accepted = false }
+            onClicked: e => { if (e.button === Qt.LeftButton) { Sfx.pick(); key.clicked() } else if (key.holds) { Sfx.pick(); key.held() } } }
     }
     component Toggle: Column {
         id: tg
@@ -68,13 +71,23 @@ Column {
         property alias icon: k.icon
         property alias on: k.on
         signal clicked()
-        signal more()      // клік по підпису
+        property bool menu: false
+        signal more()      // кнопка під колом, правий клац або затиснути коло
         property int size: 56
         property int wide: 80
-        width: wide; spacing: 6
+        width: wide; spacing: 4
         transform: Appear { key: dash.s.open; delay: Math.max(0, tg.x) / 2 + 60; from: 18 }
-        Key { id: k; width: tg.size; height: tg.size; anchors.horizontalCenter: parent.horizontalCenter; onClicked: tg.clicked() }
-        T { x: 2; width: tg.wide - 4; height: 15; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; text: tg.label; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9; font.pixelSize: 11; opacity: 0.7; MouseArea { anchors.fill: parent; anchors.margins: -3; onClicked: tg.more() } }
+        Key { id: k; width: tg.size; height: tg.size; anchors.horizontalCenter: parent.horizontalCenter; onClicked: tg.clicked(); holds: tg.menu; onHeld: tg.more() }
+        // де є меню, під колом справжня кнопка зі стрілкою; решта має просто підпис
+        Rectangle {
+            x: 1; width: tg.wide - 2; height: 22; radius: 11
+            color: !tg.menu ? "transparent" : mm.containsMouse ? Qt.alpha(dash.cfg.color1, 0.4) : Theme.fade(0.12)
+            Behavior on color { ColorAnimation { duration: 160 } }
+            scale: mm.pressed ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            T { x: tg.menu ? 6 : 1; width: parent.width - (tg.menu ? 19 : 2); height: parent.height; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; text: tg.label; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; font.pixelSize: 11; opacity: tg.menu ? 0.95 : 0.7 }
+            T { visible: tg.menu; anchors { right: parent.right; rightMargin: mm.containsMouse ? 4 : 7; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 } text: "›"; font { pixelSize: 16; bold: true } Behavior on anchors.rightMargin { NumberAnimation { duration: 160 } } }
+            MouseArea { id: mm; enabled: tg.menu; anchors { fill: parent; topMargin: -3; bottomMargin: -5 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); tg.more() } }
+        }
     }
 
     Section {
@@ -115,15 +128,17 @@ Column {
         }
     }
 
-    readonly property var tabs: [[L.t("Головна"), 0], [L.t("Календар"), 1], [L.t("Погода"), 2], [L.t("Сповіщення"), 3], [L.t("Нотатки"), 8]].concat(cfg.aiTab ? [[L.t("ШІ"), 9]] : [], [[L.t("Вимкнення і сон"), 4]])
+    readonly property var tabs: MenuKit.order(cfg).filter(id => MenuKit.shown(cfg, id)).map(id => [MenuKit.name(id), id])
     onTabsChanged: if (tab === 9 && !cfg.aiTab) tab = 0
     readonly property real tabW: 880 / tabs.length
     // сегментний перемикач вкладок
     Section {
-        visible: dash.tab < 5 || dash.tab >= 8
+        visible: (dash.tab < 5 || dash.tab >= 8) && (dash.tabs.length > 1 || dash.tab !== 0)
         order: 1; height: 40
         Rectangle { anchors.fill: parent; radius: 20; color: dash.tileColor }
         Rectangle {
+            // сховану вкладку можна відкрити з острова: тоді не підсвічуємо жодної
+            visible: dash.tabs.some(t => t[1] === dash.tab)
             x: Math.max(0, dash.tabs.findIndex(t => t[1] === dash.tab)) * dash.tabW + 3; y: 3; width: dash.tabW - 6; height: 34; radius: 17; color: Theme.alt("#48484a", Theme.fade(0.16))
             Behavior on x { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         }
@@ -148,10 +163,10 @@ Column {
                 visible: dash.has("controls")
                 width: 204; height: 204
                 Grid {
-                    anchors.centerIn: parent; columns: 3; columnSpacing: 0; rowSpacing: 14
-                    Toggle { wide: 66; size: 50; icon: "net"; label: dash.s.net + " ›"; on: dash.s.net !== L.t("офлайн"); onClicked: dash.tab = 6; onMore: dash.tab = 6 }
-                    Toggle { wide: 66; size: 50; icon: "bt"; label: "Bluetooth"; onMore: dash.tab = 7; on: !!Bluetooth.defaultAdapter?.enabled; onClicked: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
-                    Toggle { wide: 66; size: 50; icon: "shield"; label: "VPN ›"; on: !!dash.s.vpn.active; onMore: dash.openVpn(); onClicked: if (!dash.s.vpn.flip()) dash.openVpn() }
+                    anchors.centerIn: parent; columns: 3; columnSpacing: 0; rowSpacing: 12
+                    Toggle { wide: 66; size: 50; icon: "net"; menu: true; label: dash.s.net; on: dash.s.net !== L.t("офлайн"); onClicked: dash.tab = 6; onMore: dash.tab = 6 }
+                    Toggle { wide: 66; size: 50; icon: "bt"; menu: true; label: "Bluetooth"; onMore: dash.tab = 7; on: !!Bluetooth.defaultAdapter?.enabled; onClicked: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
+                    Toggle { wide: 66; size: 50; icon: "shield"; menu: true; label: "VPN"; on: !!dash.s.vpn.active; onMore: dash.openVpn(); onClicked: if (!dash.s.vpn.flip()) dash.openVpn() }
                     Toggle { wide: 66; size: 50; icon: "moon"; label: L.t("Не турбувати"); on: dash.s.dnd; onClicked: dash.s.dnd = !dash.s.dnd }
                     Toggle { wide: 66; size: 50; icon: "sun"; label: L.t("Нічне світло"); on: dash.s.night; onClicked: dash.s.night = !dash.s.night }
                     Toggle { wide: 66; size: 50; icon: "half"; label: L.t("День і ніч"); on: dash.cfg.autoTheme === true; onClicked: dash.s.save("_autoTheme", !dash.cfg.autoTheme) }
@@ -170,8 +185,8 @@ Column {
                     Icon { anchors.centerIn: parent; width: 34; height: 34; name: "play" }
                     Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: dash.s.player?.trackArtUrl ?? "" }
                 }
-                T { x: 126; y: 34; width: music.width - 144; text: dash.s.player?.trackTitle || L.t("Нічого не грає"); font { pixelSize: 18; bold: true } }
-                T { x: 126; y: 62; width: music.width - 144; text: dash.s.player?.trackArtist || L.t("Увімкни музику чи відео"); opacity: 0.55 }
+                T { x: 126; y: 34; width: music.width - 144; text: Song.title(dash.s.player) || L.t("Нічого не грає"); font { pixelSize: 18; bold: true } }
+                T { x: 126; y: 62; width: music.width - 144; text: Song.artist(dash.s.player) || (Song.title(dash.s.player) ? "" : L.t("Увімкни музику чи відео")); opacity: 0.55 }
                 Slide {
                     cfg: dash.cfg; x: 18; y: 120; width: music.width - 36; active: music.playing
                     value: dash.s.player && dash.s.player.length > 0 ? dash.s.player.position / dash.s.player.length : 0

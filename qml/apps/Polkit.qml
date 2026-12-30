@@ -9,9 +9,14 @@ Scope {
     id: p
     property var cfg
     PolkitAgent { id: agent }
+    // монітор із вікном від’єднали: показуємо його наново на тому, що лишився
+    property bool lost: false
+    Timer { id: again; interval: 400; onTriggered: lost = false }
     LazyLoader {
-        active: agent.isActive
+        active: agent.isActive && !lost
         PanelWindow {
+            property bool seen: false
+            onBackingWindowVisibleChanged: if (backingWindowVisible) seen = true; else if (seen && agent.isActive) Qt.callLater(() => { lost = true; again.restart() })
             anchors { top: true; bottom: true; left: true; right: true }
             exclusiveZone: Screens.over
             color: "#99000000"

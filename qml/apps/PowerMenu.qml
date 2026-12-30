@@ -24,6 +24,8 @@ Scope {
 
     PanelWindow {
         visible: pm.open || root.opacity > 0
+        // монітор із цим вікном від’єднали: стан скидаємо, інакше вікно більше не відкриється
+        onBackingWindowVisibleChanged: if (!backingWindowVisible && pm.open) pm.open = false
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: Screens.over
         color: "transparent"

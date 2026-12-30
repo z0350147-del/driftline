@@ -242,7 +242,7 @@ ShellRoot {
     Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock") } }
     Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
     // відповідь дописалась, поки меню закрите
-    Connections { target: Ai; function onAnswered() { if (!root.open) capsule.flash("spark", L.t("ШІ відповів"), "") } }
+    Connections { target: Ai; function onHide() { if (root.open) { Ai.hid = true; root.open = false } } function onShow() { dash.tab = 9; root.open = true } function onAsked() { if (!root.open) capsule.flash("spark", L.t("ШІ чекає на твій дозвіл"), "") } function onAnswered() { if (!root.open) capsule.flash("spark", L.t("ШІ відповів"), "") } }
     // оновлення перезапускає панель, тож має знати, коли не заважає
     Binding { target: Updates; property: "cfg"; value: root.theme }
     UpdateCard { id: updCard; cfg: root.theme; may: Updates.quiet && !root.booting }
@@ -419,6 +419,8 @@ ShellRoot {
             property bool cursorTyping: false
             property bool driftTerm: false
             property bool aiTab: true           // вкладка «ШІ» в меню
+            property var menuOrder: [0, 1, 2, 3, 8, 9, 4]   // порядок вкладок меню, див. MenuKit
+            property var menuHide: []
         }
     }
     Trim { cfg: root.theme; ready: once.seen; onUndo: root.save("driftTerm", false); onCursorUndo: id => root.save("cursorLook", id) }

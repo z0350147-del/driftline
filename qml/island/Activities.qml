@@ -141,9 +141,15 @@ Item {
         command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--watch", "echo", "x"]
         stdout: SplitParser { onRead: a.flash("apps", L.t("Скопійовано"), "✓", -1) }
     }
+    // інший плеєр: запам'ятовуємо, що в ньому грає, без підказки
+    property string sung
+    readonly property var player: s.player
+    onPlayerChanged: sung = Song.title(player)
+    function sing() { const t = Song.title(a.s.player); if (t === sung) return; sung = t; if (a.cfg.evTrack && t) a.flash("note", t, "♪", -1) }
     Connections {
         target: a.s.player
-        function onTrackTitleChanged() { if (a.cfg.evTrack && a.s.player?.trackTitle) a.flash("note", a.s.player.trackTitle, "♪", -1) }
+        function onTrackTitleChanged() { Qt.callLater(a.sing) }
+        function onMetadataChanged() { Qt.callLater(a.sing) }
     }
 
     Timer { interval: 3000; running: true; onTriggered: a.ready = true }

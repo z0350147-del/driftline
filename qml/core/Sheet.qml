@@ -12,6 +12,8 @@ PanelWindow {
     default property alias content: inside.data
     signal dismissed()
     visible: open || box.opacity > 0
+    // монітор із цим вікном від’єднали: стан скидаємо, інакше вікно більше не відкриється
+    onBackingWindowVisibleChanged: if (!backingWindowVisible && open) dismissed()
     anchors { top: true; bottom: true; left: true; right: true }
     exclusiveZone: Screens.over
     color: "transparent"
