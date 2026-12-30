@@ -11,6 +11,8 @@ PanelWindow {
     id: dock
     property var cfg
     property bool wait: false       // чекає кінця заставки
+    property bool second: false     // на іншому моніторі: без фонових програм, їхня шторка одна
+    readonly property bool tray: cfg.dockTray && !second
     property color skin: "#000000"
     signal settingsRequested()
     signal trayRequested()
@@ -22,7 +24,7 @@ PanelWindow {
     readonly property int gap: (top && !cfg.dockAlways ? 50 : 0) + cfg.dockGap
     readonly property int icon: cfg.dockSize
     readonly property int slot: icon + cfg.dockSpacing
-    readonly property int extraSlot: cfg.dockTray ? 1 : 0
+    readonly property int extraSlot: tray ? 1 : 0
     readonly property int thick: icon + 18
     readonly property int count: items.count
     readonly property int len: (count + extraSlot) * slot + 16 + sep
@@ -80,7 +82,7 @@ PanelWindow {
     readonly property color tone: body.color
     // справжня довжина доку (зі збільшенням) і центр кнопки трею від його середини
     readonly property real span: baseLen + extra
-    readonly property real buttonAt: cfg.dockTray ? span / 2 - 8 - slot / 2 : 0
+    readonly property real buttonAt: tray ? span / 2 - 8 - slot / 2 : 0
 
     // поява й зникнення всього доку
     property real appear: !wait && cfg.dockOn && count + extraSlot > 0 ? 1 : 0
@@ -232,7 +234,7 @@ PanelWindow {
 
             // трей: фонові програми
             Item {
-                visible: dock.cfg.dockTray
+                visible: dock.tray
                 readonly property real offset: 8 + dock.count * dock.slot + dock.extra + dock.sep
                 x: dock.vertical ? 0 : offset
                 y: dock.vertical ? offset : 0

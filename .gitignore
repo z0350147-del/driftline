@@ -18,3 +18,4 @@ userbinds.lua
 # особисті налаштування
 settings.json
 widgets.json
+base.lua

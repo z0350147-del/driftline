@@ -24,8 +24,8 @@ Scope {
     function span(sec) { const m = Math.floor(sec / 60); return (m >= 60 ? Math.floor(m / 60) + L.t(" год ") : "") + m % 60 + L.t(" хв") }
     function appName(id) { return DesktopEntries.heuristicLookup(id)?.name ?? id.split(".").pop() }
     function value(k) { return k === "temp" ? s.cpuTemp / 100 : s[k] }
-    function label(k) { return k === "temp" ? s.cpuTemp + "°" : Math.round(s[k] * 100) + "%" }
-    function detail(k) { return k === "cpu" ? s.cpuTemp + "°C" : k === "gpu" ? s.gpuTemp + "°C" : k === "ram" ? s.ramText : k === "disk" ? s.diskText : s.cpuTemp > 75 ? L.t("Гаряче") : L.t("Норма") }
+    function label(k) { return k === "temp" ? s.cpuTemp + "°" : k === "gpu" && !s.gpuOn ? "—" : Math.round(s[k] * 100) + "%" }
+    function detail(k) { return k === "cpu" ? s.deg(s.cpuTemp) : k === "gpu" ? s.deg(s.gpuTemp) : k === "ram" ? s.ramText : k === "disk" ? s.diskText : s.cpuTemp > 75 ? L.t("Гаряче") : L.t("Норма") }
     function power(id) {
         if (id === "lock") { lockRequested(); return }
         Quickshell.execDetached(["systemctl", id])

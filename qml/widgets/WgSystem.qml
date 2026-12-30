@@ -36,7 +36,7 @@ Item {
         visible: v.look === "text"; x: 22; y: 16; spacing: 5
         T { text: (Quickshell.env("USER") ?? "") + "@driftline"; color: v.accent; font { family: "monospace"; pixelSize: 15; bold: true } }
         T { text: "─".repeat(24); opacity: 0.3; font.family: "monospace" }
-        Repeater { model: [["cpu", v.h.label("cpu") + "  " + v.s.cpuTemp + "°C"], ["gpu", v.h.label("gpu") + "  " + v.s.gpuTemp + "°C"], ["ram", v.s.ramText], ["disk", v.s.diskText], ["net", v.s.net], ["up", v.h.uptime]]
+        Repeater { model: [["cpu", v.h.label("cpu") + "  " + v.s.deg(v.s.cpuTemp)], ["gpu", v.h.label("gpu") + "  " + v.s.deg(v.s.gpuTemp)], ["ram", v.s.ramText], ["disk", v.s.diskText], ["net", v.s.net], ["up", v.h.uptime]]
             Row { required property var modelData; T { width: 70; text: parent.modelData[0]; color: v.accent; font { family: "monospace"; pixelSize: 13 } } T { text: parent.modelData[1]; font { family: "monospace"; pixelSize: 13 } } } }
     }
 }

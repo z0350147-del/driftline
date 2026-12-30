@@ -89,11 +89,11 @@ ShellRoot {
     property var wx: null       // повний прогноз для віджетів
     readonly property bool locked: locker.locked
     // гра чи відео на весь екран: острова й стола не видно
-    readonly property bool covered: Screens.covered
+    readonly property bool covered: Screens.many ? Screens.spaceOf(Screens.seat)?.hasFullscreen ?? false : Screens.covered
     signal measured()           // прийшли свіжі дані про систему
     function say(icon, text) { capsule.flash(icon, text, "✓") }
     WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
-    IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else { dash.tab = tab; root.open = true } } }
+    IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else { root.sit(); dash.tab = tab; root.open = true } } }
     Tools { id: toolsKit; cfg: root.theme; onCapture: (video, quick) => snapper.start(video, quick); onWholeScreen: snapper.full(); onPickColor: pipette.start(); onTold: (icon, text, right) => capsule.flash(icon, text, right) }
     Agenda { id: agendaKit; onDue: (text, time) => capsule.flash("calendar", text, time) }
     // історія сповіщень переживає перезапуск; лежить у теці стану, не в проєкті
@@ -111,6 +111,8 @@ ShellRoot {
     property string layout: "?"
     property real cpu: 0
     property real gpu: 0
+    property bool gpuOn: true        // false: карта не каже, наскільки зайнята
+    function deg(t) { return t > 0 ? t + "°C" : "" }
     property real ram: 0
     property real disk: 0
     property real down: 0
@@ -149,10 +151,19 @@ ShellRoot {
     readonly property var eq: eqEngine
     Equalizer { id: eqEngine; cfg: root.theme }
     function clockText(t) { return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") }
+    // меню з клавіатури: на тому моніторі, де людина зараз
+    function sit() { if (!open) Screens.sit(Hyprland.focusedMonitor?.name ?? "") }
     function openMusic() { dash.tab = 5; open = true }
+    // клавіші музики: без playerctl, його може й не бути
+    IpcHandler {
+        target: "player"
+        function toggle(): void { if (root.player?.canTogglePlaying) root.player.togglePlaying() }
+        function next(): void { if (root.player?.canGoNext) root.player.next() }
+        function prev(): void { if (root.player?.canGoPrevious) root.player.previous() }
+    }
     IpcHandler {
         target: "music"
-        function toggle(): void { if (root.open && dash.tab === 5) root.open = false; else root.openMusic() }
+        function toggle(): void { if (root.open && dash.tab === 5) root.open = false; else { root.sit(); root.openMusic() } }
     }
     // мова: подія Hyprland приходить одразу, без опитування
     Connections {
@@ -167,6 +178,7 @@ ShellRoot {
     function settingsOpen() { open = false; prefs.open = true }
     function save(key, value) {
         if (key.startsWith("_") && writer.running) { writer.stop(); file.writeAdapter() }
+        if (key === "_place") { cfg.city = value.city; cfg.lat = value.lat; cfg.lon = value.lon; writer.restart(); return }
         if (key === "_setwall") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), value])
         else if (key === "_autoTheme") autoTheme(value)
         else if (key === "_matugen" && cfg.autoTheme) {
@@ -216,7 +228,7 @@ ShellRoot {
     Binding { target: Favs; property: "cfg"; value: root.theme }
     Connections { target: Favs; function onSaved(list) { root.save("wallFavs", list) } }
     // ── звуки: відкрилось, закрилось, знімок, замок ──
-    onOpenChanged: Sfx.panel(open)
+    onOpenChanged: { Sfx.panel(open); if (open) toolsKit.reread() }
     Connections { target: prefs; function onOpenChanged() { Sfx.panel(prefs.open) } }
     Connections { target: launcher; function onOpenChanged() { Sfx.panel(launcher.open) } }
     Connections { target: clips; function onOpenChanged() { Sfx.panel(clips.open) } }
@@ -237,6 +249,16 @@ ShellRoot {
     // віджети мають власний файл і пишуться одразу
     FileView { id: starter; path: Quickshell.shellPath("widgets.example.json"); blockLoading: true; printErrors: false }
     Timer { id: first; interval: 200; onTriggered: file.reload() }
+    // чи ставити клавіші вікон, як у Driftline; читає driftline.lua
+    FileView { id: baseKeys; path: Quickshell.shellPath("base.lua"); blockLoading: true; printErrors: false }
+    FileView { id: chosen; path: Quickshell.shellPath("first.json"); blockLoading: true; printErrors: false }
+    Process {
+        id: place
+        command: ["python3", Quickshell.shellPath("scripts/place.py")]
+        stdout: StdioCollector { onStreamFinished: try { root.save("_place", JSON.parse(text)) } catch (e) {} }
+    }
+    // історія буфера: збираємо самі, бо в чужому конфігу цього може не бути
+    Process { running: true; command: ["setpriv", "--pdeathsig", "TERM", "bash", Quickshell.shellPath("scripts/clip.sh")] }
     FileView { id: widgetStore; path: Quickshell.shellPath("widgets.json"); blockLoading: true; printErrors: false }
     FileView {
         id: file
@@ -250,7 +272,13 @@ ShellRoot {
             try { cfg.widgets = JSON.parse(starter.text()); widgetStore.setText(starter.text()) } catch (x) {}
             cfg.wallpaper = Quickshell.shellPath("walls/drift.jpg")
             cfg.color1 = "#d3b0ff"; cfg.color2 = "#d3b0ff"; cfg.background = "#f2140f24"; cfg.textColor = "#f1eafc"
-            writeAdapter(); first.start()
+            // мова системи й місто з часового поясу; ноутбук після сну питає пароль
+            cfg.lang = ({ uk: "uk", de: "de", es: "es", pl: "pl" })[Qt.locale().name.slice(0, 2)] ?? "en"
+            cfg.lockSleep = true
+            // що людина вибрала в установнику
+            try { const f = JSON.parse(chosen.text()); for (const k of ["lang", "panelScreen", "others", "uiScale"]) if (f[k] !== undefined) cfg[k] = f[k] } catch (x) {}
+            writeAdapter(); first.start(); place.running = true
+            if (!baseKeys.text()) baseKeys.setText("return true\n")
         }
         onLoaded: {
             root.begin(); Qt.callLater(root.turnTheme)
@@ -281,6 +309,7 @@ ShellRoot {
             property bool calmLoad: true
             property int uiScale: 100
             property string panelScreen: ""
+            property string others: "all"
             property string wallAnim: "circle"
             property int wallAnimMs: 900
             property string wallFrom: "cursor"
@@ -344,6 +373,7 @@ ShellRoot {
             property int lockMin: 0
             property int screenMin: 0
             property int sleepMin: 0
+            property bool lockSleep: false
             property var widgets: []
             property var lockWidgets: []
             property bool lockClock: true
@@ -412,7 +442,7 @@ ShellRoot {
                 root.ramText = ((mem[0] - mem[1]) / 1048576).toFixed(1) + L.t(" ГБ")
                 root.disk = df[0] / df[1]
                 root.diskText = Math.round(df[0] / 1048576) + L.t(" ГБ")
-                root.gpu = Number(l[4]) / 100
+                root.gpuOn = Number(l[4]) >= 0; root.gpu = Math.max(0, Number(l[4])) / 100
                 root.cpuTemp = Number(l[5]) / 1000
                 root.gpuTemp = Number(l[6]) / 1000
                 if (root.layout === "?") root.layout = l[7] || "?"
@@ -457,11 +487,14 @@ ShellRoot {
     Process { running: root.night; command: ["hyprsunset", "-t", String(cfg.nightTemp)] }
 
     PanelWindow {
-        screen: Screens.home
+        screen: Screens.seat
         anchors { top: true; left: true; right: true }
         implicitHeight: 720
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        exclusiveZone: 50
+        exclusiveZone: Screens.many ? Screens.over : 50
+        // монітор, на якому стояв острів, від'єднали: вікно закрилось разом із ним, відкриваємо знову
+        id: bar
+        onVisibleChanged: if (!visible) revive.restart()
         color: "transparent"
         mask: Region { item: island; Region { item: timeBubble } }
 
@@ -565,6 +598,26 @@ ShellRoot {
                 }
             }
         }
+    }
+
+    Timer { id: revive; interval: 200; onTriggered: bar.visible = true }
+    // ── решта моніторів ──
+    // місце під острів тримає окреме вікно: інакше програми стрибали б, коли меню переходить на інший монітор
+    Variants {
+        model: Screens.many ? Screens.all : []
+        PanelWindow { required property var modelData; screen: modelData; anchors { top: true; left: true; right: true } implicitHeight: 1; exclusiveZone: 50; color: "transparent"; mask: Region {} WlrLayershell.layer: WlrLayer.Bottom }
+    }
+    Variants {
+        model: Screens.many ? Screens.all : []
+        MiniIsland { required property var modelData; screen: modelData; cfg: root.theme; s: root; onCalled: tab => { root.open = false; Screens.sit(modelData.name); dash.tab = tab; root.open = true } }
+    }
+    Variants {
+        model: Screens.many ? Screens.others : []
+        Dock { required property var modelData; screen: modelData; second: true; wait: root.booting; cfg: root.theme; skin: root.skin; onSettingsRequested: prefs.openPage(15) }
+    }
+    Variants {
+        model: Screens.many && cfg.others === "all" ? Screens.others : []
+        MirrorDesk { required property var modelData; screen: modelData; cfg: root.theme; s: root; h: widgetData; hush: desk.edit; onChanged: l => root.save("widgets", l); onMenu: (x, y, d) => deskMenu.show(x, y, d, modelData) }
     }
 
     Pipette { id: pipette; cfg: root.theme; tools: toolsKit }

@@ -3,6 +3,7 @@
 # run.sh restart <pid> [сторінка] [fresh]   замінити запущену панель собою, без заставки
 # run.sh want <відсотки>       надрукувати потрібні розміри: «T1=0.7;T2=1»
 d=$(dirname "$(dirname "$(realpath "$0")")")
+set_=$d/settings.json; [ -f "$set_" ] || set_=$d/first.json   # найперший запуск: вибране в установнику
 sizes() { # екран менший за 1920×1080: зменшуємо, щоб усе вміщалось. Більший не чіпаємо
     hyprctl -j monitors 2> /dev/null | python3 -c '
 import json, sys
@@ -13,13 +14,13 @@ for m in json.load(sys.stdin):
     a, b = sorted((m["width"] / m["scale"], m["height"] / m["scale"]))
     fit = max(0.7, min(1, round(min(b / 1920, a / 1080) * 20) / 20))
     out.append("%s=%g" % (m["name"], round(max(0.5, min(2, fit * pct / 100)), 3)))
-print(";".join(out))' "$1" "$d/settings.json" 2> /dev/null
+print(";".join(out))' "$1" "$set_" 2> /dev/null
 }
 [ "$1" = want ] && { sizes "$2"; exit; }
 
 # чужі значення запам'ятовуємо: програми з панелі мають отримати їх, а не наші
 [ -n "${DRIFT_SCALE+x}" ] || export DRIFT_QT="${QT_SCALE_FACTOR:-}" DRIFT_QTS="${QT_SCREEN_SCALE_FACTORS:-}"
-DRIFT_HOME=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("panelScreen", ""))' "$d/settings.json" 2> /dev/null); export DRIFT_HOME
+DRIFT_HOME=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("panelScreen", ""))' "$set_" 2> /dev/null); export DRIFT_HOME
 unset DRIFT_QUIET DRIFT_PAGE DRIFT_FRESH
 if [ "$1" = restart ]; then
     export DRIFT_QUIET=1 DRIFT_PAGE="${3:-}" DRIFT_FRESH="${4:-}"
@@ -35,5 +36,11 @@ if [[ $DRIFT_SCALE =~ =(0|2|1\.) ]]; then export QT_SCALE_FACTOR=$base QT_SCREEN
 else
     unset QT_SCALE_FACTOR QT_SCREEN_SCALE_FACTORS
     [ -z "$DRIFT_QT" ] || export QT_SCALE_FACTOR=$DRIFT_QT; [ -z "$DRIFT_QTS" ] || export QT_SCREEN_SCALE_FACTORS=$DRIFT_QTS
+fi
+# без теми значків Qt бачить лише hicolor, і частина програм лишається без значка
+if [ -z "${QS_ICON_THEME:-}${QT_QPA_PLATFORMTHEME:-}" ]; then
+    for i in "$(gsettings get org.gnome.desktop.interface icon-theme 2> /dev/null | tr -d "'")" Adwaita breeze; do
+        [ -n "$i" ] && for p in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" /usr/share/icons; do [ -f "$p/$i/index.theme" ] && { export QS_ICON_THEME=$i; break 2; }; done
+    done
 fi
 exec qs -p "$d"

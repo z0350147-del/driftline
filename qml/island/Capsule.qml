@@ -148,7 +148,8 @@ Item {
             id: ws
             visible: c.cfg.islandSpaces !== false
             // спецстоли (від'ємні id) і коротке null під час перемикання ігноруємо
-            readonly property int focused: Hyprland.focusedWorkspace?.id ?? 0
+            // кожен монітор показує свій стіл
+            readonly property int focused: (Screens.many ? Screens.spaceOf(Screens.seat)?.id : Hyprland.focusedWorkspace?.id) ?? 0
             property int current: 1
             onFocusedChanged: if (focused > 0) current = focused
             Component.onCompleted: if (focused > 0) current = focused

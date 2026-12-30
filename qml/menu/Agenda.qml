@@ -49,7 +49,7 @@ Scope {
     Process {
         id: worker
         property var now: null
-        command: ["python", Quickshell.shellPath("scripts/cal.py"), Quickshell.statePath("calendar.json")]
+        command: ["python3", Quickshell.shellPath("scripts/cal.py"), Quickshell.statePath("calendar.json")]
         stdinEnabled: true
         onStarted: { write(JSON.stringify(now.job)); stdinEnabled = false }
         stdout: StdioCollector { onStreamFinished: a.answer(text, worker.now) }

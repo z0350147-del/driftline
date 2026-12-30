@@ -9,10 +9,10 @@ Singleton {
     readonly property var chapters: [
         { icon: "star", scene: "start", title: L.t("Перші кроки"), sub: L.t("Цього вистачить на перший день"),
           tip: L.t("SUPER це клавіша з логотипом Windows, ліворуч від пробілу. З неї починається майже все."), rows: [
-            { id: "launcher", k: "SUPER + SPACE", t: L.t("Знайти й запустити програму"), d: L.t("Просто почни друкувати назву. Також рахує: 25*4"), run: "launcher toggle" },
+            { id: "launcher", k: "SUPER + D", t: L.t("Знайти й запустити програму"), d: L.t("Просто почни друкувати назву. Також рахує: 25*4"), run: "launcher toggle" },
             { id: "emoji", k: "SUPER + period", t: L.t("Емодзі"), d: L.t("Клац копіює. З SHIFT можна зібрати кілька"), run: "launcher emoji" },
-            { k: "SUPER + Q", t: L.t("Термінал"), d: L.t("Відкриває kitty") },
-            { own: "64|f|exec_cmd", k: "SUPER + F", t: L.t("Браузер"), d: L.t("Відкриває Firefox") },
+            { k: "SUPER + Q", t: L.t("Термінал"), d: L.t("Той, що стоїть у тебе") },
+            { own: "64|f|exec_cmd", k: "SUPER + F", t: L.t("Браузер"), d: L.t("Той, що в тебе основний") },
             { k: "SUPER + E", t: L.t("Файли"), d: L.t("Відкриває файловий менеджер") },
             { k: "SUPER + C", t: L.t("Закрити вікно"), d: L.t("Те, що зараз активне") },
             { id: "settings", k: "SUPER + comma", t: L.t("Налаштування"), d: L.t("Клавіша з комою, літера Б") },
@@ -64,7 +64,7 @@ Singleton {
             { k: "Delete", t: L.t("Прибрати вибраний"), d: L.t("Або хрестик на його куті") },
             { k: "Tab", t: L.t("Сховати панелі"), d: L.t("Щоб роздивитись стіл") },
             { m: L.t("Права кнопка по столу"), t: L.t("Меню робочого столу"), d: L.t("Шпалери, теми, віджети, налаштування") },
-            { id: "wallpapers", k: "SUPER + SHIFT + W", t: L.t("Шпалери"), d: L.t("Також SUPER + W"), run: "wallpapers toggle" }] },
+            { id: "wallpapers", k: "SUPER + W", t: L.t("Шпалери"), d: L.t("Також SUPER + SHIFT + W"), run: "wallpapers toggle" }] },
         { icon: "volume", scene: "sound", title: L.t("Звук, блокування, вихід"), sub: L.t("Музика, блокування, вимкнення"),
           tip: L.t("Клавіші гучності й паузи на клавіатурі працюють навіть на екрані блокування."), rows: [
             { id: "music", k: "SUPER + SHIFT + M", t: L.t("Музика"), d: L.t("Плеєр, еквалайзер, текст пісні"), run: "music toggle" },

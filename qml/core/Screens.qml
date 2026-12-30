@@ -17,6 +17,13 @@ Singleton {
     readonly property string place: loaded ? cfg.panelScreen : Quickshell.env("DRIFT_HOME") ?? ""
     readonly property var home: all.find(o => o.name === place) ?? all[0] ?? Quickshell.screens[0]
     readonly property var others: all.filter(o => o !== home)
+    // інтерфейс на решті моніторів: "all" усе, "bars" острів і панель програм, "none" лише шпалера
+    readonly property bool many: others.length > 0 && cfg?.others !== "none"
+    // де зараз справжній острів із меню; на решті моніторів стоять легкі
+    property string chair: ""
+    readonly property var seat: many ? all.find(o => o.name === chair) ?? home : home
+    function sit(name) { if (many && all.some(o => o.name === name)) chair = name }
+    function spaceOf(o) { return Hyprland.monitors.values.find(x => x.name === o?.name)?.activeWorkspace ?? null }
     readonly property var space: Hyprland.monitors.values.find(o => o.name === home?.name)?.activeWorkspace ?? Hyprland.focusedWorkspace
     readonly property bool covered: space?.hasFullscreen ?? false
 
@@ -38,7 +45,9 @@ Singleton {
 
     // ── чи пасує теперішній розмір ──
     function check(p) { page = p ?? -1; ask.restart() }
-    onAllChanged: ask.restart()
+    // монітор від'єднали: острів вертається на основний і там лишається
+    onAllChanged: { if (chair && !all.some(o => o.name === chair)) chair = ""; track(); ask.restart() }
+    onHomeChanged: track()
     Timer { id: ask; interval: m.fresh ? 50 : 700; onTriggered: if (m.cfg) { want.running = false; want.running = true } }
     Process {
         id: want
@@ -49,8 +58,12 @@ Singleton {
         } }
     }
     property bool wrong: false
+    // основний монітор зник (від'єднали, вимкнули): Quickshell закриває його вікна назавжди, тож запускаємось наново на тому, що є
+    property string was: ""
+    property bool lost: false
+    function track() { if (was && !all.some(o => o.name === was)) lost = true; else if (home && all.indexOf(home) >= 0) was = home.name }
     property bool gone: false
-    Timer { interval: 250; repeat: true; triggeredOnStart: true; running: m.wrong && m.may && !m.gone; onTriggered: {
+    Timer { interval: 250; repeat: true; triggeredOnStart: true; running: (m.wrong || m.lost && m.all.length > 0) && m.may && !m.gone; onTriggered: {
         m.gone = true
         Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/run.sh"), "restart", String(Quickshell.processId), m.page < 0 ? "" : String(m.page), m.fresh ? "1" : ""])
     } }

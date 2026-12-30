@@ -60,7 +60,7 @@ Scope {
 
     PanelWindow {
         id: win
-        screen: Screens.home
+        screen: Screens.seat
         visible: server.trackedNotifications.values.length > 0 || eat.running
         anchors { top: true; left: true; right: true }
         implicitHeight: 720
