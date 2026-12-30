@@ -53,7 +53,7 @@
       <a class="btn main" href="#install" data-i="install">Install Driftline</a>
       <button class="btn" id="watch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z"/></svg><span data-i="watch">Watch the video</span></button>
     </div>
-    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.4</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
+    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.4.1</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
   </div>
 </section>
 
@@ -156,7 +156,7 @@
     <div><dt data-i="m10">Auto theme</dt><dd data-i="m10d">Light by day, dark in the evening. Off until you turn it on.</dd></div>
     <div><dt data-i="m11">Emoji and colour picker</dt><dd data-i="m11d">SUPER + . finds an emoji. SUPER + SHIFT + C copies a colour from the screen.</dd></div>
     <div><dt data-i="m12">VPN and calendars</dt><dd data-i="m12d">WireGuard and OpenVPN next to Wi-Fi. Google (read-only) or CalDAV calendars.</dd></div>
-    <div><dt data-i="m13">Any screen</dt><dd data-i="m13d">Smaller on a laptop, normal on a big monitor. Pick the size and the monitor yourself.</dd></div>
+    <div><dt data-i="m13">Any screen</dt><dd data-i="m13d">Smaller on a laptop, normal on a big monitor. Every monitor gets its own island, dock and widgets.</dd></div>
     <div><dt data-i="m14">Light under load</dt><dd data-i="m14d">When a game keeps the computer busy, moving widgets freeze and give the power back.</dd></div>
     <div><dt data-i="m15">Ready-made looks</dt><dd data-i="m15d">11 desktops and 12 lock screens. One click, and the whole screen changes.</dd></div>
     <div><dt data-i="m16">Cursors and terminal</dt><dd data-i="m16d">A choice of cursors, and kitty with fish in your theme colours, if you want them.</dd></div>
@@ -169,13 +169,15 @@
     <p data-i="inP">Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2. It adapts to laptop screens and several monitors. Hyprland must use the Lua config, hyprland.lua.</p>
   </div>
   <ol class="steps">
-    <li><h3 data-i="s0">Run one command</h3><p data-i="s0p">A menu installs the packages, downloads Driftline and adds it to Hyprland. You see every step first and can leave parts out. The steps below do the same by hand.</p>
+    <li><h3 data-i="s0">Run one command</h3><p data-i="s0p">A menu installs the packages, downloads Driftline and adds it to Hyprland. You pick the language, main monitor, size and keys, and can leave parts out. The steps below do the same by hand.</p>
       <div class="code"><pre tabindex="0"><code translate="no">curl -fsSL https://raw.githubusercontent.com/z0350147-del/driftline/main/install.sh | bash</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
     <li><h3 data-i="s1">Or by hand: install the packages</h3>
       <div class="code"><pre tabindex="0"><code translate="no">sudo pacman -S --needed quickshell hyprland cava grim slurp wl-clipboard cliphist \
   imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng tesseract-data-ukr \
   matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber \
-  python python-dateutil curl xdg-utils git</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
+  python python-dateutil curl xdg-utils git upower bluez pacman-contrib \
+  xdg-user-dirs gsettings-desktop-schemas adwaita-icon-theme \
+  qt6-imageformats noto-fonts noto-fonts-emoji kitty thunar</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
     <li><h3 data-i="s2">Download Driftline</h3>
       <div class="code"><pre tabindex="0"><code translate="no">git clone https://github.com/z0350147-del/driftline ~/.config/driftline
 ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
@@ -187,7 +189,7 @@ ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre
   <div class="warn">
     <h3 data-i="beH">Before you turn it on</h3>
     <ul>
-      <li data-i="be1">driftline.lua replaces your bindings on the keys listed above and on a few SUPER + ALT combinations. It also sets window animations, rounding and border colours.</li>
+      <li data-i="be1">driftline.lua replaces your bindings on the keys listed above. To keep your own window keys, choose Keep mine in the installer or turn them off in Settings, Keys. It also sets window animations, rounding and border colours.</li>
       <li data-i="be2">Stop other bars and notification daemons, such as Waybar, Mako or Dunst. They will compete.</li>
       <li data-i="be3">Choosing a theme writes ~/.config/kitty/driftline.conf and adds one include line to kitty.conf.</li>
     </ul>
