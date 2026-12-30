@@ -6,7 +6,7 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 
 ![Driftline demo](docs/demo.webp)
 
-> The interface is in Ukrainian only for now. Translations are welcome.
+> Speaks English, Ukrainian, Polish, German and Spanish. Better translations are welcome: they live in [`lang/`](lang).
 
 ## What is inside
 
@@ -15,7 +15,8 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 - **Capture** on `Print`: area, window or screen, photo or video, drawing, text recognition.
 - **Music**: equalizer, synced lyrics, visualizers.
 - **94 themes**, or colours taken from your wallpaper. Animated wallpaper changes.
-- **Also**: dock, launcher, clipboard history, lock screen, polkit prompt, tray, volume display.
+- **Sounds** for menus, switches, captures and the lock screen. Quiet, and easy to turn off.
+- **Also**: notes, dock, launcher, clipboard history, lock screen, polkit prompt, tray, volume display.
 
 | | |
 |---|---|
@@ -71,7 +72,7 @@ All of them can be changed in Settings.
 
 ## Updating
 
-Open Settings and choose **Оновлення** (Updates). It shows your version and what is new, and the **Оновити** button installs the latest release and restarts the shell. If the new version does not start, the previous one comes back.
+Open Settings and choose **Updates**. It shows your version and what is new, and the **Update** button installs the latest release and restarts the shell. If the new version does not start, the previous one comes back.
 
 Automatic updates are off by default. When on, they wait until the screen is unlocked and no recording or fullscreen window is running.
 
@@ -79,7 +80,7 @@ The button works for a git clone without your own changes to the code. If you ha
 
 ## Network
 
-New versions: the shell asks GitHub every 6 hours. You can turn this off in Settings, under Оновлення.
+New versions: the shell asks GitHub every 6 hours. You can turn this off in Settings, under Updates.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) for the city set in Settings (Kyiv by default). Lyrics come from [LRCLIB](https://lrclib.net): the track title and artist are sent only while lyrics are on screen.
 

@@ -12,9 +12,9 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
-    readonly property string txt: d.text || "Вибери мене в редакторі й напиши щось"
+    readonly property string txt: d.text || L.t("Вибери мене в редакторі й напиши щось")
     Item { visible: v.look === "paper"; anchors.fill: parent
         Rectangle { id: sheet; anchors.fill: parent; anchors.margins: 12; radius: 6; color: v.accent; antialiasing: true
             transform: Translate { id: bob }

@@ -12,11 +12,11 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property string nick: cfg.nick || (Quickshell.env("USER") ?? "")
     readonly property int hr: s.now.getHours()
-    readonly property string hello: hr < 5 || hr >= 23 ? "Доброї ночі" : hr < 12 ? "Доброго ранку" : hr < 18 ? "Добрий день" : "Добрий вечір"
+    readonly property string hello: hr < 5 || hr >= 23 ? L.t("Доброї ночі") : hr < 12 ? L.t("Доброго ранку") : hr < 18 ? L.t("Добрий день") : L.t("Добрий вечір")
     component Face: Item {
         id: fc
         ClippingRectangle { anchors.fill: parent; radius: width / 2; color: v.accent
@@ -30,7 +30,7 @@ Item {
     }
     Item { visible: v.look === "card"; anchors.fill: parent
         Face { x: 24; y: 23; width: 64; height: 64 }
-        T { x: 112; y: 28; width: 172; text: v.nick; font { pixelSize: 21; bold: true } } T { x: 112; y: 60; width: 172; text: v.cfg.tag || "Працює " + v.h.uptime; opacity: 0.65; font.pixelSize: 12 } }
+        T { x: 112; y: 28; width: 172; text: v.nick; font { pixelSize: 21; bold: true } } T { x: 112; y: 60; width: 172; text: v.cfg.tag || L.t("Працює ") + v.h.uptime; opacity: 0.65; font.pixelSize: 12 } }
     Item { visible: v.look === "hello"; anchors.fill: parent
         T { x: 24; y: 20; width: 312; text: v.hello + ","; opacity: 0.7; font.pixelSize: 18 }
         T { x: 24; y: 44; width: 270; text: v.nick; color: v.accent; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18; font { pixelSize: 38; bold: true } }

@@ -17,21 +17,21 @@ Flickable {
 
     // id, клавіші, назва, команда ipc; той самий список у driftline.lua
     readonly property var builtin: [
-        ["launcher", "SUPER + SPACE", "Лаунчер", "launcher toggle"],
-        ["settings", "SUPER + comma", "Налаштування", "settings toggle"],
-        ["clipboard", "SUPER + SHIFT + V", "Буфер обміну", "clipboard toggle"],
-        ["widgets", "SUPER + SHIFT + E", "Редактор віджетів", "widgets edit"],
-        ["wallpapers", "SUPER + SHIFT + W", "Шпалери", "wallpapers toggle"],
-        ["music", "SUPER + SHIFT + M", "Музика", "music toggle"],
-        ["tray", "SUPER + T", "Трей", "tray toggle"],
-        ["notes", "SUPER + SHIFT + N", "Сповіщення", "menu open 3"],
-        ["shot", "Print", "Знімок і запис", "tools shot"],
-        ["shotFull", "SUPER + Print", "Знімок екрана", "tools shotFull"],
-        ["ocr", "SUPER + SHIFT + T", "Текст зі знімка", "tools ocr"],
-        ["record", "SUPER + SHIFT + R", "Запис екрана", "tools record"],
-        ["lock", "SUPER + SHIFT + L", "Блокування", "lock lock"],
-        ["power", "SUPER + Escape", "Живлення", "power toggle"],
-        ["guide", "SUPER + F1", "Як користуватись", "settings page 16"]
+        ["launcher", "SUPER + SPACE", L.t("Лаунчер"), "launcher toggle"],
+        ["settings", "SUPER + comma", L.t("Налаштування"), "settings toggle"],
+        ["clipboard", "SUPER + SHIFT + V", L.t("Буфер обміну"), "clipboard toggle"],
+        ["widgets", "SUPER + SHIFT + E", L.t("Редактор віджетів"), "widgets edit"],
+        ["wallpapers", "SUPER + SHIFT + W", L.t("Шпалери"), "wallpapers toggle"],
+        ["music", "SUPER + SHIFT + M", L.t("Музика"), "music toggle"],
+        ["tray", "SUPER + T", L.t("Трей"), "tray toggle"],
+        ["notes", "SUPER + SHIFT + N", L.t("Сповіщення"), "menu open 3"],
+        ["shot", "Print", L.t("Знімок і запис"), "tools shot"],
+        ["shotFull", "SUPER + Print", L.t("Знімок екрана"), "tools shotFull"],
+        ["ocr", "SUPER + SHIFT + T", L.t("Текст зі знімка"), "tools ocr"],
+        ["record", "SUPER + SHIFT + R", L.t("Запис екрана"), "tools record"],
+        ["lock", "SUPER + SHIFT + L", L.t("Блокування"), "lock lock"],
+        ["power", "SUPER + Escape", L.t("Живлення"), "power toggle"],
+        ["guide", "SUPER + F1", L.t("Як користуватись"), "settings page 16"]
     ]
     function keysOf(x) { return over[x[0]] ?? x[1] }
 
@@ -85,8 +85,8 @@ Flickable {
         const target = rec
         const busy = usedBy(keys, target === "new" ? "my:" + editing : target)
         rec = ""; trap.focus = false
-        if (busy) { warn = keys + " уже зайнято: " + busy; return }
-        warn = works(keys) ? keys + " уже має дію в Hyprland, твоя її замінить" : ""
+        if (busy) { warn = keys + L.t(" уже зайнято: ") + busy; return }
+        warn = works(keys) ? keys + L.t(" уже має дію в Hyprland, твоя її замінить") : ""
         if (target === "new") { combo = keys; return }
         const next = Object.assign({}, over)
         if (builtin.find(x => x[0] === target)[1] === keys) delete next[target]; else next[target] = keys
@@ -120,6 +120,7 @@ Flickable {
             // літера без Super, Ctrl чи Alt зламала б набір тексту
             if (!k || (!strong && !/^F\d|Print/.test(k))) return
             const mods = [[Qt.MetaModifier, "SUPER"], [Qt.ControlModifier, "CTRL"], [Qt.AltModifier, "ALT"], [Qt.ShiftModifier, "SHIFT"]].filter(m => e.modifiers & m[0]).map(m => m[1])
+            Sfx.key(false)
             b.caught(mods.concat(k).join(" + "))
         }
     }
@@ -150,7 +151,7 @@ Flickable {
         scale: pm.pressed ? 0.9 : 1
         Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
         T { id: pt; anchors.centerIn: parent; text: pill.label; color: pill.main || pm.containsMouse ? Theme.bg : Theme.text }
-        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: pill.clicked() }
+        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pill.clicked() } }
     }
 
     Column {
@@ -166,38 +167,39 @@ Flickable {
                 border { width: b.rec === "new" ? 2 : 0; color: b.cfg.color1 }
                 Caps { anchors.centerIn: parent; anchors.verticalCenterOffset: -8; size: 17; keys: b.rec === "new" ? "" : b.combo }
                 T { anchors.centerIn: parent; anchors.verticalCenterOffset: -8; visible: b.rec === "new" || !b.combo; font.pixelSize: 15
-                    text: b.rec === "new" ? "Натисни комбінацію… (Esc скасує)" : "Клацни тут і натисни клавіші" }
+                    text: b.rec === "new" ? L.t("Натисни комбінацію… (Esc скасує)") : L.t("Клацни тут і натисни клавіші") }
                 T { anchors.horizontalCenter: parent.horizontalCenter; y: 62; opacity: 0.6; width: Math.min(implicitWidth, parent.width - 20)
-                    text: b.combo && cmd.text ? "Натиснеш — запуститься " + cmd.text : "Клавіші + команда = твій бінд" }
+                    text: b.combo && cmd.text ? L.t("Натиснеш — запуститься ") + cmd.text : L.t("Клавіші + команда = твій бінд") }
                 MouseArea { anchors.fill: parent; onClicked: b.listen("new") }
             }
             Rectangle {
                 x: 12; y: 104; width: parent.width - 24; height: 40; radius: 12; color: Theme.fade(cmd.activeFocus ? 0.12 : 0.06)
                 TextInput {
+                    KeySound {}
                     id: cmd
                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter; clip: true; color: Theme.text; font.pixelSize: 13
                     onAccepted: b.add()
-                    T { anchors.verticalCenter: parent.verticalCenter; visible: !cmd.text; opacity: 0.45; text: "Команда, наприклад: firefox" }
+                    T { anchors.verticalCenter: parent.verticalCenter; visible: !cmd.text; opacity: 0.45; text: L.t("Команда, наприклад: firefox") }
                 }
             }
             Row {
                 x: 12; y: 154; spacing: 8
                 Repeater {
-                    model: [["Термінал", "kitty"], ["Firefox", "firefox"], ["VS Code", "code"], ["Steam", "steam"]]
+                    model: [[L.t("Термінал"), "kitty"], ["Firefox", "firefox"], ["VS Code", "code"], ["Steam", "steam"]]
                     Pill { required property var modelData; label: modelData[0]; onClicked: cmd.text = modelData[1] }
                 }
             }
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 12; y: 154; spacing: 8
-                Pill { visible: b.editing !== ""; label: "Скасувати"; onClicked: b.clear() }
-                Pill { main: true; label: b.editing ? "Зберегти" : "Додати"; opacity: b.combo && cmd.text ? 1 : 0.4; onClicked: b.add() }
+                Pill { visible: b.editing !== ""; label: L.t("Скасувати"); onClicked: b.clear() }
+                Pill { main: true; label: b.editing ? L.t("Зберегти") : L.t("Додати"); opacity: b.combo && cmd.text ? 1 : 0.4; onClicked: b.add() }
             }
         }
         T { visible: b.warn !== ""; text: b.warn; color: "#ff8b96"; font.bold: true }
 
-        T { topPadding: 6; text: "Мої бінди"; font { pixelSize: 15; bold: true } }
-        T { visible: !b.items.length; opacity: 0.5; text: "Поки порожньо" }
+        T { topPadding: 6; text: L.t("Мої бінди"); font { pixelSize: 15; bold: true } }
+        T { visible: !b.items.length; opacity: 0.5; text: L.t("Поки порожньо") }
         Repeater {
             model: b.items
             Rectangle {
@@ -211,15 +213,15 @@ Flickable {
                 Rectangle { x: 545; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 4.5; visible: b.ready; color: b.works(row.modelData.keys) ? "#6ee7a8" : "#ff6b61" }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                    Pill { label: "▶"; onClicked: Quickshell.execDetached(["sh", "-c", row.modelData.cmd]) }
-                    Pill { label: "Змінити"; onClicked: b.edit(row.modelData) }
+                    Pill { label: "▶"; onClicked: Quickshell.execDetached(["sh", "-c", 'sh -c "$1"; :', "sh", row.modelData.cmd]) }
+                    Pill { label: L.t("Змінити"); onClicked: b.edit(row.modelData) }
                     Pill { label: "✕"; onClicked: { b.clear(); b.apply(b.items.filter((o, i) => i !== row.index)) } }
                 }
             }
         }
 
-        T { topPadding: 6; text: "Вбудовані"; font { pixelSize: 15; bold: true } }
-        T { opacity: 0.55; font.pixelSize: 12; text: "Зелена крапка: Hyprland бачить клавішу. ▶ запускає дію без клавіатури." }
+        T { topPadding: 6; text: L.t("Вбудовані"); font { pixelSize: 15; bold: true } }
+        T { opacity: 0.55; font.pixelSize: 12; text: L.t("Зелена крапка: Hyprland бачить клавішу. ▶ запускає дію без клавіатури.") }
         Repeater {
             model: b.builtin
             Rectangle {
@@ -231,19 +233,19 @@ Flickable {
                 Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 4.5; visible: b.ready; color: b.works(b.keysOf(own.modelData)) ? "#6ee7a8" : "#ff6b61" }
                 T { x: 32; anchors.verticalCenter: parent.verticalCenter; text: own.modelData[2]; font.pixelSize: 14 }
                 Caps { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: !own.live; keys: b.over[own.modelData[0]] ?? own.modelData[1] }
-                T { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: own.live; text: "Натисни нову комбінацію… (Esc скасує)" }
+                T { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: own.live; text: L.t("Натисни нову комбінацію… (Esc скасує)") }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                     Pill {
-                        visible: b.over[own.modelData[0]] !== undefined; label: "Як було"
+                        visible: b.over[own.modelData[0]] !== undefined; label: L.t("Як було")
                         onClicked: {
                             const busy = b.usedBy(own.modelData[1], own.modelData[0])
-                            if (busy) { b.warn = own.modelData[1] + " уже зайнято: " + busy; b.contentY = 0; return }
+                            if (busy) { b.warn = own.modelData[1] + L.t(" уже зайнято: ") + busy; b.contentY = 0; return }
                             const n = Object.assign({}, b.over); delete n[own.modelData[0]]; b.applyKeys(n)
                         }
                     }
                     Pill { label: "▶"; onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(own.modelData[3].split(" "))) }
-                    Pill { label: "Змінити"; onClicked: b.listen(own.modelData[0]) }
+                    Pill { label: L.t("Змінити"); onClicked: b.listen(own.modelData[0]) }
                 }
             }
         }

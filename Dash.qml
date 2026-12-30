@@ -22,7 +22,7 @@ Column {
     }
     property bool shots: false
     Timer { id: waitShut; property string what; interval: 520; onTriggered: if (what === "full") dash.s.tools.wholeScreen(); else dash.s.tools.capture(what === "record", what === "text" ? "text" : "") }
-    readonly property alias typing: calendarTab.typing
+    readonly property bool typing: calendarTab.typing || notesTab.typing
 
     readonly property color tileColor: "#1c1c1e"
 
@@ -57,7 +57,7 @@ Column {
         Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 3 } }
         Behavior on color { ColorAnimation { duration: 180 } }
         Icon { id: face; anchors.centerIn: parent; name: key.icon; tint: key.on ? Theme.bg : Theme.text }
-        MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: key.clicked() }
+        MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); key.clicked() } }
     }
     component Toggle: Column {
         id: tg
@@ -74,7 +74,7 @@ Column {
     }
 
     Section {
-        visible: dash.tab < 5
+        visible: dash.tab < 5 || dash.tab === 8
         order: 0; height: 72
         Row {
             x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 16
@@ -82,8 +82,8 @@ Column {
             Column {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 2
                 T {
-                    readonly property string day: Qt.locale("uk_UA").toString(dash.s.now, "dddd")
-                    text: day.charAt(0).toUpperCase() + day.slice(1) + ", " + Qt.locale("uk_UA").toString(dash.s.now, "d MMMM")
+                    readonly property string day: L.loc.toString(dash.s.now, "dddd")
+                    text: day.charAt(0).toUpperCase() + day.slice(1) + ", " + L.loc.toString(dash.s.now, "d MMMM")
                     font { pixelSize: 17; bold: true }
                 }
                 T { text: dash.s.temp + " · " + dash.s.sky; opacity: 0.55 }
@@ -93,40 +93,40 @@ Column {
             visible: !dash.shots
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             // кожне натискання +5 хв, після 30 вимикає
-            Toggle { property int min: 0; size: 46; icon: "timer"; on: min > 0; label: min ? min + " хв" : "Таймер"; onClicked: { min = (min + 5) % 35; dash.timerRequested(min) } }
-            Toggle { size: 46; icon: "shot"; label: "Знімок"; onClicked: dash.shots = true }
-            Toggle { size: 46; icon: "image"; label: "Шпалери"; onClicked: dash.s.save("_wall", true) }
-            Toggle { size: 46; icon: "apps"; label: "Програми"; onClicked: dash.s.apps() }
-            Toggle { size: 46; icon: "tune"; label: "Опції"; onClicked: dash.s.settingsOpen() }
+            Toggle { property int min: 0; size: 46; icon: "timer"; on: min > 0; label: min ? min + L.t(" хв") : L.t("Таймер"); onClicked: { min = (min + 5) % 35; dash.timerRequested(min) } }
+            Toggle { size: 46; icon: "shot"; label: L.t("Знімок"); onClicked: dash.shots = true }
+            Toggle { size: 46; icon: "image"; label: L.t("Шпалери"); onClicked: dash.s.save("_wall", true) }
+            Toggle { size: 46; icon: "apps"; label: L.t("Програми"); onClicked: dash.s.apps() }
+            Toggle { size: 46; icon: "tune"; label: L.t("Опції"); onClicked: dash.s.settingsOpen() }
         }
         Row {
             visible: dash.shots
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            Toggle { size: 46; icon: "shot"; label: "Область"; onClicked: dash.capture("area") }
-            Toggle { size: 46; icon: "full"; label: "Екран"; onClicked: dash.capture("full") }
-            Toggle { size: 46; icon: "text"; label: "Текст"; onClicked: dash.capture("text") }
-            Toggle { size: 46; icon: "rec"; on: dash.s.tools.recording; label: on ? "Стоп" : "Запис"; onClicked: dash.capture("record") }
-            Toggle { size: 46; icon: "back"; label: "Назад"; onClicked: dash.shots = false }
+            Toggle { size: 46; icon: "shot"; label: L.t("Область"); onClicked: dash.capture("area") }
+            Toggle { size: 46; icon: "full"; label: L.t("Екран"); onClicked: dash.capture("full") }
+            Toggle { size: 46; icon: "text"; label: L.t("Текст"); onClicked: dash.capture("text") }
+            Toggle { size: 46; icon: "rec"; on: dash.s.tools.recording; label: on ? L.t("Стоп") : L.t("Запис"); onClicked: dash.capture("record") }
+            Toggle { size: 46; icon: "back"; label: L.t("Назад"); onClicked: dash.shots = false }
         }
     }
 
     // сегментний перемикач вкладок
     Section {
-        visible: dash.tab < 5
+        visible: dash.tab < 5 || dash.tab === 8
         order: 1; height: 40
         Rectangle { anchors.fill: parent; radius: 20; color: dash.tileColor }
         Rectangle {
-            x: Math.min(dash.tab, 4) * 176 + 3; y: 3; width: 170; height: 34; radius: 17; color: "#48484a"
+            x: [0, 1, 2, 3, 5, 0, 0, 0, 4][dash.tab] * 880 / 6 + 3; y: 3; width: 880 / 6 - 6; height: 34; radius: 17; color: "#48484a"
             Behavior on x { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         }
         Repeater {
-            model: ["Головна", "Календар", "Погода", "Сповіщення", "Живлення"]
+            model: [[L.t("Головна"), 0], [L.t("Календар"), 1], [L.t("Погода"), 2], [L.t("Сповіщення"), 3], [L.t("Нотатки"), 8], [L.t("Живлення"), 4]]
             Item {
-                required property string modelData
+                required property var modelData
                 required property int index
-                x: index * 176; width: 176; height: 40
-                T { anchors.centerIn: parent; text: parent.modelData; font.bold: dash.tab === parent.index; opacity: dash.tab === parent.index ? 1 : 0.6 }
-                MouseArea { anchors.fill: parent; onClicked: dash.tab = parent.index }
+                x: index * 880 / 6; width: 880 / 6; height: 40
+                T { anchors.centerIn: parent; text: parent.modelData[0]; font.bold: dash.tab === parent.modelData[1]; opacity: dash.tab === parent.modelData[1] ? 1 : 0.6 }
+                MouseArea { anchors.fill: parent; onClicked: dash.tab = parent.modelData[1] }
             }
         }
     }
@@ -141,10 +141,10 @@ Column {
                 width: 204; height: 204
                 Grid {
                     anchors.centerIn: parent; columns: 2; columnSpacing: 8; rowSpacing: 10
-                    Toggle { icon: "net"; label: dash.s.net + " ›"; on: dash.s.net !== "офлайн"; onClicked: dash.tab = 6; onMore: dash.tab = 6 }
+                    Toggle { icon: "net"; label: dash.s.net + " ›"; on: dash.s.net !== L.t("офлайн"); onClicked: dash.tab = 6; onMore: dash.tab = 6 }
                     Toggle { icon: "bt"; label: "Bluetooth ›"; onMore: dash.tab = 7; on: !!Bluetooth.defaultAdapter?.enabled; onClicked: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
-                    Toggle { icon: "moon"; label: "Тиша"; on: dash.s.dnd; onClicked: dash.s.dnd = !dash.s.dnd }
-                    Toggle { icon: "sun"; label: "Нічне"; on: dash.s.night; onClicked: dash.s.night = !dash.s.night }
+                    Toggle { icon: "moon"; label: L.t("Тиша"); on: dash.s.dnd; onClicked: dash.s.dnd = !dash.s.dnd }
+                    Toggle { icon: "sun"; label: L.t("Нічне"); on: dash.s.night; onClicked: dash.s.night = !dash.s.night }
                 }
             }
             Box {
@@ -160,8 +160,8 @@ Column {
                     Icon { anchors.centerIn: parent; width: 34; height: 34; name: "play" }
                     Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: dash.s.player?.trackArtUrl ?? "" }
                 }
-                T { x: 126; y: 34; width: music.width - 144; text: dash.s.player?.trackTitle || "Нічого не грає"; font { pixelSize: 18; bold: true } }
-                T { x: 126; y: 62; width: music.width - 144; text: dash.s.player?.trackArtist || "Увімкни музику чи відео"; opacity: 0.55 }
+                T { x: 126; y: 34; width: music.width - 144; text: dash.s.player?.trackTitle || L.t("Нічого не грає"); font { pixelSize: 18; bold: true } }
+                T { x: 126; y: 62; width: music.width - 144; text: dash.s.player?.trackArtist || L.t("Увімкни музику чи відео"); opacity: 0.55 }
                 Slide {
                     cfg: dash.cfg; x: 18; y: 120; width: music.width - 36; active: music.playing
                     value: dash.s.player && dash.s.player.length > 0 ? dash.s.player.position / dash.s.player.length : 0
@@ -190,7 +190,7 @@ Column {
                 Box { width: 106; height: 96
                     Toggle { anchors.centerIn: parent; icon: "keys"; label: dash.s.layout; onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) } }
                 Box { width: 106; height: 96
-                    Toggle { anchors.centerIn: parent; icon: "volume"; label: dash.s.muted ? "Без звуку" : "Звук"; on: dash.s.muted; onClicked: if (dash.s.sink?.audio) dash.s.sink.audio.muted = !dash.s.muted } }
+                    Toggle { anchors.centerIn: parent; icon: "volume"; label: dash.s.muted ? L.t("Без звуку") : L.t("Звук"); on: dash.s.muted; onClicked: if (dash.s.sink?.audio) dash.s.sink.audio.muted = !dash.s.muted } }
             }
         }
     }
@@ -205,7 +205,7 @@ Column {
                 Box {
                     id: stat
                     required property int index
-                    readonly property var d: [["Процесор", dash.s.cpu, dash.s.cpuTemp + "°C"], ["Графіка", dash.s.gpu, dash.s.gpuTemp + "°C"], ["Памʼять", dash.s.ram, dash.s.ramText], ["Диск", dash.s.disk, dash.s.diskText]][index]
+                    readonly property var d: [[L.t("Процесор"), dash.s.cpu, dash.s.cpuTemp + "°C"], [L.t("Графіка"), dash.s.gpu, dash.s.gpuTemp + "°C"], [L.t("Памʼять"), dash.s.ram, dash.s.ramText], [L.t("Диск"), dash.s.disk, dash.s.diskText]][index]
                     width: 211; height: 74; radius: 26
                     transform: Appear { key: dash.s.open; delay: 160 + stat.index * 70 }
                     T { x: 18; y: 12; text: stat.d[0]; opacity: 0.55; font.pixelSize: 12 }
@@ -222,13 +222,13 @@ Column {
     Section {
         visible: dash.tab === 0 && dash.has("status")
         order: 4; height: 20
-        T { x: 10; width: 600; text: dash.s.lastNote || "Нових сповіщень немає"; opacity: 0.5; font.pixelSize: 12; textFormat: Text.PlainText }
-        T { anchors.right: parent.right; anchors.rightMargin: 10; text: "Оновлень: " + dash.s.updates; opacity: 0.5; font.pixelSize: 12
+        T { x: 10; width: 600; text: dash.s.lastNote || L.t("Нових сповіщень немає"); opacity: 0.5; font.pixelSize: 12; textFormat: Text.PlainText }
+        T { anchors.right: parent.right; anchors.rightMargin: 10; text: L.t("Оновлень: ") + dash.s.updates; opacity: 0.5; font.pixelSize: 12
             MouseArea { anchors.fill: parent; onClicked: dash.s.checkUpdates() } }
     }
 
     Item {
-        width: 880; height: dash.tab >= 5 ? 440 : 300; visible: dash.tab > 0
+        width: 880; height: dash.tab >= 5 && dash.tab < 8 ? 440 : 300; visible: dash.tab > 0
         transform: Appear { side: true; from: 60; key: dash.tab }
         NumberAnimation on opacity { id: fadeIn; from: 0; to: 1; duration: 300 }
         Connections { target: dash; function onTabChanged() { fadeIn.restart() } }
@@ -236,6 +236,7 @@ Column {
         Weather { cfg: dash.cfg; visible: dash.tab === 2 }
         Extra { x: 160; width: 560; cfg: dash.cfg; s: dash.s; page: dash.tab; visible: dash.tab === 4 }
         NoteStage { cfg: dash.cfg; s: dash.s; visible: dash.tab === 3 }
+        NotesTab { id: notesTab; cfg: dash.cfg; visible: dash.tab === 8 }
         MusicStage { cfg: dash.cfg; s: dash.s; visible: dash.tab === 5; onBack: dash.tab = 0 }
         LinkStage { cfg: dash.cfg; mode: "wifi"; visible: dash.tab === 6; onBack: dash.tab = 0 }
         LinkStage { cfg: dash.cfg; mode: "bt"; visible: dash.tab === 7; onBack: dash.tab = 0 }

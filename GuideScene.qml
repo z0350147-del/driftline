@@ -94,7 +94,7 @@ ClippingRectangle {
             Win { x: 90; y: 42; width: 280; height: 106 }
             Rectangle { x: 130; y: 56; width: g.step === 0 ? 0 : 180; height: g.step === 0 ? 0 : 74; color: g.step === 2 ? "#ffffff" : "#22ffffff"; border { width: 2; color: g.hue }
                 Behavior on width { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } } Behavior on height { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } } Behavior on color { ColorAnimation { duration: 260 } } }
-            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: g.step === 3 ? 126 : 170; width: 130; height: 26; radius: 13; color: "#000000"; Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutBack } } Text { anchors.centerIn: parent; text: "Скопійовано ✓"; color: "#ffffff"; font { pixelSize: 11; bold: true } } }
+            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: g.step === 3 ? 126 : 170; width: 130; height: 26; radius: 13; color: "#000000"; Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutBack } } Text { anchors.centerIn: parent; text: L.t("Скопійовано ✓"); color: "#ffffff"; font { pixelSize: 11; bold: true } } }
         }
         // віджети
         Item {

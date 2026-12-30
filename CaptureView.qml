@@ -180,7 +180,7 @@ Item {
             opacity: y > 69 ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
             width: ht.implicitWidth + 44; height: 46; radius: 23; color: "#e6000000"
             Text { id: ht; anchors.centerIn: parent; color: "#ffffff"; font { pixelSize: 15; bold: true }
-                text: v.quick === "text" ? "Обведи текст, який скопіювати" : v.kind === "window" ? "Наведи на вікно й клацни" : "Потягни, щоб виділити, або клацни вікно" }
+                text: v.quick === "text" ? L.t("Обведи текст, який скопіювати") : v.kind === "window" ? L.t("Наведи на вікно й клацни") : L.t("Потягни, щоб виділити, або клацни вікно") }
         }
         // ── дії біля виділення ──
         Rectangle {
@@ -197,7 +197,7 @@ Item {
                 id: row
                 x: 8; y: 8; spacing: 6
                 Repeater {
-                    model: v.video ? [["rec", "Почати запис", "record", "Enter"]] : [["check", "Зберегти", "save", "Enter"], ["copy", "Копіювати", "copy", "Ctrl + C"], ["pen", "Малювати", "edit", "E"], ["text", "Текст", "text", "T"]]
+                    model: v.video ? [["rec", L.t("Почати запис"), "record", "Enter"]] : [["check", L.t("Зберегти"), "save", "Enter"], ["copy", L.t("Копіювати"), "copy", "Ctrl + C"], ["pen", L.t("Малювати"), "edit", "E"], ["text", L.t("Текст"), "text", "T"]]
                     CapKey { required property var modelData; required property int index; cfg: v.cfg; icon: modelData[0]; label: modelData[1]; tip: modelData[3]; on: index === 0; red: modelData[2] === "record"; onClicked: v.go(modelData[2]) }
                 }
             }
@@ -222,7 +222,7 @@ Item {
                     width: 196; height: 44; radius: 22; color: "#1c1c1e"
                     Rectangle { x: v.video ? 98 : 4; y: 4; width: 94; height: 36; radius: 18; color: v.video ? "#ff453a" : v.hue; Behavior on x { NumberAnimation { duration: 340; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 240 } } }
                     Repeater {
-                        model: ["Фото", "Відео"]
+                        model: [L.t("Фото"), L.t("Відео")]
                         Item {
                             required property string modelData
                             required property int index
@@ -237,14 +237,14 @@ Item {
                 }
                 Rectangle { width: 1; height: 28; y: 8; color: "#33ffffff" }
                 Repeater {
-                    model: [["area", "Область", "crop", "1"], ["window", "Вікно", "window", "2"], ["screen", "Екран", "desk", "3"]]
+                    model: [["area", L.t("Область"), "crop", "1"], ["window", L.t("Вікно"), "window", "2"], ["screen", L.t("Екран"), "desk", "3"]]
                     CapKey { required property var modelData; big: true; cfg: v.cfg; icon: modelData[2]; label: modelData[1]; tip: modelData[3]; ring: v.kind === modelData[0]; onClicked: v.setKind(modelData[0]) }
                 }
                 Rectangle { width: 1; height: 28; y: 8; color: "#33ffffff" }
-                CapKey { big: true; cfg: v.cfg; icon: "timer"; label: v.wait ? v.wait + " с" : "Одразу"; tip: "Затримка"; ring: v.wait > 0; onClicked: v.wait = [0, 3, 5, 10][([0, 3, 5, 10].indexOf(v.wait) + 1) % 4] }
-                CapKey { visible: v.video; big: true; cfg: v.cfg; icon: v.cfg.recSound === false ? "mute" : "volume"; tip: "Звук системи"; ring: v.cfg.recSound !== false; onClicked: v.changed("recSound", v.cfg.recSound === false) }
-                CapKey { visible: v.video; big: true; cfg: v.cfg; icon: "mic"; tip: "Мікрофон"; ring: v.cfg.recMic === true; onClicked: v.changed("recMic", !v.cfg.recMic) }
-                CapKey { visible: v.video; big: true; cfg: v.cfg; label: (v.cfg.recFps ?? 60) + " к/с"; tip: "Плавність"; onClicked: v.changed("recFps", v.cfg.recFps === 30 ? 60 : 30) }
+                CapKey { big: true; cfg: v.cfg; icon: "timer"; label: v.wait ? v.wait + L.t(" с") : L.t("Одразу"); tip: L.t("Затримка"); ring: v.wait > 0; onClicked: v.wait = [0, 3, 5, 10][([0, 3, 5, 10].indexOf(v.wait) + 1) % 4] }
+                CapKey { visible: v.video; big: true; cfg: v.cfg; icon: v.cfg.recSound === false ? "mute" : "volume"; tip: L.t("Звук системи"); ring: v.cfg.recSound !== false; onClicked: v.changed("recSound", v.cfg.recSound === false) }
+                CapKey { visible: v.video; big: true; cfg: v.cfg; icon: "mic"; tip: L.t("Мікрофон"); ring: v.cfg.recMic === true; onClicked: v.changed("recMic", !v.cfg.recMic) }
+                CapKey { visible: v.video; big: true; cfg: v.cfg; label: (v.cfg.recFps ?? 60) + L.t(" к/с"); tip: L.t("Плавність"); onClicked: v.changed("recFps", v.cfg.recFps === 30 ? 60 : 30) }
                 Rectangle { width: 1; height: 28; y: 8; color: "#33ffffff" }
                 // спуск
                 Rectangle {

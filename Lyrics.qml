@@ -19,7 +19,9 @@ Scope {
     property var lines: []
     property bool synced: false
     property bool found: false
-    property string status: ""
+    // зберігаємо ключ, а не переклад: мову можуть змінити будь-коли
+    property string note: ""
+    readonly property string status: note ? L.t(note) : ""
     // рядок за часом; якщо часу в тексті немає, приблизно за місцем у пісні
     readonly property int current: {
         const t = (p?.position ?? 0) + 0.2
@@ -29,11 +31,11 @@ Scope {
         return i
     }
 
-    function clear(text) { synced = false; found = false; lines = []; status = text }
+    function clear(text) { synced = false; found = false; lines = []; note = text }
     function show(r) {
         if (!r) { clear("Тексту для цього треку не знайшов"); return }
         if (r.quiet) { clear("Тут без слів, лише музика"); return }
-        lines = r.lines; synced = r.synced; found = true; status = ""
+        lines = r.lines; synced = r.synced; found = true; note = ""
     }
     function refresh() {
         if (!wanted) return

@@ -12,12 +12,12 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property var dn: h.hist.down
     readonly property var up: h.hist.up
     readonly property real peak: Math.max(0.1, ...dn, ...up)
-    function spd(x) { return x < 1 ? Math.round(x * 1000) + " КБ/с" : x.toFixed(1) + " МБ/с" }
+    function spd(x) { return x < 1 ? Math.round(x * 1000) + L.t(" КБ/с") : x.toFixed(1) + L.t(" МБ/с") }
     Item {
         visible: v.look !== "arrows"; anchors.fill: parent
         T { x: 20; y: 14; text: "↓ " + v.spd(v.s.down); font { pixelSize: 17; bold: true } }
@@ -29,7 +29,7 @@ Item {
         WgLine { y: 50; width: 340; height: 100; values: v.dn; top0: v.peak * 1.1; tint: v.accent }
         WgLine { y: 50; width: 340; height: 100; values: v.up; top0: v.peak * 1.1; tint: Theme.text; fill: false; opacity: 0.6 } }
     Row { visible: v.look === "arrows"; anchors.centerIn: parent; spacing: 26
-        Repeater { model: [["down", v.s.down, "Завантаження"], ["up", v.s.up, "Віддача"]]
+        Repeater { model: [["down", v.s.down, L.t("Завантаження")], ["up", v.s.up, L.t("Віддача")]]
             Column { id: nc; required property var modelData; width: 98; spacing: 3
                 readonly property bool busy: modelData[1] > 0.05
                 Item { width: 98; height: 28; clip: true

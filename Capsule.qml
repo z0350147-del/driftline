@@ -55,6 +55,7 @@ Item {
     readonly property bool timing: activities.remaining > 0
     function startTimer(min) { activities.startTimer(min) }
     function flash(icon, text, right) { activities.flash(icon, text, right, -1) }
+    readonly property alias events: activities
     Activities { id: activities; s: c.s; cfg: c.cfg }
 
     // подробиці відкриваються не одразу, щоб не смикатись, коли мишка пролітає повз
@@ -64,9 +65,9 @@ Item {
     Timer { interval: 1000; repeat: true; running: c.peek && c.playing; onTriggered: c.s.player.positionChanged() }
 
     readonly property string sky: s.sky
-    readonly property bool wet: ["Дощ", "Злива", "Гроза"].indexOf(sky) >= 0
-    readonly property bool snowy: ["Сніг", "Снігопад"].indexOf(sky) >= 0
-    readonly property bool clear: sky === "Ясно"
+    readonly property bool wet: [L.t("Дощ"), L.t("Злива"), L.t("Гроза")].indexOf(sky) >= 0
+    readonly property bool snowy: [L.t("Сніг"), L.t("Снігопад")].indexOf(sky) >= 0
+    readonly property bool clear: sky === L.t("Ясно")
     readonly property bool night: s.now.getHours() >= 20 || s.now.getHours() < 6
 
     // цифра, що перекочується
@@ -247,7 +248,7 @@ Item {
 
         T {
             visible: c.cfg.islandDate === true && !c.peek
-            anchors.verticalCenter: parent.verticalCenter; text: Qt.locale("uk_UA").toString(c.s.now, "ddd, d MMM"); font.pixelSize: 13; opacity: 0.65
+            anchors.verticalCenter: parent.verticalCenter; text: L.loc.toString(c.s.now, "ddd, d MMM"); font.pixelSize: 13; opacity: 0.65
         }
 
         // музика: хвиля; тиша: погода
@@ -344,7 +345,7 @@ Item {
 
         Line {
             order: 0; height: 20
-            readonly property string day: Qt.locale("uk_UA").toString(c.s.now, "dddd, d MMMM")
+            readonly property string day: L.loc.toString(c.s.now, "dddd, d MMMM")
             Smooth { anchors.verticalCenter: parent.verticalCenter; x: 4; value: parent.day.charAt(0).toUpperCase() + parent.day.slice(1); font { pixelSize: 14; bold: true } }
             Smooth { anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 4; value: c.s.sky + ", " + c.s.temp; font.pixelSize: 13; dim: 0.7 }
         }
@@ -354,10 +355,10 @@ Item {
                 spacing: 6
                 Chip { icon: "bolt"; value: c.s.cpu; percent: true; sub: "CPU " + Math.round(cpuDeg) + "°"; property real cpuDeg: c.s.cpuTemp; Behavior on cpuDeg { NumberAnimation { duration: 700 } }
                     tint: c.s.cpuTemp >= 80 ? "#ff9f43" : c.cfg.color1 }
-                Chip { icon: "apps"; value: c.s.ram; percent: true; sub: "Пам’ять" }
-                Chip { icon: c.s.muted ? "mute" : "volume"; value: c.s.muted ? 0 : c.s.volume; num: c.s.volume; sub: c.s.muted ? "Вимкнено" : "Гучність"; tint: c.s.muted ? "#ff6b61" : c.cfg.color1
+                Chip { icon: "apps"; value: c.s.ram; percent: true; sub: L.t("Пам’ять") }
+                Chip { icon: c.s.muted ? "mute" : "volume"; value: c.s.muted ? 0 : c.s.volume; num: c.s.volume; sub: c.s.muted ? L.t("Вимкнено") : L.t("Гучність"); tint: c.s.muted ? "#ff6b61" : c.cfg.color1
                     onClicked: if (c.s.sink?.audio) c.s.sink.audio.muted = !c.s.muted }
-                Chip { icon: "keys"; label: c.s.layout.startsWith("Uk") ? "УКР" : c.s.layout.startsWith("En") ? "ENG" : c.s.layout.slice(0, 3); sub: "Мова"
+                Chip { icon: "keys"; label: c.s.layout.startsWith("Uk") ? L.t("УКР") : c.s.layout.startsWith("En") ? "ENG" : c.s.layout.slice(0, 3); sub: L.t("Мова")
                     onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) }
                 Chip { icon: "bell"; label: c.s.unread; sub: c.s.net
                     onClicked: { c.s.open = true } }
@@ -411,7 +412,7 @@ Item {
                 border.width: dropZone.containsDrag ? 2 : 0; border.color: c.cfg.color1
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
-            T { anchors.centerIn: parent; visible: c.shelf.length === 0; text: "Відпусти, щоб покласти на полицю"; opacity: 0.7 }
+            T { anchors.centerIn: parent; visible: c.shelf.length === 0; text: L.t("Відпусти, щоб покласти на полицю"); opacity: 0.7 }
             ListView {
                 anchors { fill: parent; margins: 6; rightMargin: 40 }
                 orientation: ListView.Horizontal; spacing: 6; clip: true
@@ -475,12 +476,23 @@ Item {
             }
         }
 
+        // підключення: по острову пробігає світло
+        readonly property color tint: d.tint ?? (d.plug < 0 ? "#ffb27a" : c.cfg.color1)
+        Connections { target: c; function onLastChanged() { if (c.last?.plug > 0) sweep.restart(); else sweep.stop() } }
+        Rectangle {
+            id: glow
+            property real k: 1
+            visible: sweep.running; x: 12 + (live.width - 174) * k; width: 150; height: parent.height; opacity: 0.45 * Math.sin(Math.PI * k)
+            gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "transparent" } GradientStop { position: 0.6; color: live.tint } GradientStop { position: 1; color: "transparent" } }
+        }
+        SequentialAnimation { id: sweep; PropertyAction { target: glow; property: "k"; value: 0 } PauseAnimation { duration: 540 } NumberAnimation { target: glow; property: "k"; to: 1; duration: 800; easing.type: Easing.InOutSine } }
+
         // іконка в акцентному колі, з'являється пружно
         Rectangle {
             id: badge
             x: -8; width: 36; height: 36; radius: 18; clip: true
             anchors.verticalCenter: parent.verticalCenter
-            color: Qt.alpha(c.cfg.color1, 0.22)
+            color: Qt.alpha(live.tint, 0.22)
             scale: c.act ? 1 : 0.4
             Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 } }
             Canvas {
@@ -498,10 +510,12 @@ Item {
                 }
                 RotationAnimation on rotation { running: live.ring && live.busy && live.visible; loops: Animation.Infinite; from: 0; to: 360; duration: 1000; onStopped: arc.rotation = 0 }
             }
+            PlugIcon { visible: !!live.d.plug; mode: live.d.plug ?? 0; icon: live.d.icon; tint: live.tint; key: live.d }
             ActIcon {
                 id: ai
+                visible: !live.d.plug
                 x: 9; y: 9; width: 18; height: 18; name: live.d.icon === "bolt" ? "charge" : live.d.icon; key: live.d
-                running: live.visible; tint: live.d.icon === "mute" ? "#ff6b61" : c.cfg.color1
+                running: live.visible && visible; tint: live.d.icon === "mute" ? "#ff6b61" : live.tint
                 // під час завантаження стрілка "падає"
                 SequentialAnimation on y {
                     running: live.d.icon === "down" && live.busy && live.visible
@@ -541,7 +555,7 @@ Item {
             // progress 2: кінець невідомий, смужка плаває туди-сюди
             Rectangle {
                 id: fill
-                width: track.width * (live.busy ? 0.35 : Math.min(1, live.d.progress)); height: 6; radius: 3; color: c.cfg.color1
+                width: track.width * (live.busy ? 0.35 : Math.min(1, live.d.progress)); height: 6; radius: 3; color: live.tint
                 Behavior on width { enabled: !live.busy; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                 SequentialAnimation on x {
                     running: live.busy && live.visible

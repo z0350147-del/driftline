@@ -60,7 +60,7 @@ Item {
         Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 3 } }
         Text { id: kl; anchors.centerIn: parent; text: kn.label; color: kn.on ? Theme.bg : "#ffffff"; font { pixelSize: 13; bold: true } }
         Icon { anchors.centerIn: parent; width: 18; height: 18; visible: !kn.label; name: kn.icon; tint: kn.on ? Theme.bg : "#ffffff" }
-        MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; onClicked: kn.clicked() }
+        MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); kn.clicked() } }
         Rectangle {
             visible: km.containsMouse && kn.tip !== ""; z: 9; anchors.horizontalCenter: parent.horizontalCenter; y: -32; width: kt.implicitWidth + 18; height: 26; radius: 13; color: "#000000"; border { width: 1; color: "#33ffffff" }
             Text { id: kt; anchors.centerIn: parent; text: kn.tip; color: "#ffffff"; font.pixelSize: 11 }
@@ -87,23 +87,24 @@ Item {
         Row {
             id: tools
             x: 8; y: 8; spacing: 6
-            Knob { label: "‹"; push: -1; tip: "Інший вигляд"; onClicked: e.turn(-1) }
+            Knob { label: "‹"; push: -1; tip: L.t("Інший вигляд"); onClicked: e.turn(-1) }
             Item { width: 128; height: 36
                 Swap { width: parent.width; y: 1; dir: e.way; value: e.d ? WidgetKit.look(e.d.type, e.d.look)[1] : ""; bold: true }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: 19; text: e.d ? WidgetKit.type(e.d.type).name : ""; color: "#99ffffff"; font.pixelSize: 11 }
             }
-            Knob { label: "›"; push: 1; tip: "Інший вигляд"; onClicked: e.turn(1) }
-            Knob { label: "−"; tip: "Менше"; onClicked: e.board.resize(e.d.id, e.d.k - 0.1) }
+            Knob { label: "›"; push: 1; tip: L.t("Інший вигляд"); onClicked: e.turn(1) }
+            Knob { label: "−"; tip: L.t("Менше"); onClicked: e.board.resize(e.d.id, e.d.k - 0.1) }
             Text { width: 44; height: 36; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: Math.round((e.box?.k ?? 1) * 100) + "%"; color: "#ffffff"; font.pixelSize: 13 }
-            Knob { label: "+"; tip: "Більше"; onClicked: e.board.resize(e.d.id, e.d.k + 0.1) }
-            Knob { icon: "fill"; tip: "Фон"; on: !!e.d && !e.d.bare; onClicked: e.board.patch(e.d.id, { bare: !e.d.bare }) }
-            Knob { icon: "copy"; tip: "Копія"; onClicked: e.copy() }
-            Knob { visible: !!e.d && WidgetKit.deskOnly.indexOf(e.d.type) < 0; icon: e.lock ? "desk" : "lock"; tip: e.lock ? "Додати й на стіл" : "Додати й на замок"; onClicked: e.send(e.d) }
-            Knob { icon: "trash"; tip: "Прибрати"; danger: true; onClicked: { const id = e.d.id; e.board.sel = ""; e.board.remove(id) } }
+            Knob { label: "+"; tip: L.t("Більше"); onClicked: e.board.resize(e.d.id, e.d.k + 0.1) }
+            Knob { icon: "fill"; tip: L.t("Фон"); on: !!e.d && !e.d.bare; onClicked: e.board.patch(e.d.id, { bare: !e.d.bare }) }
+            Knob { icon: "copy"; tip: L.t("Копія"); onClicked: e.copy() }
+            Knob { visible: !!e.d && WidgetKit.deskOnly.indexOf(e.d.type) < 0; icon: e.lock ? "desk" : "lock"; tip: e.lock ? L.t("Додати й на стіл") : L.t("Додати й на замок"); onClicked: e.send(e.d) }
+            Knob { icon: "trash"; tip: L.t("Прибрати"); danger: true; onClicked: { const id = e.d.id; e.board.sel = ""; e.board.remove(id) } }
         }
         Rectangle {
             visible: e.d?.type === "note"; x: 8; y: 50; width: parent.width - 16; height: 38; radius: 19; color: "#1c1c1e"
             TextInput {
+                KeySound {}
                 id: noteInput
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                 verticalAlignment: TextInput.AlignVCenter; clip: true; color: "#ffffff"; font.pixelSize: 14; maximumLength: 200; selectByMouse: true
@@ -114,7 +115,7 @@ Item {
                 Keys.onEscapePressed: { save(); e.forceActiveFocus() }
                 function save() { later.stop(); if (who && text !== (e.d.text ?? "")) e.board.patch(who, { text: text }) }
                 Timer { id: later; interval: 500; onTriggered: noteInput.save() }
-                Text { visible: !noteInput.text; anchors.verticalCenter: parent.verticalCenter; text: "Текст нотатки"; color: "#80ffffff"; font.pixelSize: 14 }
+                Text { visible: !noteInput.text; anchors.verticalCenter: parent.verticalCenter; text: L.t("Текст нотатки"); color: "#80ffffff"; font.pixelSize: 14 }
             }
         }
     }
@@ -133,18 +134,18 @@ Item {
         MouseArea { anchors.fill: parent; onWheel: w => shelf.go(-(w.angleDelta.y || w.angleDelta.x) * 1.5) }
         Row {
             x: 16; y: 14; spacing: 6
-            Knob { label: "Стіл"; on: !e.lock; onClicked: e.place(false) }
-            Knob { label: "Замок"; on: e.lock; onClicked: e.place(true) }
+            Knob { label: L.t("Стіл"); on: !e.lock; onClicked: e.place(false) }
+            Knob { label: L.t("Замок"); on: e.lock; onClicked: e.place(true) }
             Item { width: 14; height: 1 }
             Repeater { model: WidgetKit.cats; Knob { required property string modelData; required property int index; label: modelData; on: e.cat === index; onClicked: e.cat = index } }
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 16; y: 14; spacing: 6
-            Knob { icon: "back"; tip: "Скасувати, Ctrl+Z"; opacity: e.canUndo ? 1 : 0.4; onClicked: e.undo() }
-            Knob { icon: "grid"; tip: "Розкласти рівно"; onClicked: e.board.commit(WidgetKit.tidy(e.board.items, e.width, e.height)) }
-            Knob { icon: "trash"; tip: "Прибрати всі"; danger: true; onClicked: { e.board.sel = ""; e.board.commit([]) } }
-            Knob { label: e.folded ? "▴" : "▾"; tip: e.folded ? "Показати галерею, Tab" : "Сховати галерею, Tab"; onClicked: e.folded = !e.folded }
-            Knob { label: "Готово"; on: true; onClicked: e.closed() }
+            Knob { icon: "back"; tip: L.t("Скасувати, Ctrl+Z"); opacity: e.canUndo ? 1 : 0.4; onClicked: e.undo() }
+            Knob { icon: "grid"; tip: L.t("Розкласти рівно"); onClicked: e.board.commit(WidgetKit.tidy(e.board.items, e.width, e.height)) }
+            Knob { icon: "trash"; tip: L.t("Прибрати всі"); danger: true; onClicked: { e.board.sel = ""; e.board.commit([]) } }
+            Knob { label: e.folded ? "▴" : "▾"; tip: e.folded ? L.t("Показати галерею, Tab") : L.t("Сховати галерею, Tab"); onClicked: e.folded = !e.folded }
+            Knob { label: L.t("Готово"); on: true; onClicked: e.closed() }
         }
         // що саме: кільце, вода, графік…
         Row {
@@ -163,7 +164,7 @@ Item {
                     transform: Appear { delay: kd.index * 35; from: 14; key: e.cat }
                     scale: km2.pressed ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
                     Text { id: kt2; anchors.centerIn: parent; text: kd.modelData; color: kd.sel ? e.cfg.color1 : "#ccffffff"; font { pixelSize: 13; bold: kd.sel } }
-                    MouseArea { id: km2; anchors.fill: parent; hoverEnabled: true; onClicked: e.sub = kd.index }
+                    MouseArea { id: km2; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); e.sub = kd.index } }
                 }
             }
         }
@@ -178,7 +179,7 @@ Item {
                 opacity: can ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 180 } }
                 scale: am.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
                 Text { anchors.centerIn: parent; text: parent.modelData < 0 ? "‹" : "›"; color: am.containsMouse ? Theme.bg : "#ffffff"; font { pixelSize: 20; bold: true } }
-                MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: shelf.go(parent.modelData * 546) }
+                MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); shelf.go(parent.modelData * 546) } }
             }
         }
         ListView {
@@ -230,11 +231,11 @@ Item {
                         if (g) e.add(g.type, g.look, Math.round(Math.max(0, Math.min(e.width - g.w, shade.x))), Math.round(Math.max(0, Math.min(e.height - g.h, shade.y))))
                     }
                     onCanceled: e.ghost = null
-                    onClicked: ev => { if (!swipe && Math.abs(from.y - ev.y) < 14) e.add(tile.modelData.type, tile.modelData.look) }
+                    onClicked: ev => { if (!swipe && Math.abs(from.y - ev.y) < 14) { Sfx.pick(); e.add(tile.modelData.type, tile.modelData.look) } }
                 }
             }
         }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 278; color: "#80ffffff"; font.pixelSize: 11; text: "Клік додає, або витягни віджет угору   ·   коліщатко над віджетом міняє розмір   ·   стрілки рухають   ·   Del прибирає   ·   Tab ховає галерею   ·   Esc виходить" }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 278; color: "#80ffffff"; font.pixelSize: 11; text: L.t("Клік додає, або витягни віджет угору   ·   коліщатко над віджетом міняє розмір   ·   стрілки рухають   ·   Del прибирає   ·   Tab ховає галерею   ·   Esc виходить") }
     }
     WidgetFace { id: shade; visible: !!e.ghost; cfg: e.cfg; s: e.s; h: e.h; d: e.ghost ?? ({ type: "logo", look: "mark" }); k: 1; opacity: 0.8; live: false }
 }

@@ -34,19 +34,18 @@ Scope {
     readonly property string lang: s.layout.startsWith("Uk") ? "Українська" : s.layout.startsWith("En") ? "English" : s.layout.startsWith("Ru") ? "Русский" : s.layout
     readonly property string greeting: {
         const h = s.now.getHours()
-        return (h < 5 || h >= 23 ? "Доброї ночі" : h < 12 ? "Доброго ранку" : h < 18 ? "Добрий день" : "Добрий вечір") + ", " + user
+        return (h < 5 || h >= 23 ? L.t("Доброї ночі") : h < 12 ? L.t("Доброго ранку") : h < 18 ? L.t("Добрий день") : L.t("Добрий вечір")) + ", " + user
     }
-    readonly property string hint: leaving ? "Вітаю назад!"
-        : pam.active ? "Перевіряю пароль…"
-        : error ? (tries >= 3 ? "Уже " + tries + " помилки: Arch міг заблокувати вхід на 10 хвилин" : "Не той пароль. Перевір мову клавіатури й спробуй ще")
-        : typed ? "Enter: увійти    Esc: назад"
-        : "Введи пароль від системи"
+    readonly property string hint: leaving ? L.t("Вітаю назад!")
+        : pam.active ? L.t("Перевіряю пароль…")
+        : error ? (tries >= 3 ? L.t("Уже ") + tries + L.t(" помилки: Arch міг заблокувати вхід на 10 хвилин") : L.t("Не той пароль. Перевір мову клавіатури й спробуй ще"))
+        : typed ? L.t("Enter: увійти    Esc: назад")
+        : L.t("Введи пароль від системи")
 
-    function test() { if (session.locked) return; lock(); testing = true; left = 40 }
     function lock() { testing = false; typed = ""; error = ""; open = false; leaving = false; peek = false; tries = 0; session.locked = true; locked = true }
     function submit() { if (typed && !pam.active && !leaving) { error = ""; peek = false; pam.start() } }
     function back() { open = false; typed = ""; error = ""; peek = false }
-    IpcHandler { target: "lock"; function lock(): void { root.lock() } function test(): void { root.test() } }
+    IpcHandler { target: "lock"; function lock(): void { root.lock() } }
     PamContext {
         id: pam
         config: "login"
@@ -54,7 +53,7 @@ Scope {
         onCompleted: result => {
             root.typed = ""
             if (result === PamResult.Success) { root.leaving = true; bye.start() }
-            else { root.tries++; root.error = "Неправильний пароль" }
+            else { root.tries++; root.error = L.t("Неправильний пароль") }
         }
     }
     Timer { interval: 40000; running: root.testing && root.locked; onTriggered: root.free() }
@@ -119,6 +118,7 @@ Scope {
 
                 // поле вводу завжди активне, його не видно
                 TextInput {
+                    KeySound {}
                     id: input
                     width: 1; height: 1; opacity: 0; focus: true; enabled: !root.leaving
                     echoMode: TextInput.Password
@@ -153,7 +153,7 @@ Scope {
                     LockText {
                         id: state_
                         anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter
-                        text: root.leaving ? "Відчинено" : root.testing ? "Тест: зніметься через " + root.left + " с" : "Заблоковано"
+                        text: root.leaving ? L.t("Відчинено") : root.testing ? L.t("Тест: зніметься через ") + root.left + L.t(" с") : L.t("Заблоковано")
                         font.bold: true
                     }
                 }
@@ -163,7 +163,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: page.height * 0.165 * (1 - page.k) + 76 * page.k - 80 * page.out
                     opacity: page.ui * (root.cfg.lockClock === false ? page.k : 1)
-                    readonly property string day: Qt.locale("uk_UA").toString(root.s.now, "dddd, d MMMM")
+                    readonly property string day: L.loc.toString(root.s.now, "dddd, d MMMM")
                     text: day.charAt(0).toUpperCase() + day.slice(1) + "  ·  " + root.s.temp
                     font { pixelSize: 30; weight: Font.DemiBold; letterSpacing: 1 }
                     scale: 1 - 0.4 * page.k
@@ -230,7 +230,7 @@ Scope {
                             PauseAnimation { duration: 500 }
                         }
                     }
-                    LockText { anchors.horizontalCenter: parent.horizontalCenter; text: "Натисни будь-яку клавішу або клікни"; font { pixelSize: 17; letterSpacing: 0.5 } }
+                    LockText { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Натисни будь-яку клавішу або клікни"); font { pixelSize: 17; letterSpacing: 0.5 } }
                 }
 
                 // ── віджети: ховаються, коли вводиш пароль ──
@@ -398,7 +398,7 @@ Scope {
                                 NumberAnimation { to: 1; duration: 150 }
                             }
                         }
-                        LockText { anchors.centerIn: parent; visible: !root.typed; text: "Пароль"; opacity: 0.5; font.pixelSize: 18 }
+                        LockText { anchors.centerIn: parent; visible: !root.typed; text: L.t("Пароль"); opacity: 0.5; font.pixelSize: 18 }
                     }
 
                     Rectangle {
@@ -453,7 +453,7 @@ Scope {
                         width: root.caps ? warn.implicitWidth + 32 : 0; height: 40; radius: 20; color: "#ffcf5c"; clip: true
                         visible: width > 1
                         Behavior on width { NumberAnimation { duration: 360; easing.type: Easing.OutBack } }
-                        LockText { id: warn; anchors.centerIn: parent; text: "Caps Lock увімкнено"; color: "#141019"; font.bold: true }
+                        LockText { id: warn; anchors.centerIn: parent; text: L.t("Caps Lock увімкнено"); color: "#141019"; font.bold: true }
                     }
                 }
 
@@ -469,7 +469,7 @@ Scope {
                         Icon { anchors.centerIn: parent; width: 28; height: 28; name: "note"; tint: root.a }
                         Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: root.s.player?.trackArtUrl ?? "" }
                     }
-                    LockText { x: 98; y: 16; width: 274; elide: Text.ElideRight; text: root.s.player?.trackTitle || "Без назви"; font.bold: true }
+                    LockText { x: 98; y: 16; width: 274; elide: Text.ElideRight; text: root.s.player?.trackTitle || L.t("Без назви"); font.bold: true }
                     LockText { x: 98; y: 36; width: 274; elide: Text.ElideRight; text: root.s.player?.trackArtist ?? ""; opacity: 0.65; font.pixelSize: 12 }
                     Row {
                         x: 92; y: 56; spacing: 6
@@ -500,12 +500,12 @@ Scope {
                     x: page.width - width - 20
                     y: page.height - height - 16 + 160 * (1 - page.intro) + 160 * page.out
                     spacing: 6
-                    LockText { anchors.horizontalCenter: parent.horizontalCenter; text: "Затисни, щоб спрацювало"; font.pixelSize: 11; opacity: 0.5 }
+                    LockText { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Затисни, щоб спрацювало"); font.pixelSize: 11; opacity: 0.5 }
                     Row {
                         spacing: 8
-                        LockHold { label: "Сон"; icon: "moon"; tint: root.a; cmd: ["systemctl", "suspend"] }
-                        LockHold { label: "Перезапуск"; icon: "restart"; tint: "#ffcf5c"; cmd: ["systemctl", "reboot"] }
-                        LockHold { label: "Вимкнути"; icon: "power"; tint: "#ff5a6a"; cmd: ["systemctl", "poweroff"] }
+                        LockHold { label: L.t("Сон"); icon: "moon"; tint: root.a; cmd: ["systemctl", "suspend"] }
+                        LockHold { label: L.t("Перезапуск"); icon: "restart"; tint: "#ffcf5c"; cmd: ["systemctl", "reboot"] }
+                        LockHold { label: L.t("Вимкнути"); icon: "power"; tint: "#ff5a6a"; cmd: ["systemctl", "poweroff"] }
                     }
                 }
             }

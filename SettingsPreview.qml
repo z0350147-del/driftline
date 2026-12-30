@@ -62,12 +62,12 @@ ClippingRectangle {
             Behavior on x { enabled: !notif.docked; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
             Rectangle { x: 10; y: 10; width: 36; height: 36; radius: 18; color: p.cfg.color1; W { anchors.centerIn: parent; text: "D"; color: "#141019"; font.bold: true } }
             W { x: 56; y: 11; text: "Driftline"; font.bold: true }
-            W { x: 56; y: 29; text: "Ось так буде виглядати"; opacity: 0.7 }
+            W { x: 56; y: 29; text: L.t("Ось так буде виглядати"); opacity: 0.7 }
         }
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 34
             width: info.implicitWidth + 24; height: 26; radius: 13; color: "#cc000000"
-            W { id: info; anchors.centerIn: parent; text: p.cfg.dnd ? "Не турбувати: вікон і звуку не буде" : "Висить " + p.cfg.notifSec + " с" + (p.cfg.notifSound ? ", зі звуком" : ", без звуку") }
+            W { id: info; anchors.centerIn: parent; text: p.cfg.dnd ? L.t("Не турбувати: вікон і звуку не буде") : L.t("Висить ") + p.cfg.notifSec + L.t(" с") + (p.cfg.notifSound ? L.t(", зі звуком") : L.t(", без звуку")) }
         }
     }
 
@@ -78,19 +78,19 @@ ClippingRectangle {
             anchors.horizontalCenter: parent.horizontalCenter; y: 8; spacing: 2
             W { anchors.horizontalCenter: parent.horizontalCenter; text: "12:45"; font { pixelSize: 40; weight: Font.Light } }
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 190; height: 28; radius: 14; color: "#a60d0b14"; border { width: 1; color: p.cfg.color1 }
-                W { anchors.centerIn: parent; text: "Пароль"; opacity: 0.6 } }
+                W { anchors.centerIn: parent; text: L.t("Пароль"); opacity: 0.6 } }
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 56; spacing: 8
             Repeater {
-                model: [["lock", "Замок", p.cfg.lockMin], ["sun", "Екран гасне", p.cfg.screenMin], ["moon", "Сон", p.cfg.sleepMin]]
+                model: [["lock", L.t("Замок"), p.cfg.lockMin], ["sun", L.t("Екран гасне"), p.cfg.screenMin], ["moon", L.t("Сон"), p.cfg.sleepMin]]
                 Rectangle {
                     required property var modelData
                     width: 190; height: 44; radius: 14; color: "#cc0d0b14"
                     opacity: modelData[2] > 0 ? 1 : 0.55
                     Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: parent.modelData[0]; tint: parent.modelData[2] > 0 ? p.cfg.color1 : "#ffffff" }
                     W { x: 46; y: 6; text: parent.modelData[1]; font.bold: true }
-                    W { x: 46; y: 24; text: parent.modelData[2] > 0 ? "через " + parent.modelData[2] + " хв" : "вимкнено"; opacity: 0.7 }
+                    W { x: 46; y: 24; text: parent.modelData[2] > 0 ? L.t("через ") + parent.modelData[2] + L.t(" хв") : L.t("вимкнено"); opacity: 0.7 }
                 }
             }
         }

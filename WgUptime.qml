@@ -12,17 +12,17 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
-    readonly property string since: "Увімкнено о " + Qt.formatTime(new Date(s.now.getTime() - h.upMin * 60000), "HH:mm")
+    readonly property string since: L.t("Увімкнено о ") + Qt.formatTime(new Date(s.now.getTime() - h.upMin * 60000), "HH:mm")
     Item { visible: v.look === "bar"; anchors.fill: parent
-        T { x: 22; y: 16; text: "Час роботи"; opacity: 0.65 }
+        T { x: 22; y: 16; text: L.t("Час роботи"); opacity: 0.65 }
         T { x: 22; y: 34; text: v.h.uptime; font { pixelSize: 32; bold: true } }
         WgBar { x: 22; y: 86; width: 236; tint: v.accent; value: v.h.upMin / 1440; live: v.live }
-        T { x: 22; y: 110; text: v.since; opacity: 0.65; font.pixelSize: 12 } T { anchors.right: parent.right; anchors.rightMargin: 22; y: 110; text: "24 год"; opacity: 0.45; font.pixelSize: 12 } }
+        T { x: 22; y: 110; text: v.since; opacity: 0.65; font.pixelSize: 12 } T { anchors.right: parent.right; anchors.rightMargin: 22; y: 110; text: L.t("24 год"); opacity: 0.45; font.pixelSize: 12 } }
     WgRing { visible: v.look === "ring"; anchors.fill: parent; inset: 14; thick: 12; tint: v.accent; value: v.h.upMin % 1440 / 1440
         T { anchors.centerIn: parent; anchors.verticalCenterOffset: -9; text: Math.floor(v.h.upMin / 60) + ":" + String(v.h.upMin % 60).padStart(2, "0"); font { pixelSize: 32; bold: true } }
-        T { anchors.centerIn: parent; anchors.verticalCenterOffset: 20; text: "працює"; opacity: 0.65 } }
+        T { anchors.centerIn: parent; anchors.verticalCenterOffset: 20; text: L.t("працює"); opacity: 0.65 } }
     Row { visible: v.look === "text"; anchors.centerIn: parent; spacing: 14
         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: v.accent
             Rectangle { id: beat; anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: "transparent"; border { width: 2; color: v.accent }

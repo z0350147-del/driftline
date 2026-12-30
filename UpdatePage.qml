@@ -10,17 +10,14 @@ Item {
     readonly property bool ask: Updates.fresh && can && !Updates.busy && !Updates.checking
     onVisibleChanged: if (visible) { Updates.look(); if (Date.now() - (Updates.known.at ?? 0) > 600000) Updates.check(); mark.rise() }
 
-    readonly property string title: Updates.phase === "fetch" ? "Завантажую оновлення" : Updates.phase === "restart" ? "Перезапускаю панель"
-        : Updates.checking ? "Шукаю оновлення" : Updates.fresh ? "Вийшла версія " + Updates.latest
-        : Updates.error === "net" ? "Не вдалося перевірити" : Updates.latest ? "У тебе найновіша версія" : "Ще не перевіряв"
-    readonly property string sub: Updates.busy ? "Панель на мить зникне й повернеться сама"
-        : ({ net: "GitHub не відповідає. Перевір інтернет і спробуй ще раз", offline: "Не вдалося завантажити. Перевір інтернет", busy: "Спершу зупини запис екрана",
-             broken: "Нова версія не запустилась, тому повернув попередню", merge: "Git не зміг поставити нову версію, лишилась попередня",
-             diverged: "У твоїй копії є власні коміти, онови її через git", dirty: "У твоїй копії є змінені файли" })[Updates.error]
-        ?? "Зараз стоїть " + Updates.version
-    readonly property string hint: ({ nogit: "Цю копію встановлено не через git, тому кнопка її не оновить. Нову версію можна взяти на GitHub.",
-        foreign: "Ця копія не прив’язана до GitHub Driftline, тому кнопка її не чіпає. Онови її через git.",
-        dirty: "Ти змінював файли Driftline. Щоб нічого не затерти, онови сам: git stash, git pull, git stash pop." })[Updates.mode] ?? ""
+    readonly property string title: Updates.phase === "fetch" ? L.t("Завантажую оновлення") : Updates.phase === "restart" ? L.t("Перезапускаю панель")
+        : Updates.checking ? L.t("Шукаю оновлення") : Updates.fresh ? L.t("Вийшла версія ") + Updates.latest
+        : Updates.error === "net" ? L.t("Не вдалося перевірити") : Updates.latest ? L.t("У тебе найновіша версія") : L.t("Ще не перевіряв")
+    readonly property string sub: Updates.busy ? L.t("Панель на мить зникне й повернеться сама")
+        : Updates.why || L.t("Зараз стоїть ") + Updates.version
+    readonly property string hint: ({ nogit: L.t("Цю копію встановлено не через git, тому кнопка її не оновить. Нову версію можна взяти на GitHub."),
+        foreign: L.t("Ця копія не прив’язана до GitHub Driftline, тому кнопка її не чіпає. Онови її через git."),
+        dirty: L.t("Ти змінював файли Driftline. Щоб нічого не затерти, онови сам: git stash, git pull, git stash pop.") })[Updates.mode] ?? ""
 
     // ── стан і кнопка ──
     Rectangle {
@@ -71,7 +68,7 @@ Item {
                         NumberAnimation { to: 4; duration: 420; easing.type: Easing.InOutSine } NumberAnimation { to: -2; duration: 420; easing.type: Easing.InOutSine } NumberAnimation { to: 0; duration: 200 } PauseAnimation { duration: 700 }
                     }
                 }
-                T { anchors.verticalCenter: parent.verticalCenter; text: Updates.busy ? "Оновлюю" : Updates.checking ? "Перевіряю" : p.ask ? "Оновити" : "Перевірити"; font { pixelSize: 16; bold: true } color: go.on ? Theme.bg : Theme.text }
+                T { anchors.verticalCenter: parent.verticalCenter; text: Updates.busy ? L.t("Оновлюю") : Updates.checking ? L.t("Перевіряю") : p.ask ? L.t("Оновити") : L.t("Перевірити"); font { pixelSize: 16; bold: true } color: go.on ? Theme.bg : Theme.text }
             }
             Pulse { id: pulse; tint: p.cfg.color1 }
             MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { if (go.dead) return; pulse.hit(); if (p.ask) Updates.run(); else Updates.check() } }
@@ -99,8 +96,8 @@ Item {
     Rectangle {
         y: opts.y + 146; width: 808; height: parent.height - y; radius: 24; color: Theme.fade(0.055); clip: true
         transform: Appear { from: 30; delay: 140; key: p.visible }
-        T { x: 22; y: 20; text: Updates.latest ? "Що нового в " + Updates.latest : "Що нового"; font { pixelSize: 17; bold: true } }
-        Btn { cfg: p.cfg; anchors.right: parent.right; anchors.rightMargin: 16; y: 14; icon: "globe"; label: "Усі версії"; onClicked: { p.changed("_link", Updates.site) } }
+        T { x: 22; y: 20; text: Updates.latest ? L.t("Що нового в ") + Updates.latest : L.t("Що нового"); font { pixelSize: 17; bold: true } }
+        Btn { cfg: p.cfg; anchors.right: parent.right; anchors.rightMargin: 16; y: 14; icon: "globe"; label: L.t("Усі версії"); onClicked: { p.changed("_link", Updates.site) } }
         Flickable {
             x: 22; y: 60; width: 764; height: parent.height - 70; contentHeight: lines.height + 10; clip: true; boundsBehavior: Flickable.StopAtBounds
             Column {
@@ -118,7 +115,7 @@ Item {
                         T { id: lt; x: 24; width: 736; text: li.modelData; font.pixelSize: 14; wrapMode: Text.Wrap; elide: Text.ElideNone }
                     }
                 }
-                T { visible: Updates.news.length === 0; text: "Тут з’явиться список змін, коли панель зв’яжеться з GitHub"; opacity: 0.55 }
+                T { visible: Updates.news.length === 0; text: L.t("Тут з’явиться список змін, коли панель зв’яжеться з GitHub"); opacity: 0.55 }
             }
         }
     }

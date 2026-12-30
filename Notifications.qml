@@ -26,7 +26,7 @@ Scope {
         inlineReplySupported: true
         imageSupported: true
         onNotification: n => {
-            if (!n.transient) root.received({ app: n.appName || "Інше", icon: n.appIcon || n.desktopEntry || "", text: n.summary, body: n.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 200), at: Date.now() }); n.tracked = !root.dnd
+            if (!n.transient) root.received({ app: n.appName || L.t("Інше"), icon: n.appIcon || n.desktopEntry || "", text: n.summary, body: n.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 200), at: Date.now() }); n.tracked = !root.dnd
             if (n.tracked && root.opts.notifSound) Quickshell.execDetached(["pw-play", Quickshell.shellPath((root.opts.notifTone || "notify") + ".wav")])
         }
     }
@@ -155,7 +155,7 @@ Scope {
                         stdout: StdioCollector { onStreamFinished: {
                             const t = text.replace(/\[[^\]]*\]/g, "").trim()
                             if (t) field.text = (field.text ? field.text + " " : "") + t
-                            else Quickshell.execDetached(["notify-send", "Driftline", "Голос не розпізнано. Перевір модель і мікрофон."])
+                            else Quickshell.execDetached(["notify-send", "Driftline", L.t("Голос не розпізнано. Перевір модель і мікрофон.")])
                             card.voice = ""; field.forceActiveFocus()
                         } }
                     }
@@ -197,6 +197,7 @@ Scope {
                         x: lang.x + lang.width + 8; y: 84; width: body.width - x - 124; height: 40; radius: 20; color: "#1c1c1e"
                         visible: card.typing
                         TextInput {
+                            KeySound {}
                             id: field
                             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                             verticalAlignment: TextInput.AlignVCenter; clip: true; color: "#ffffff"; font.pixelSize: 14
@@ -215,7 +216,7 @@ Scope {
                             NumberAnimation on opacity { running: card.voice === "rec"; loops: Animation.Infinite; from: 0.8; to: 0; duration: 900 }
                         }
                     }
-                    Text { visible: card.typing && card.voice !== ""; x: 82; y: 64; text: card.voice === "rec" ? "Говори… тисни 🎙, щоб закінчити" : "Розпізнаю…"; color: "#ff6b61"; font.pixelSize: 12 }
+                    Text { visible: card.typing && card.voice !== ""; x: 82; y: 64; text: card.voice === "rec" ? L.t("Говори… тисни 🎙, щоб закінчити") : L.t("Розпізнаю…"); color: "#ff6b61"; font.pixelSize: 12 }
                     Round { anchors.right: parent.right; anchors.rightMargin: 16; y: 82; label: "➤"; visible: card.typing; onClicked: card.send() }
 
                     }

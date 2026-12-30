@@ -22,8 +22,8 @@ Item {
     property var hist: new Array(60).fill(0)
     property var last: null
     readonly property bool cable: wifi && !hasWifi
-    function rate(b) { return b >= 1e6 ? (b / 1e6).toFixed(1) + " МБ/с" : Math.round(b / 1e3) + " КБ/с" }
-    function size(b) { return b >= 1e9 ? (b / 1e9).toFixed(2) + " ГБ" : (b / 1e6).toFixed(1) + " МБ" }
+    function rate(b) { return b >= 1e6 ? (b / 1e6).toFixed(1) + L.t(" МБ/с") : Math.round(b / 1e3) + L.t(" КБ/с") }
+    function size(b) { return b >= 1e9 ? (b / 1e9).toFixed(2) + L.t(" ГБ") : (b / 1e6).toFixed(1) + L.t(" МБ") }
     Process {
         id: probe
         command: ["sh", "-c", "export LC_ALL=C; r=$(ip route show default | head -n1); i=$(echo \"$r\" | awk '{print $5}'); g=$(echo \"$r\" | awk '{print $3}'); "
@@ -89,7 +89,7 @@ Item {
         property string ssid
         property bool secure
         onExited: code => {
-            m.status = code === 0 ? "" : "Не вдалося"
+            m.status = code === 0 ? "" : L.t("Не вдалося")
             if (code !== 0 && secure) m.asking = ssid
             scan.running = true
         }
@@ -97,7 +97,7 @@ Item {
     function run(args, ssid, secure) {
         if (nm.running) return
         nm.ssid = ssid; nm.secure = secure; nm.command = ["nmcli"].concat(args)
-        status = "Зачекай…"; nm.running = true
+        status = L.t("Зачекай…"); nm.running = true
     }
     function rescan() { scan.running = true }
     function power() {
@@ -126,11 +126,11 @@ Item {
             Behavior on radius { NumberAnimation { duration: 450; easing.type: Easing.OutBack } }
             Behavior on color { ColorAnimation { duration: 300 } }
             Icon { anchors.centerIn: parent; width: 96; height: 96; name: m.wifi ? "net" : "bt"; tint: m.powered ? Theme.bg : Theme.text }
-            MouseArea { anchors.fill: parent; onClicked: m.power() }
+            MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); m.power() } }
         }
         T { y: 290; x: 20; width: 270; horizontalAlignment: Text.AlignHCenter; text: m.active ? m.active.name : m.wifi ? "Wi-Fi" : "Bluetooth"; font { pixelSize: 20; bold: true } }
-        T { y: 322; x: 20; width: 270; horizontalAlignment: Text.AlignHCenter; opacity: 0.6; text: m.status || (!m.powered ? "Вимкнено" : m.active ? "Підключено" : "Не підключено") }
-        T { y: 404; x: 20; width: 270; horizontalAlignment: Text.AlignHCenter; opacity: 0.45; font.pixelSize: 11; text: "Клік по колу вмикає та вимикає" }
+        T { y: 322; x: 20; width: 270; horizontalAlignment: Text.AlignHCenter; opacity: 0.6; text: m.status || (!m.powered ? L.t("Вимкнено") : m.active ? L.t("Підключено") : L.t("Не підключено")) }
+        T { y: 404; x: 20; width: 270; horizontalAlignment: Text.AlignHCenter; opacity: 0.45; font.pixelSize: 11; text: L.t("Клік по колу вмикає та вимикає") }
     }
 
     Item {
@@ -140,13 +140,13 @@ Item {
         Rectangle {
             width: 40; height: 40; radius: 20; color: Theme.fade(bm.containsMouse ? 0.18 : 0.08)
             Icon { anchors.centerIn: parent; name: "arrow"; rotation: 180 }
-            MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: m.back() }
+            MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); m.back() } }
         }
-        T { x: 54; y: 9; text: m.wifi ? "Мережі" : "Пристрої"; font { pixelSize: 16; bold: true } }
+        T { x: 54; y: 9; text: m.wifi ? L.t("Мережі") : L.t("Пристрої"); font { pixelSize: 16; bold: true } }
         Rectangle {
             anchors.right: parent.right; width: 110; height: 40; radius: 20
             color: !m.wifi && m.bt?.discovering ? m.cfg.color1 : Theme.fade(sm.containsMouse ? 0.18 : 0.08)
-            T { anchors.centerIn: parent; text: !m.wifi && m.bt?.discovering ? "Шукаю…" : "Пошук"; color: !m.wifi && m.bt?.discovering ? Theme.bg : Theme.text }
+            T { anchors.centerIn: parent; text: !m.wifi && m.bt?.discovering ? L.t("Шукаю…") : L.t("Пошук"); color: !m.wifi && m.bt?.discovering ? Theme.bg : Theme.text }
             MouseArea {
                 id: sm; anchors.fill: parent; hoverEnabled: true
                 onClicked: if (m.wifi) scan.running = true; else if (m.bt) m.bt.discovering = !m.bt.discovering
@@ -168,18 +168,19 @@ Item {
                 T {
                     anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                     color: row.on ? Theme.bg : Theme.text; opacity: 0.7
-                    text: m.wifi ? (row.modelData.secure ? "пароль · " : "") + row.modelData.signal + "%"
-                        : row.on ? (row.modelData.batteryAvailable ? Math.round(row.modelData.battery * 100) + "%" : "Відключити")
-                        : row.modelData.paired ? "Підключити" : "Спарити"
+                    text: m.wifi ? (row.modelData.secure ? L.t("пароль · ") : "") + row.modelData.signal + "%"
+                        : row.on ? (row.modelData.batteryAvailable ? Math.round(row.modelData.battery * 100) + "%" : L.t("Відключити"))
+                        : row.modelData.paired ? L.t("Підключити") : L.t("Спарити")
                 }
-                MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: m.pick(row.modelData) }
+                MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); m.pick(row.modelData) } }
             }
         }
         Rectangle {
             visible: m.asking !== ""
             y: parent.height - height; width: parent.width; height: 44; radius: 22; color: Theme.fade(0.08)
-            T { x: 18; anchors.verticalCenter: parent.verticalCenter; visible: !pw.text; opacity: 0.5; text: "Пароль для " + m.asking + ", потім Enter" }
+            T { x: 18; anchors.verticalCenter: parent.verticalCenter; visible: !pw.text; opacity: 0.5; text: L.t("Пароль для ") + m.asking + L.t(", потім Enter") }
             TextInput {
+                KeySound {}
                 id: pw
                 anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 18
                 verticalAlignment: TextInput.AlignVCenter; clip: true; echoMode: TextInput.Password; color: Theme.text; font.pixelSize: 14

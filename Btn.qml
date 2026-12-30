@@ -21,5 +21,5 @@ Rectangle {
         T { visible: b.label !== ""; anchors.verticalCenter: parent.verticalCenter; text: b.label; color: b.ink }
     }
     Pulse { id: pulse; tint: b.cfg.color1 }
-    MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { pulse.hit(); b.clicked() } }
+    MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pulse.hit(); b.clicked() } }
 }

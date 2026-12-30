@@ -12,10 +12,10 @@ Rectangle {
     property alias text: field.text
     signal go(int page)
     signal closed()
-    function type(t) { field.forceActiveFocus(); field.text += t }
+    function type(t) { field.forceActiveFocus(); field.text += t; Sfx.key(false) }
     width: 236; color: Theme.fade(0.04)
 
-    readonly property int rowH: 30
+    readonly property int rowH: 27
     function rowY(p) {
         let y = 0
         for (const g of SettingsKit.groups) { y += 26; for (const q of g[1]) { if (q === p) return y; y += rowH } y += 6 }
@@ -35,9 +35,9 @@ Rectangle {
             Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 160; source: Thumbs.url(side.cfg.avatar) }
         }
         T { id: name; x: 55; y: 8; width: 108; text: side.cfg.nick || Quickshell.env("USER"); font { pixelSize: 15; bold: true } color: parent.sel ? Theme.bg : Theme.text }
-        T { x: 55; y: 29; width: 108; text: side.cfg.tag || "Профіль"; font.pixelSize: 11; color: name.color; opacity: 0.65 }
+        T { x: 55; y: 29; width: 108; text: side.cfg.tag || L.t("Профіль"); font.pixelSize: 11; color: name.color; opacity: 0.65 }
         Logo { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 34; height: 34; c1: side.cfg.color1 }
-        MouseArea { id: prof; anchors.fill: parent; hoverEnabled: true; onClicked: side.go(14) }
+        MouseArea { id: prof; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); side.go(14) } }
     }
     Rectangle {
         x: 12; y: 74; width: 212; height: 38; radius: 19
@@ -47,11 +47,12 @@ Rectangle {
         Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "search"; opacity: 0.6 }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: field.forceActiveFocus() }
         TextInput {
+            KeySound {}
             id: field
             x: 38; width: parent.width - 70; anchors.verticalCenter: parent.verticalCenter
             color: Theme.text; font.pixelSize: 13; clip: true; selectByMouse: true
             Keys.onEscapePressed: { if (text) text = ""; else side.closed() }
-            T { visible: !field.text; text: "Знайти налаштування"; opacity: 0.45 }
+            T { visible: !field.text; text: L.t("Знайти налаштування"); opacity: 0.45 }
         }
         T { visible: field.text !== ""; x: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; text: "✕"; opacity: 0.6; MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: field.text = "" } }
     }
@@ -65,19 +66,19 @@ Rectangle {
         Behavior on color { ColorAnimation { duration: 200 } }
         scale: hm.pressed ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
         Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; name: "help"; tint: help.sel ? Theme.bg : side.cfg.color1; rotation: hm.containsMouse ? 12 : 0; Behavior on rotation { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } }
-        T { x: 44; anchors.verticalCenter: parent.verticalCenter; text: "Як користуватись"; font { pixelSize: 14; bold: true } color: help.sel ? Theme.bg : Theme.text }
-        MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: side.go(16) }
+        T { x: 44; anchors.verticalCenter: parent.verticalCenter; text: L.t("Як користуватись"); font { pixelSize: 14; bold: true } color: help.sel ? Theme.bg : Theme.text }
+        MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); side.go(16) } }
     }
     Flickable {
         x: 0; y: 118; width: parent.width; height: parent.height - 178; contentHeight: side.tall; clip: true; boundsBehavior: Flickable.StopAtBounds
         // верх і низ плашки рухаються з різною швидкістю, тому вона «дрейфує»
         Rectangle {
             property real head: side.rowY(side.page)
-            property real tail: side.rowY(side.page) + 29
+            property real tail: side.rowY(side.page) + 26
             Behavior on head { NumberAnimation { duration: side.cfg.animationMs * 0.4; easing.type: Easing.OutCubic } }
             Behavior on tail { NumberAnimation { duration: side.cfg.animationMs * 0.65; easing.type: Easing.InOutCubic } }
             x: 12; width: 212; radius: 13; color: side.cfg.color1
-            y: Math.min(head, tail - 29); height: Math.max(29, Math.abs(tail - head))
+            y: Math.min(head, tail - 26); height: Math.max(26, Math.abs(tail - head))
             opacity: side.finding || side.page === 14 || side.page === 16 ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
         }
         Repeater {
@@ -92,7 +93,7 @@ Rectangle {
                 readonly property bool sel: side.page === modelData && !side.finding
                 readonly property int hits: side.counts[modelData] ?? 0
                 readonly property color ink: sel ? Theme.bg : Theme.text
-                x: 12; y: side.rowY(modelData); width: 212; height: 29; radius: 13
+                x: 12; y: side.rowY(modelData); width: 212; height: 26; radius: 13
                 color: !sel && tm.containsMouse ? Theme.fade(0.08) : "transparent"
                 Behavior on color { ColorAnimation { duration: 150 } }
                 opacity: side.finding && !hits ? 0.3 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
@@ -110,7 +111,7 @@ Rectangle {
                     T { id: nt; anchors.centerIn: parent; text: Updates.latest; color: tab.sel ? Theme.text : Theme.bg; font { pixelSize: 11; bold: true } }
                     SequentialAnimation on scale { running: side.visible && Updates.fresh; loops: Animation.Infinite; NumberAnimation { to: 1.12; duration: 260; easing.type: Easing.OutQuad } NumberAnimation { to: 1; duration: 420; easing.type: Easing.OutBack } PauseAnimation { duration: 1800 } }
                 }
-                MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: side.go(tab.modelData) }
+                MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); side.go(tab.modelData) } }
             }
         }
     }

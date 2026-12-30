@@ -13,11 +13,15 @@ ShellRoot {
     property bool open: false
     // запуск: поки грає заставка, острів, док і віджети чекають; після неї з'являються по черзі
     property bool booting: true
-    function intro() { if (cfg.intro === "off") { booting = false; return } booting = true; guard.restart(); splash.active = true }
+    // найперший запуск: замість заставки вітання
+    property bool fresh: false
+    function greet() { booting = true; guard.interval = 30000; guard.restart(); hello.active = true }
+    function intro() { if (fresh) { fresh = false; greet(); return } if (cfg.intro === "off") { booting = false; return } booting = true; guard.restart(); splash.active = true }
     function begin() { if (!once.ready || !file.loaded || once.seen) return; once.seen = true; if (once.played) booting = false; else { once.played = true; intro() } }
-    IpcHandler { target: "intro"; function play(): void { root.intro() } }
     PersistentProperties { id: once; reloadableId: "intro"; property bool played: false; property bool ready: false; property bool seen: false; onLoaded: { seen = false; ready = true; root.begin() } }
     Timer { id: guard; interval: 6000; running: true; onTriggered: root.booting = false }
+    onBootingChanged: if (!booting) hush.restart()
+    Timer { id: hush; interval: 1500; onTriggered: Sfx.ready = true }
     property bool dnd: false
     // колір острова й сповіщень; завжди темний, щоб білий текст читався
     readonly property color skin: cfg.islandColor === "theme" ? Qt.darker(cfg.color1, 4.5) : cfg.islandColor === "glass" ? "#b8000000" : "#000000"
@@ -43,7 +47,7 @@ ShellRoot {
     function received(n) { n.at = Math.max(n.at, (notes[0]?.at ?? 0) + 1); lastNote = n.text; unread++; keepNotes([n].concat(notes).slice(0, 100)) }
     property string updates: "…"
     property string temp: "--°C"
-    property string sky: "Погода"
+    readonly property string sky: { const k = wx?.current?.weather_code ?? -1; return k < 0 ? L.t("Погода") : k === 0 ? L.t("Ясно") : k < 4 ? L.t("Хмарно") : k < 50 ? L.t("Туман") : k < 70 ? L.t("Дощ") : k < 80 ? L.t("Сніг") : k < 85 ? L.t("Злива") : k < 95 ? L.t("Снігопад") : L.t("Гроза") }
 
     property string net: "…"
     property string layout: "?"
@@ -110,20 +114,16 @@ ShellRoot {
         else if (key === "_wall") { prefs.open = false; picker.open = true }
         else if (key === "_widgetEdit") { prefs.open = false; desk.start(false) }
         else if (key === "_widgetEditLock") { prefs.open = false; desk.start(true) }
-        else if (key === "_lockTest") { prefs.open = false; locker.test() }
-        else if (key === "_polkitTest") { prefs.open = false; Quickshell.execDetached(["pkexec", "true"]) }
         else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
         else if (key === "_link") { prefs.open = false; Quickshell.execDetached(["xdg-open", value]) }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
-        else if (key === "_intro") { prefs.open = false; root.intro() }
         else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("wall.sh"), "--random"])
         else if (key === "_wallFolder") { prefs.open = false; Quickshell.execDetached(["xdg-open", cfg.wallpaperDir || Thumbs.walls]) }
         else if (key === "_widget") desk.toggle(value)
-        else if (key === "_testNotif") Quickshell.execDetached(["notify-send", "Driftline", "Тестове сповіщення: все працює"])
         else if (key === "_presetSave") {
             const data = {}
             for (const k of presetKeys) data[k] = cfg[k]
-            cfg.presets = cfg.presets.concat({ name: "Пресет " + Qt.formatDateTime(new Date(), "dd.MM HH:mm:ss"), data: JSON.parse(JSON.stringify(data)) })
+            cfg.presets = cfg.presets.concat({ name: L.t("Пресет ") + Qt.formatDateTime(new Date(), "dd.MM HH:mm:ss"), data: JSON.parse(JSON.stringify(data)) })
             writer.restart()
         }
         else if (key === "_presetLoad") { const d = cfg.presets[value].data; for (const k in d) if (d[k] !== undefined) cfg[k] = d[k]; writer.restart() }
@@ -145,8 +145,22 @@ ShellRoot {
         Quickshell.execDetached(["bash", Quickshell.shellPath("apply.sh"), t[3], t[3], t[1], t[2]])
     }
     Binding { target: Theme; property: "text"; value: cfg.textColor }
+    Binding { target: L; property: "lang"; value: cfg.lang }
+    Binding { target: Sfx; property: "cfg"; value: root.theme }
+    // ── звуки: відкрилось, закрилось, знімок, замок ──
+    onOpenChanged: Sfx.panel(open)
+    Connections { target: prefs; function onOpenChanged() { Sfx.panel(prefs.open) } }
+    Connections { target: launcher; function onOpenChanged() { Sfx.panel(launcher.open) } }
+    Connections { target: clips; function onOpenChanged() { Sfx.panel(clips.open) } }
+    Connections { target: picker; function onOpenChanged() { Sfx.panel(picker.open) } }
+    Connections { target: powers; function onOpenChanged() { Sfx.panel(powers.open) } }
+    Connections { target: snapper; function onUpChanged() { if (snapper.up) Sfx.panel(true) } function onMadeChanged() { if (snapper.made) Sfx.play("shot") } }
+    Connections { target: desk; function onEditChanged() { Sfx.panel(desk.edit) } }
+    Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock") } }
+    Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
     // оновлення перезапускає панель, тож має знати, коли не заважає
     Binding { target: Updates; property: "cfg"; value: root.theme }
+    UpdateCard { id: updCard; cfg: root.theme; may: Updates.quiet && !root.booting }
     Binding { target: Updates; property: "calm"; value: !root.locked && !toolsKit.recording }
     Binding { target: Updates; property: "quiet"; value: Updates.calm && !root.open && !prefs.open && !snapper.up && !desk.edit && !launcher.open && !capsule.timing && !ToplevelManager.activeToplevel?.fullscreen }
     Binding { target: Theme; property: "bg"; value: "#" + cfg.background.slice(-6) }
@@ -163,6 +177,7 @@ ShellRoot {
         // перший запуск: файлу ще немає, пишемо типові налаштування й кілька віджетів
         onLoadFailed: e => {
             if (e !== FileViewError.FileNotFound) return
+            root.fresh = true
             try { cfg.widgets = JSON.parse(starter.text()); widgetStore.setText(starter.text()) } catch (x) {}
             cfg.wallpaper = Quickshell.shellPath("walls/drift.jpg")
             cfg.color1 = "#d3b0ff"; cfg.color2 = "#d3b0ff"; cfg.background = "#f2140f24"; cfg.textColor = "#f1eafc"
@@ -225,6 +240,9 @@ ShellRoot {
             property bool islandWeather: true
             property bool islandSpaces: true
             property bool evUsb: true
+            property bool evPower: true
+            property bool evBt: true
+            property bool evScreen: true
             property bool evAudio: true
             property bool evNet: true
             property bool evCaps: true
@@ -269,6 +287,10 @@ ShellRoot {
             property bool dockShadow: true
             property bool dockBounce: true
             property bool dockTray: true
+            property string lang: "en"
+            property bool uiSounds: true
+            property bool uiKeys: true
+            property real uiVolume: 0.4
             property bool updCheck: true
             property bool autoUpdate: false
         }
@@ -292,11 +314,11 @@ ShellRoot {
                     root.history = root.history.concat(root.down).slice(-40)
                 }
                 root.prev = { total: total, idle: idle, rx: +n[0], tx: +n[1], t: t }
-                root.net = n[2] === "none" ? "офлайн" : n[2].startsWith("w") ? "Wi-Fi" : "LAN"
+                root.net = n[2] === "none" ? L.t("офлайн") : n[2].startsWith("w") ? "Wi-Fi" : "LAN"
                 root.ram = 1 - mem[1] / mem[0]
-                root.ramText = ((mem[0] - mem[1]) / 1048576).toFixed(1) + " ГБ"
+                root.ramText = ((mem[0] - mem[1]) / 1048576).toFixed(1) + L.t(" ГБ")
                 root.disk = df[0] / df[1]
-                root.diskText = Math.round(df[0] / 1048576) + " ГБ"
+                root.diskText = Math.round(df[0] / 1048576) + L.t(" ГБ")
                 root.gpu = Number(l[4]) / 100
                 root.cpuTemp = Number(l[5]) / 1000
                 root.gpuTemp = Number(l[6]) / 1000
@@ -320,9 +342,7 @@ ShellRoot {
             onStreamFinished: {
                 if (!text) return
                 root.wx = JSON.parse(text)
-                const w = root.wx.current, k = w.weather_code
-                root.temp = Math.round(w.temperature_2m) + "°C"
-                root.sky = k === 0 ? "Ясно" : k < 4 ? "Хмарно" : k < 50 ? "Туман" : k < 70 ? "Дощ" : k < 80 ? "Сніг" : k < 85 ? "Злива" : k < 95 ? "Снігопад" : "Гроза"
+                root.temp = Math.round(root.wx.current.temperature_2m) + "°C"
             }
         }
     }
@@ -357,7 +377,7 @@ ShellRoot {
                 id: stamp
                 anchors.centerIn: parent
                 T { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(root.now, "HH:mm"); font { pixelSize: 17; bold: true } }
-                T { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.locale("uk_UA").toString(root.now, "ddd, d MMM"); font.pixelSize: 11; opacity: 0.6 }
+                T { anchors.horizontalCenter: parent.horizontalCenter; text: L.loc.toString(root.now, "ddd, d MMM"); font.pixelSize: 11; opacity: 0.6 }
             }
         }
 
@@ -448,15 +468,16 @@ ShellRoot {
     Dock { id: dockPanel; wait: root.booting; cfg: root.theme; skin: root.skin; onSettingsRequested: prefs.openPage(15); onTrayRequested: trayPanel.toggle() }
     Tray { id: trayPanel; dock: dockPanel; cfg: root.theme; skin: root.skin }
     Launcher { id: launcher; cfg: root.settings; opts: root.theme }
-    Clipboard { cfg: root.settings; onCopied: capsule.flash("clip", "Скопійовано", "✓") }
+    Clipboard { id: clips; cfg: root.settings; onCopied: capsule.flash("clip", L.t("Скопійовано"), "✓") }
     Polkit { cfg: root.theme }
     Capture { id: snapper; cfg: root.theme; tools: toolsKit; onChanged: (k, v) => root.save(k, v) }
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
     LazyLoader { id: splash; Splash { kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
+    LazyLoader { id: hello; Welcome { accent: cfg.color1; onReveal: root.booting = false; onDone: hello.active = false } }
     Idle { cfg: root.theme; onLockRequested: locker.lock() }
     SnowLayer { cfg: root.theme; paused: locker.locked }
-    PowerMenu { cfg: root.theme; onLockRequested: locker.lock() }
+    PowerMenu { id: powers; cfg: root.theme; onLockRequested: locker.lock() }
     WidgetDesk { id: desk; cfg: root.theme; s: root; h: widgetData; onChanged: (k, l) => root.save(k, l) }
     Notifications { onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || cfg.dnd; onReceived: n => root.received(n) }
 }

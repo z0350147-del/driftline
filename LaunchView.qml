@@ -42,10 +42,10 @@ Item {
         if (!q) return apps
         const wins = ToplevelManager.toplevels.values
             .filter(w => (w.title + " " + w.appId).toLowerCase().includes(q)).slice(0, 4)
-            .map(w => ({ title: w.title, sub: "Вікно", glyph: "window", run: () => w.activate() }))
+            .map(w => ({ title: w.title, sub: L.t("Вікно"), glyph: "window", run: () => w.activate() }))
         const docs = files.map(f => ({ title: f.split("/").pop(), sub: f.replace(Quickshell.env("HOME"), "~").replace(/\/[^\/]*$/, ""), glyph: "file", run: () => Quickshell.execDetached(["xdg-open", f]) }))
-        return (sum ? [{ title: sum, sub: "Скопіювати", glyph: "calc", run: () => Quickshell.execDetached(["wl-copy", "--", sum]) }] : [])
-            .concat(apps, wins, docs, opts.launcherWeb === false ? [] : [{ title: query, sub: "Шукати в інтернеті", glyph: "globe", run: () => Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(v.query)]) }])
+        return (sum ? [{ title: sum, sub: L.t("Скопіювати"), glyph: "calc", run: () => Quickshell.execDetached(["wl-copy", "--", sum]) }] : [])
+            .concat(apps, wins, docs, opts.launcherWeb === false ? [] : [{ title: query, sub: L.t("Шукати в інтернеті"), glyph: "globe", run: () => Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(v.query)]) }])
     }
     function go(row) { if (!row) return; row.run(); v.closed() }
 
@@ -77,16 +77,17 @@ Item {
     }
 
     TextInput {
+        KeySound {}
         id: input
         x: 20; y: 18; width: parent.width - 40
         color: v.cfg.textColor; font.pixelSize: 20; clip: true; focus: true
         onTextChanged: list.currentIndex = 0
         Keys.onEscapePressed: v.closed()
-        Keys.onDownPressed: list.moveCurrentIndexDown()
-        Keys.onUpPressed: list.moveCurrentIndexUp()
-        Keys.onTabPressed: list.currentIndex = (list.currentIndex + 1) % Math.max(1, list.count)
+        Keys.onDownPressed: { Sfx.pick(); list.moveCurrentIndexDown() }
+        Keys.onUpPressed: { Sfx.pick(); list.moveCurrentIndexUp() }
+        Keys.onTabPressed: { Sfx.pick(); list.currentIndex = (list.currentIndex + 1) % Math.max(1, list.count) }
         onAccepted: v.go(v.rows[list.currentIndex])
-        T { visible: !input.text; text: "Програма, файл, вікно або 12*7"; opacity: 0.5; font: input.font }
+        T { visible: !input.text; text: L.t("Програма, файл, вікно або 12*7"); opacity: 0.5; font: input.font }
     }
     GridView {
         id: list

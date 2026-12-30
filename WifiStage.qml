@@ -9,7 +9,7 @@ Item {
     property var stage          // LinkStage: уся робота з nmcli там
     readonly property var cfg: stage.cfg
     readonly property var active: stage.active
-    readonly property bool busy: stage.status === "Зачекай…"
+    readonly property bool busy: stage.status === L.t("Зачекай…")
     property string target: ""  // мережа, з якою зараз працюємо
     property string wrong: ""
     property bool holding: false
@@ -20,7 +20,7 @@ Item {
     property real strength: active?.signal ?? 0
     Behavior on strength { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
     FrameAnimation { running: w.visible; onTriggered: w.clock += frameTime }
-    readonly property var tabs: ["Мережі", "Швидкість", "Деталі"]
+    readonly property var tabs: [L.t("Мережі"), L.t("Швидкість"), L.t("Деталі")]
     readonly property bool cable: stage.cable
     readonly property bool linked: stage.net.iface !== ""
     readonly property real peak: Math.max(200000, ...stage.hist)
@@ -32,7 +32,7 @@ Item {
         target: w.stage
         function onItemsChanged() { w.sync() }
         function onPoweredChanged() { w.sync() }
-        function onStatusChanged() { if (w.stage.status === "Не вдалося") w.fail(w.target) }
+        function onStatusChanged() { if (w.stage.status === L.t("Не вдалося")) w.fail(w.target) }
     }
     readonly property string activeName: active ? active.name : ""
     onActiveNameChanged: if (visible) { celebrate.restart(); wrong = "" }
@@ -92,7 +92,7 @@ Item {
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
         Behavior on color { ColorAnimation { duration: 180 } }
         Icon { anchors.centerIn: parent; rotation: rb.turn; name: rb.icon; tint: rb.on ? Theme.bg : Theme.text }
-        MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
+        MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); rb.clicked() } }
     }
 
     // ── ліва картка: коло з поділками сигналу, як спектр у музиці ──
@@ -196,11 +196,11 @@ Item {
                 NumberAnimation { target: title; property: "opacity"; from: 0; to: 1; duration: 320 }
                 NumberAnimation { target: lift; property: "y"; from: 14; to: 0; duration: 420; easing.type: Easing.OutBack }
             }
-            text: w.cable ? "Кабель" : w.active ? w.active.name : "Wi-Fi"; font { pixelSize: 17; bold: true } }
+            text: w.cable ? L.t("Кабель") : w.active ? w.active.name : "Wi-Fi"; font { pixelSize: 17; bold: true } }
         T { x: 16; y: 328; width: 278; horizontalAlignment: Text.AlignHCenter; opacity: 0.65; color: w.wrong !== "" ? "#ff8b96" : Theme.text
-            text: w.cable ? (w.linked ? "Під’єднано" : "Не під’єднано") : w.wrong !== "" ? "Не вдалося. Перевір пароль" : w.busy ? "Зачекай…" : !w.stage.powered ? "Вимкнено" : w.active ? "Під’єднано" : "Не під’єднано" }
+            text: w.cable ? (w.linked ? L.t("Під’єднано") : L.t("Не під’єднано")) : w.wrong !== "" ? L.t("Не вдалося. Перевір пароль") : w.busy ? L.t("Зачекай…") : !w.stage.powered ? L.t("Вимкнено") : w.active ? L.t("Під’єднано") : L.t("Не під’єднано") }
         T { x: 16; y: 348; width: 278; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 11; opacity: 0.5
-            text: w.cable ? "↓ " + w.stage.rate(w.stage.down) + "    ↑ " + w.stage.rate(w.stage.up) : w.active ? "Сигнал " + Math.round(w.strength) + "%" : "" }
+            text: w.cable ? "↓ " + w.stage.rate(w.stage.down) + "    ↑ " + w.stage.rate(w.stage.up) : w.active ? L.t("Сигнал ") + Math.round(w.strength) + "%" : "" }
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; y: 378; spacing: 10
@@ -228,15 +228,15 @@ Item {
                     required property int index
                     x: 3 + index * 130; width: 130; height: 40
                     T { anchors.centerIn: parent; text: tab.modelData; font.bold: w.page === tab.index; color: w.page === tab.index ? Theme.bg : Theme.text }
-                    MouseArea { anchors.fill: parent; onClicked: w.page = tab.index }
+                    MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); w.page = tab.index } }
                 }
             }
         }
         Rectangle {
             anchors.right: parent.right; width: 90; height: 40; radius: 20
             color: Theme.fade(bm.containsMouse ? 0.18 : 0.08)
-            T { anchors.centerIn: parent; text: "Назад" }
-            MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: w.stage.back() }
+            T { anchors.centerIn: parent; text: L.t("Назад") }
+            MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); w.stage.back() } }
         }
 
         Item {
@@ -249,7 +249,7 @@ Item {
                 Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
             }
             Behavior on opacity { NumberAnimation { duration: 220 } }
-        T { anchors.centerIn: parent; visible: w.cable; opacity: 0.6; horizontalAlignment: Text.AlignHCenter; text: "На цьому ПК немає Wi-Fi адаптера." }
+        T { anchors.centerIn: parent; visible: w.cable; opacity: 0.6; horizontalAlignment: Text.AlignHCenter; text: L.t("На цьому ПК немає Wi-Fi адаптера.") }
         ListView {
             visible: !w.cable
             width: parent.width; height: 388; clip: true; spacing: 8
@@ -314,7 +314,7 @@ Item {
                     level: row.modelData.signal; tint: row.hold > 0.55 ? Theme.bg : row.on ? w.cfg.color1 : Theme.text }
                 T { x: 62; y: 11; width: 380; text: row.modelData.name; font { pixelSize: 14; bold: true } color: row.hold > 0.6 ? Theme.bg : Theme.text }
                 T { x: 62; y: 32; font.pixelSize: 11; color: row.hold > 0.3 ? Theme.bg : Theme.text; opacity: row.hold > 0.3 ? 1 : 0.55
-                    text: row.hold > 0 ? "Тримай…" : row.on ? "Під’єднано · затисни, щоб відключити" : row.modelData.secure ? "З паролем" : "Відкрита" }
+                    text: row.hold > 0 ? L.t("Тримай…") : row.on ? L.t("Під’єднано · затисни, щоб відключити") : row.modelData.secure ? L.t("З паролем") : L.t("Відкрита") }
                 Icon { anchors.right: parent.right; anchors.rightMargin: 18; y: 19; visible: row.modelData.secure; rotation: rm.containsMouse ? -12 : 0; Behavior on rotation { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
                     name: "lock"; tint: row.hold > 0.55 ? Theme.bg : row.on ? w.cfg.color1 : Theme.fade(0.6) }
 
@@ -322,6 +322,7 @@ Item {
                     x: 10; y: 60; width: parent.width - 20; height: 40; radius: 20; visible: row.asking
                     color: Theme.fade(0.08); border { width: 1; color: row.failed ? "#ff5d6c" : w.cfg.color1 }
                     TextInput {
+                        KeySound {}
                         id: pw
                         anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 18
                         verticalAlignment: TextInput.AlignVCenter; clip: true; echoMode: TextInput.Password; color: Theme.text; font.pixelSize: 14
@@ -329,7 +330,7 @@ Item {
                         Component.onCompleted: if (row.asking) forceActiveFocus()
                         Keys.onEscapePressed: w.stage.asking = ""
                         onAccepted: w.join(row.modelData.name, text)
-                        T { anchors.verticalCenter: parent.verticalCenter; visible: !pw.text; opacity: 0.5; text: "Пароль, потім Enter" }
+                        T { anchors.verticalCenter: parent.verticalCenter; visible: !pw.text; opacity: 0.5; text: L.t("Пароль, потім Enter") }
                     }
                 }
             }
@@ -349,7 +350,7 @@ Item {
             Row {
                 spacing: 8
                 Repeater {
-                    model: [["Завантаження", "down"], ["Віддача", "up"]]
+                    model: [[L.t("Завантаження"), "down"], [L.t("Віддача"), "up"]]
                     Card {
                         id: big
                         required property var modelData
@@ -365,8 +366,8 @@ Item {
             Card {
                 id: graph
                 cfg: w.cfg; y: 118; width: 558; height: 270
-                T { x: 18; y: 14; text: "Остання хвилина"; font.bold: true }
-                T { anchors.right: parent.right; anchors.rightMargin: 18; y: 14; opacity: 0.6; text: "пік " + w.stage.rate(Math.max(...w.stage.hist)) }
+                T { x: 18; y: 14; text: L.t("Остання хвилина"); font.bold: true }
+                T { anchors.right: parent.right; anchors.rightMargin: 18; y: 14; opacity: 0.6; text: L.t("пік ") + w.stage.rate(Math.max(...w.stage.hist)) }
                 Repeater {
                     model: 60
                     Rectangle {
@@ -396,9 +397,9 @@ Item {
             Grid {
                 columns: 2; spacing: 8
                 Repeater {
-                    model: [["Інтерфейс", w.stage.net.iface], ["IP-адреса", w.stage.net.ip], ["Роутер", w.stage.net.gw], ["DNS", w.stage.net.dns],
-                        ["Швидкість лінка", w.stage.net.link ? w.stage.net.link + " Мбіт/с" : ""], ["Пінг до роутера", w.stage.net.ping ? w.stage.net.ping + " мс" : ""],
-                        ["Отримано", w.stage.size(w.stage.net.rx)], ["Надіслано", w.stage.size(w.stage.net.tx)]]
+                    model: [[L.t("Інтерфейс"), w.stage.net.iface], [L.t("IP-адреса"), w.stage.net.ip], [L.t("Роутер"), w.stage.net.gw], ["DNS", w.stage.net.dns],
+                        [L.t("Швидкість лінка"), w.stage.net.link ? w.stage.net.link + L.t(" Мбіт/с") : ""], [L.t("Пінг до роутера"), w.stage.net.ping ? w.stage.net.ping + L.t(" мс") : ""],
+                        [L.t("Отримано"), w.stage.size(w.stage.net.rx)], [L.t("Надіслано"), w.stage.size(w.stage.net.tx)]]
                     Rectangle {
                         id: info
                         required property var modelData
@@ -415,7 +416,7 @@ Item {
                         Behavior on color { ColorAnimation { duration: 180 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
                         T { x: 18; y: 18; text: info.modelData[0]; opacity: 0.6; font.pixelSize: 12 }
-                        T { x: 18; y: 44; width: 240; text: info.modelData[1] || "немає"; font { pixelSize: 19; bold: true } }
+                        T { x: 18; y: 44; width: 240; text: info.modelData[1] || L.t("немає"); font { pixelSize: 19; bold: true } }
                         MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; onClicked: Quickshell.execDetached(["wl-copy", info.modelData[1]]) }
                     }
                 }

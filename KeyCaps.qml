@@ -8,7 +8,7 @@ Row {
     property string mouse
     property bool hot: false        // клавіші по черзі натискаються
     property int size: 12
-    readonly property var names: ({ comma: ", Б", period: ". Ю", Print: "PrtSc", Return: "Enter", Escape: "Esc", SPACE: "пробіл", left: "←", right: "→", up: "↑", down: "↓" })
+    readonly property var names: ({ comma: L.t(", Б"), period: L.t(". Ю"), Print: "PrtSc", Return: "Enter", Escape: "Esc", SPACE: L.t("пробіл"), left: "←", right: "→", up: "↑", down: "↓" })
     spacing: 5
     onHotChanged: if (!hot) at = -1
     property int at: -1

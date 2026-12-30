@@ -12,7 +12,7 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property string key: d.type
     readonly property real val: h.value(key)

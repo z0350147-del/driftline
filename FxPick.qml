@@ -40,7 +40,7 @@ Grid {
                 }
             }
             T { anchors.horizontalCenter: parent.horizontalCenter; y: 125; text: tile.modelData[0]; font.bold: tile.sel; opacity: tile.sel ? 1 : 0.7 }
-            MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: g.picked(tile.modelData[1]) }
+            MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); g.picked(tile.modelData[1]) } }
         }
     }
 }

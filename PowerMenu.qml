@@ -13,7 +13,7 @@ Scope {
     property int held: -1
     onOpenChanged: held = -1
     function press(i) { held = i }
-    readonly property var items: [["lock", "Замок", "lock"], ["suspend", "Сон", "moon"], ["reboot", "Перезапуск", "restart"], ["poweroff", "Вимкнути", "power"]]
+    readonly property var items: [["lock", L.t("Замок"), "lock"], ["suspend", L.t("Сон"), "moon"], ["reboot", L.t("Перезапуск"), "restart"], ["poweroff", L.t("Вимкнути"), "power"]]
     function run(i) {
         open = false
         if (items[i][0] === "lock") lockRequested()
@@ -100,7 +100,7 @@ Scope {
                             NumberAnimation { duration: 320; easing.type: Easing.OutBack } } }
                         PowerIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 50; name: btn.modelData[2]; active: btn.on && pm.open; tint: btn.level > 0.6 ? Theme.bg : Theme.text }
                         T { anchors.horizontalCenter: parent.horizontalCenter; y: 134; text: btn.modelData[1]; color: btn.level > 0.25 ? Theme.bg : Theme.text; font.pixelSize: 16 }
-                        T { anchors.horizontalCenter: parent.horizontalCenter; y: 162; visible: btn.on; text: btn.holding ? "Тримай…" : "Затисни"; font.pixelSize: 11; color: btn.level > 0.1 ? Theme.bg : Theme.text }
+                        T { anchors.horizontalCenter: parent.horizontalCenter; y: 162; visible: btn.on; text: btn.holding ? L.t("Тримай…") : L.t("Затисни"); font.pixelSize: 11; color: btn.level > 0.1 ? Theme.bg : Theme.text }
                         MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: pm.sel = btn.index; onPressed: pm.press(btn.index); onReleased: pm.held = -1; onCanceled: pm.held = -1 }
                     }
                 }

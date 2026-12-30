@@ -21,8 +21,8 @@ Rectangle {
         nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
     }
 
-    T { x: 34; y: 24; text: "Шпалери"; font { pixelSize: 28; bold: true } }
-    T { x: 34; y: 62; text: files.count + " шт. · стрілки та Enter, Esc закрити"; opacity: 0.55 }
+    T { x: 34; y: 24; text: L.t("Шпалери"); font { pixelSize: 28; bold: true } }
+    T { x: 34; y: 62; text: files.count + L.t(" шт. · стрілки та Enter, Esc закрити"); opacity: 0.55 }
 
     component Pill: Rectangle {
         id: pill
@@ -33,15 +33,15 @@ Rectangle {
         scale: ph.pressed ? 0.92 : 1
         Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
         T { id: caption; anchors.centerIn: parent; text: pill.label; font.bold: true }
-        MouseArea { id: ph; anchors.fill: parent; hoverEnabled: true; onClicked: pill.clicked() }
+        MouseArea { id: ph; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pill.clicked() } }
     }
     Row {
         anchors.right: parent.right; anchors.rightMargin: 28; y: 30; spacing: 10
-        Pill { label: "Випадкова"; onClicked: { grid.currentIndex = Math.floor(Math.random() * files.count); view.choose(grid.currentIndex) } }
-        Pill { label: "Закрити"; onClicked: view.closed() }
+        Pill { label: L.t("Випадкова"); onClicked: { grid.currentIndex = Math.floor(Math.random() * files.count); view.choose(grid.currentIndex) } }
+        Pill { label: L.t("Закрити"); onClicked: view.closed() }
     }
 
-    T { anchors.centerIn: parent; visible: files.count === 0; text: "Поклади картинки в " + view.folder }
+    T { anchors.centerIn: parent; visible: files.count === 0; text: L.t("Поклади картинки в ") + view.folder }
 
     GridView {
         id: grid
@@ -82,7 +82,7 @@ Rectangle {
                 id: tap
                 anchors.fill: parent; hoverEnabled: true
                 onEntered: grid.currentIndex = cell.index
-                onClicked: view.choose(cell.index)
+                onClicked: { Sfx.pick(); view.choose(cell.index) }
             }
         }
     }

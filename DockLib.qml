@@ -11,7 +11,7 @@ QtObject {
             const url = /^(https?:\/\/|www\.)/i.test(cmd)
             return {
                 id: key, name: name, icon: url ? "applications-internet" : "utilities-terminal",
-                execute: () => Quickshell.execDetached(url ? ["xdg-open", cmd.startsWith("www.") ? "https://" + cmd : cmd] : ["sh", "-c", cmd])
+                execute: () => Quickshell.execDetached(url ? ["xdg-open", cmd.startsWith("www.") ? "https://" + cmd : cmd] : ["sh", "-c", 'sh -c "$1"; :', "sh", cmd])   // sh лишається батьком: без нього pkexec відмовляє
             }
         }
         return DesktopEntries.byId(key) ?? DesktopEntries.heuristicLookup(key)

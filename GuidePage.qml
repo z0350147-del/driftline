@@ -33,7 +33,7 @@ Item {
         Grid {
             visible: p.at < 0; columns: 2; spacing: 12
             Repeater {
-                model: p.list.concat({ icon: "keys", title: "Усі клавіші", sub: "Шпаргалка на одній сторінці" })
+                model: p.list.concat({ icon: "keys", title: L.t("Усі клавіші"), sub: L.t("Шпаргалка на одній сторінці") })
                 Rectangle {
                     id: card
                     required property var modelData
@@ -46,7 +46,7 @@ Item {
                     Rectangle { x: 20; y: 20; width: 46; height: 46; radius: 16; color: p.cfg.color1; Icon { anchors.centerIn: parent; width: 24; height: 24; name: card.modelData.icon; tint: Theme.bg; scale: cm.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } } }
                     T { x: 20; y: 80; text: card.modelData.title; font { pixelSize: 18; bold: true } }
                     T { x: 20; y: 107; width: 340; text: card.modelData.sub; opacity: 0.6 }
-                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: p.go(card.index) }
+                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); p.go(card.index) } }
                 }
             }
         }
@@ -55,8 +55,8 @@ Item {
         Item {
             id: bar
             visible: p.at >= 0; width: parent.width; height: 42
-            Btn { cfg: p.cfg; icon: "back"; label: "Зміст"; anchors.verticalCenter: parent.verticalCenter; onClicked: p.go(-1) }
-            T { anchors.centerIn: parent; text: p.all ? "Усі клавіші" : p.ch ? (p.at + 1) + ". " + p.ch.title : ""; font { pixelSize: 18; bold: true } }
+            Btn { cfg: p.cfg; icon: "back"; label: L.t("Зміст"); anchors.verticalCenter: parent.verticalCenter; onClicked: p.go(-1) }
+            T { anchors.centerIn: parent; text: p.all ? L.t("Усі клавіші") : p.ch ? (p.at + 1) + ". " + p.ch.title : ""; font { pixelSize: 18; bold: true } }
             Row {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                 Repeater { model: p.list.length + 1; Rectangle { required property int index; anchors.verticalCenter: parent.verticalCenter; width: p.at === index ? 26 : 10; height: 10; radius: 5; color: p.at === index ? p.cfg.color1 : Theme.fade(dm.containsMouse ? 0.4 : 0.18); Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutBack } } MouseArea { id: dm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: p.go(parent.index) } } }
@@ -94,14 +94,14 @@ Item {
                             KeyCaps { x: 18; anchors.verticalCenter: parent.verticalCenter; cfg: p.cfg; keys: p.keysOf(row.modelData); mouse: row.modelData.m ?? ""; hot: rh.hovered }
                             T { x: 352; y: 11; width: 350; text: row.modelData.t; font { pixelSize: 15; bold: true } color: row.modelData.warn ? "#ff8b96" : Theme.text }
                             T { x: 352; y: 33; width: 350; text: row.modelData.d; font.pixelSize: 12; opacity: 0.6 }
-                            Btn { visible: !!row.modelData.run; cfg: p.cfg; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; label: "Показати"; on: rh.hovered; onClicked: p.changed("_run", row.modelData.run) }
+                            Btn { visible: !!row.modelData.run; cfg: p.cfg; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; label: L.t("Показати"); on: rh.hovered; onClicked: p.changed("_run", row.modelData.run) }
                         }
                     }
                 }
                 Item {
                     width: 808; height: 44
                     Btn { cfg: p.cfg; visible: p.at > 0; label: "‹  " + (p.list[p.at - 1]?.title ?? ""); anchors.verticalCenter: parent.verticalCenter; onClicked: p.go(p.at - 1) }
-                    Btn { cfg: p.cfg; on: true; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; label: "Далі: " + (p.list[p.at + 1]?.title ?? "Усі клавіші") + "  ›"; onClicked: p.go(p.at + 1) }
+                    Btn { cfg: p.cfg; on: true; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; label: L.t("Далі: ") + (p.list[p.at + 1]?.title ?? L.t("Усі клавіші")) + "  ›"; onClicked: p.go(p.at + 1) }
                 }
             }
         }
@@ -129,7 +129,7 @@ Item {
                                 width: 398; height: 48 + rows.length * 52; radius: 22; color: Theme.fade(0.055)
                                 Icon { x: 18; y: 15; width: 18; height: 18; name: blk.c.icon; tint: p.cfg.color1 }
                                 T { x: 44; y: 15; text: blk.c.title; font { pixelSize: 14; bold: true } color: p.cfg.color1 }
-                                MouseArea { width: parent.width; height: 44; onClicked: p.go(blk.modelData) }
+                                MouseArea { width: parent.width; height: 44; onClicked: { Sfx.pick(); p.go(blk.modelData) } }
                                 Repeater {
                                     model: blk.rows
                                     Item {

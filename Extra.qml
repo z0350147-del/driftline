@@ -11,7 +11,7 @@ Item {
     property int month: 0
     property var days: []
     property int armed: -1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     readonly property date first: new Date(s.now.getFullYear(), s.now.getMonth() + month, 1)
     height: 300
 
@@ -43,7 +43,7 @@ Item {
         Grid {
             y: 46; columns: 7
             Repeater {
-                model: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
+                model: [L.t("Пн"), L.t("Вт"), L.t("Ср"), L.t("Чт"), L.t("Пт"), L.t("Сб"), L.t("Нд")]
                 T { required property string modelData; width: 80; height: 24; horizontalAlignment: Text.AlignHCenter; text: modelData; opacity: 0.55 }
             }
             Repeater {
@@ -74,7 +74,7 @@ Item {
     }
     Column {
         width: parent.width; spacing: 5; visible: ex.page === 2
-        T { visible: ex.days.length === 0; text: "Прогноз ще не завантажився. Перевір мережу." }
+        T { visible: ex.days.length === 0; text: L.t("Прогноз ще не завантажився. Перевір мережу.") }
         Repeater {
             model: ex.days
             Rectangle {
@@ -82,7 +82,7 @@ Item {
                 width: 560; height: 38; radius: 14; color: Theme.fade(0.07)
                 readonly property int k: modelData.code
                 T { x: 16; anchors.verticalCenter: parent.verticalCenter; text: ex.uk.toString(parent.modelData.date, "dddd, d MMM") }
-                T { x: 250; anchors.verticalCenter: parent.verticalCenter; opacity: 0.65; text: parent.k === 0 ? "Ясно" : parent.k < 4 ? "Хмарно" : parent.k < 50 ? "Туман" : parent.k < 70 ? "Дощ" : parent.k < 80 ? "Сніг" : parent.k < 85 ? "Злива" : parent.k < 95 ? "Снігопад" : "Гроза" }
+                T { x: 250; anchors.verticalCenter: parent.verticalCenter; opacity: 0.65; text: parent.k === 0 ? L.t("Ясно") : parent.k < 4 ? L.t("Хмарно") : parent.k < 50 ? L.t("Туман") : parent.k < 70 ? L.t("Дощ") : parent.k < 80 ? L.t("Сніг") : parent.k < 85 ? L.t("Злива") : parent.k < 95 ? L.t("Снігопад") : L.t("Гроза") }
                 T { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.max + "° / " + parent.modelData.min + "°"; font.bold: true }
             }
         }
@@ -92,7 +92,7 @@ Item {
     Grid {
         columns: 2; spacing: 10; visible: ex.page === 4
         Repeater {
-            model: ["Сон", "Перезавантажити", "Вимкнути", "Вийти з Hyprland"]
+            model: [L.t("Сон"), L.t("Перезавантажити"), L.t("Вимкнути"), L.t("Вийти з Hyprland")]
             Rectangle {
                 id: hold
                 required property string modelData
@@ -147,7 +147,7 @@ Item {
                 Column {
                     anchors.centerIn: parent; spacing: 4
                     T { anchors.horizontalCenter: parent.horizontalCenter; text: hold.modelData; font { pixelSize: 15; bold: true } color: hold.level > 0.55 ? Theme.bg : Theme.text }
-                    T { anchors.horizontalCenter: parent.horizontalCenter; text: area.pressed ? "Тримай…" : "Затисни"; font.pixelSize: 11; opacity: 0.65; color: hold.level > 0.4 ? Theme.bg : Theme.text }
+                    T { anchors.horizontalCenter: parent.horizontalCenter; text: area.pressed ? L.t("Тримай…") : L.t("Затисни"); font.pixelSize: 11; opacity: 0.65; color: hold.level > 0.4 ? Theme.bg : Theme.text }
                 }
 
                 MouseArea {

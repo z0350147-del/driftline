@@ -4,15 +4,15 @@ import QtQuick.Shapes
 // жива іконка погоди; малюється в клітинці 24x24 і масштабується
 Item {
     id: i
-    property string sky: "Хмарно"
+    property string sky: L.t("Хмарно")
     property bool night: false
     property bool running: true
     property color tint: "#ffffff"
-    readonly property bool clear: sky === "Ясно"
-    readonly property bool snow: sky.startsWith("Сніг")
-    readonly property bool storm: sky === "Гроза"
-    readonly property bool rain: sky === "Дощ" || sky === "Злива" || storm
-    readonly property bool fog: sky === "Туман"
+    readonly property bool clear: sky === L.t("Ясно")
+    readonly property bool snow: sky === L.t("Сніг") || sky === L.t("Снігопад")
+    readonly property bool storm: sky === L.t("Гроза")
+    readonly property bool rain: sky === L.t("Дощ") || sky === L.t("Злива") || storm
+    readonly property bool fog: sky === L.t("Туман")
     width: 20; height: 20
 
     Item {

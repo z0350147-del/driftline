@@ -39,7 +39,7 @@ Scope {
     function toggle() { if (recording) stop(); else record("", "") }
     Process {
         id: starter
-        stdout: StdioCollector { onStreamFinished: { if (text.trim() === "fail") t.told("rec", "Запис не почався", "✕"); watch.running = true } }
+        stdout: StdioCollector { onStreamFinished: { if (text.trim() === "fail") t.told("rec", L.t("Запис не почався"), "✕"); watch.running = true } }
     }
     Process {
         id: stopper
@@ -48,7 +48,7 @@ Scope {
             for i in $(seq 100); do kill -0 "$p" 2>/dev/null || break; sleep 0.1; done
             rm -f "$1"
             [ -s "$f" ] && echo "$f"`, "sh", t.recFile]
-        stdout: StdioCollector { onStreamFinished: { const f = text.trim(); if (f) t.recorded(f); else t.told("rec", "Запис не зберігся", "✕") } }
+        stdout: StdioCollector { onStreamFinished: { const f = text.trim(); if (f) t.recorded(f); else t.told("rec", L.t("Запис не зберігся"), "✕") } }
         onExited: watch.running = true
     }
     Process {
@@ -97,6 +97,6 @@ Scope {
         function shot(): void { t.capture(false, "") }
         function shotFull(): void { t.wholeScreen() }
         function brightness(percent: int): void { t.setBrightness(percent / 100) }
-        function brighter(step: int): void { t.setBrightness(t.brightness + step / 100); if (t.brightness >= 0) t.told("sun", "Яскравість", Math.round(t.brightness * 100) + "%") }
+        function brighter(step: int): void { t.setBrightness(t.brightness + step / 100); if (t.brightness >= 0) t.told("sun", L.t("Яскравість"), Math.round(t.brightness * 100) + "%") }
     }
 }

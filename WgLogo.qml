@@ -12,7 +12,7 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     Logo { visible: v.look === "mark"; anchors.fill: parent; anchors.margins: 14; c1: v.accent; running: v.live && visible }
     Wordmark { visible: v.look === "name"; anchors.centerIn: parent; size: 42; color: Theme.text; running: v.live && visible }

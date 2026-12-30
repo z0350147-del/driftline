@@ -30,7 +30,7 @@ ClippingRectangle {
     Text {
         x: p.pos === "left" ? p.width - width - 12 : 12; y: 10; color: "#ffffff"; font.pixelSize: 11
         style: Text.Outline; styleColor: "#80000000"
-        text: !p.cfg.dockOn ? "Док вимкнено" : "Тягни іконки, щоб переставити. Витягни з дока, щоб прибрати"
+        text: !p.cfg.dockOn ? L.t("Док вимкнено") : L.t("Тягни іконки, щоб переставити. Витягни з дока, щоб прибрати")
     }
 
     Rectangle {
@@ -75,7 +75,7 @@ ClippingRectangle {
                 Text {
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: 4 }
                     visible: app.held ? app.removing : area.containsMouse && !p.vertical
-                    text: app.removing ? "Прибрати" : app.entry?.name ?? app.key
+                    text: app.removing ? L.t("Прибрати") : app.entry?.name ?? app.key
                     color: "#ffffff"; font.pixelSize: 11; style: Text.Outline; styleColor: "#000000"
                 }
                 MouseArea {

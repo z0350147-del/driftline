@@ -39,7 +39,7 @@ ClippingRectangle {
                 Repeater { model: p.cfg.workspaces; Rectangle { required property int index; width: index === 0 ? 20 : 7; height: 7; radius: 3.5; color: index === 0 ? p.cfg.color1 : "#4dffffff" } }
             }
             W { anchors.verticalCenter: parent.verticalCenter; text: "12:45" }
-            W { visible: p.cfg.islandDate === true; anchors.verticalCenter: parent.verticalCenter; text: "вт, 29"; opacity: 0.7 }
+            W { visible: p.cfg.islandDate === true; anchors.verticalCenter: parent.verticalCenter; text: L.t("вт, 29"); opacity: 0.7 }
             Row { visible: p.cfg.islandWeather !== false; anchors.verticalCenter: parent.verticalCenter; spacing: 5; Icon { width: 16; height: 16; name: "cloud"; tint: p.cfg.color1 } W { text: "6°"; opacity: 0.8 } }
         }
         Row {

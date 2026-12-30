@@ -35,7 +35,7 @@ Flickable {
             color: lv.node?.audio?.muted ? sp.cfg.color1 : Theme.fade(mm.containsMouse ? 0.18 : 0.08)
             Behavior on color { ColorAnimation { duration: 180 } }
             Icon { anchors.centerIn: parent; name: lv.node?.audio?.muted ? "mute" : "volume"; tint: lv.node?.audio?.muted ? Theme.bg : Theme.text }
-            MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: if (lv.node?.audio) lv.node.audio.muted = !lv.node.audio.muted }
+            MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (lv.node?.audio) lv.node.audio.muted = !lv.node.audio.muted } }
         }
     }
 
@@ -43,7 +43,7 @@ Flickable {
         id: col
         width: sp.width; spacing: 7
 
-        Head { text: "Куди грати" }
+        Head { text: L.t("Куди грати") }
         Repeater {
             model: sp.outputs
             Rectangle {
@@ -55,12 +55,12 @@ Flickable {
                 Behavior on radius { NumberAnimation { duration: 250 } }
                 Behavior on color { ColorAnimation { duration: 200 } }
                 T { x: 16; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; text: out.modelData.description || out.modelData.name; color: out.on ? Theme.bg : Theme.text }
-                MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; onClicked: sp.s.eq.useDevice(out.modelData) }
+                MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); sp.s.eq.useDevice(out.modelData) } }
             }
         }
 
-        Head { text: "Програми" }
-        T { visible: sp.apps.length === 0; text: "Зараз ніщо не грає"; opacity: 0.6 }
+        Head { text: L.t("Програми") }
+        T { visible: sp.apps.length === 0; text: L.t("Зараз ніщо не грає"); opacity: 0.6 }
         Repeater {
             model: sp.apps
             Level {
@@ -70,7 +70,7 @@ Flickable {
             }
         }
 
-        Head { text: "Мікрофон"; visible: !!sp.mic }
+        Head { text: L.t("Мікрофон"); visible: !!sp.mic }
         Level { visible: !!sp.mic; node: sp.mic; title: sp.mic?.description ?? "" }
     }
 }

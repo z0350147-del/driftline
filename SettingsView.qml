@@ -19,8 +19,8 @@ Rectangle {
     readonly property var options: SettingsKit.options
     readonly property var found: !query ? [] : options.filter(o => o.type !== "head" && [o.title, o.sub ?? "", SettingsKit.pages[o.p][1]].concat((o.choices ?? []).map(c => c[0])).some(t => String(t).toLowerCase().includes(query)))
     readonly property var counts: found.reduce((m, o) => { m[o.p] = (m[o.p] ?? 0) + 1; return m }, {})
-    readonly property var presets: page === 12 ? (cfg.presets ?? []).map((p, i) => ({ type: "saved", title: p.name, sub: p.data.matugen ? "Кольори зі шпалери" : "Свої кольори", index: i, look: [p.data.wallpaper, p.data.background, p.data.color1, p.data.textColor] })) : []
-    readonly property var rows: found.length ? found : query || page === 0 || page === 16 || page === 17 || (page === 1 && wallTab === 0) || (page === 15 && dockTab === 1) ? [] : options.filter(o => o.p === page).concat(presets.length ? [{ type: "head", title: "Збережені" }] : [], presets)
+    readonly property var presets: page === 12 ? (cfg.presets ?? []).map((p, i) => ({ type: "saved", title: p.name, sub: p.data.matugen ? L.t("Кольори зі шпалери") : L.t("Свої кольори"), index: i, look: [p.data.wallpaper, p.data.background, p.data.color1, p.data.textColor] })) : []
+    readonly property var rows: found.length ? found : query || page === 0 || page === 16 || page === 17 || (page === 1 && wallTab === 0) || (page === 15 && dockTab === 1) ? [] : options.filter(o => o.p === page).concat(presets.length ? [{ type: "head", title: L.t("Збережені") }] : [], presets)
     readonly property bool showThemes: rows.length === 0 && (query !== "" || page === 0)
     readonly property bool showWalls: query === "" && page === 1 && wallTab === 0
     readonly property bool showPicker: query === "" && page === 15 && dockTab === 1
@@ -76,13 +76,13 @@ Rectangle {
             SequentialAnimation { id: nod
                 NumberAnimation { target: badge; property: "rotation"; from: -28; to: 0; duration: 620; easing.type: Easing.OutElastic } }
         }
-        T { x: 60; y: 1; text: view.query ? "Пошук" : SettingsKit.pages[view.page][1]; font { pixelSize: 23; bold: true } }
-        T { x: 60; y: 31; text: view.query ? (view.found.length ? "Знайдено: " + view.found.length : view.shownThemes.length ? "Знайдено тем: " + view.shownThemes.length : "Спробуй інше слово") : SettingsKit.pages[view.page][2]; opacity: 0.55 }
+        T { x: 60; y: 1; text: view.query ? L.t("Пошук") : SettingsKit.pages[view.page][1]; font { pixelSize: 23; bold: true } }
+        T { x: 60; y: 31; text: view.query ? (view.found.length ? L.t("Знайдено: ") + view.found.length : view.shownThemes.length ? L.t("Знайдено тем: ") + view.shownThemes.length : L.t("Спробуй інше слово")) : SettingsKit.pages[view.page][2]; opacity: 0.55 }
         Row {
             anchors.right: parent.right; y: 2; spacing: 10
-            Segment { visible: view.page === 1 && !view.query; cfg: view.cfg; value: view.wallTab; onPicked: v => view.wallTab = v; model: [["Галерея", 0], ["Переходи", 1]] }
-            Segment { visible: view.page === 15 && !view.query; cfg: view.cfg; value: view.dockTab; onPicked: v => view.dockTab = v; model: [["Вигляд", 0], ["Програми", 1]] }
-            Segment { visible: view.page === 0 && !view.query; cfg: view.cfg; value: view.filter; onPicked: v => view.filter = v; model: [["Усі", 0], ["Темні", 1], ["Світлі", 2]] }
+            Segment { visible: view.page === 1 && !view.query; cfg: view.cfg; value: view.wallTab; onPicked: v => view.wallTab = v; model: [[L.t("Галерея"), 0], [L.t("Переходи"), 1]] }
+            Segment { visible: view.page === 15 && !view.query; cfg: view.cfg; value: view.dockTab; onPicked: v => view.dockTab = v; model: [[L.t("Вигляд"), 0], [L.t("Програми"), 1]] }
+            Segment { visible: view.page === 0 && !view.query; cfg: view.cfg; value: view.filter; onPicked: v => view.filter = v; model: [[L.t("Усі"), 0], [L.t("Темні"), 1], [L.t("Світлі"), 2]] }
             Rectangle {
                 width: 42; height: 42; radius: 21; color: Theme.fade(close.containsMouse ? 0.16 : 0.08)
                 Behavior on color { ColorAnimation { duration: 160 } }
@@ -140,7 +140,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter; y: 300; spacing: 12
             visible: view.query !== "" && view.rows.length === 0 && view.shownThemes.length === 0
             Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 44; height: 44; name: "search"; opacity: 0.4 }
-            T { text: "Нічого не знайдено"; font.pixelSize: 15; opacity: 0.6 }
+            T { text: L.t("Нічого не знайдено"); font.pixelSize: 15; opacity: 0.6 }
         }
     }
 }

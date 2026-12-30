@@ -8,7 +8,7 @@ Item {
     signal back()
     readonly property var p: s.player
     readonly property bool playing: !!p?.isPlaying
-    readonly property var tabs: [["eq", "Еквалайзер"], ["sound", "Звук"], ["text", "Текст"]]
+    readonly property var tabs: [["eq", L.t("Еквалайзер")], ["sound", L.t("Звук")], ["text", L.t("Текст")]]
     readonly property int tabIndex: Math.max(0, tabs.findIndex(t => t[0] === s.stageTab))
     width: 880; height: 440
     onVisibleChanged: if (visible) intro.restart()
@@ -31,7 +31,7 @@ Item {
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
         Behavior on color { ColorAnimation { duration: 180 } }
         Icon { anchors.centerIn: parent; name: rb.icon; tint: rb.on ? Theme.bg : Theme.text }
-        MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
+        MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); rb.clicked() } }
     }
     component Page: Item {
         id: pg
@@ -108,9 +108,9 @@ Item {
                 onPressed: e => {
                     const r = Math.hypot(e.x - 135, e.y - 135)
                     if (r < 84 || r > 106 || !m.p?.canSeek) { e.accepted = false; return }
-                    ring.seek = frac(e)
+                    ring.seek = frac(e); Sfx.slide(ring.seek, true)
                 }
-                onPositionChanged: e => { if (ring.seek >= 0) ring.seek = frac(e) }
+                onPositionChanged: e => { if (ring.seek >= 0) { ring.seek = frac(e); Sfx.slide(ring.seek, false) } }
                 onReleased: { if (ring.seek >= 0 && m.p) m.p.position = ring.seek * m.p.length; ring.seek = -1 }
                 onCanceled: ring.seek = -1
             }
@@ -125,7 +125,7 @@ Item {
             }
         }
 
-        T { x: 16; y: 304; width: 278; horizontalAlignment: Text.AlignHCenter; text: m.p?.trackTitle || "Нічого не грає"; font { pixelSize: 17; bold: true } }
+        T { x: 16; y: 304; width: 278; horizontalAlignment: Text.AlignHCenter; text: m.p?.trackTitle || L.t("Нічого не грає"); font { pixelSize: 17; bold: true } }
         T { x: 16; y: 328; width: 278; horizontalAlignment: Text.AlignHCenter; text: m.p?.trackArtist ?? ""; opacity: 0.65 }
         T { x: 16; y: 348; width: 278; horizontalAlignment: Text.AlignHCenter; text: m.s.clockText(m.p?.position ?? 0) + " / " + m.s.clockText(m.p?.length ?? 0); font.pixelSize: 11; opacity: 0.5 }
 
@@ -156,15 +156,15 @@ Item {
                     required property int index
                     x: 3 + index * 130; width: 130; height: 40
                     T { anchors.centerIn: parent; text: tabItem.modelData[1]; font.bold: m.tabIndex === tabItem.index; color: m.tabIndex === tabItem.index ? Theme.bg : Theme.text }
-                    MouseArea { anchors.fill: parent; onClicked: m.s.stageTab = tabItem.modelData[0] }
+                    MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); m.s.stageTab = tabItem.modelData[0] } }
                 }
             }
         }
         Rectangle {
             anchors.right: parent.right; width: 90; height: 40; radius: 20
             color: Theme.fade(bm.containsMouse ? 0.18 : 0.08)
-            T { anchors.centerIn: parent; text: "Назад" }
-            MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: m.back() }
+            T { anchors.centerIn: parent; text: L.t("Назад") }
+            MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); m.back() } }
         }
 
         Page { number: 0; EqPanel { anchors.fill: parent; cfg: m.cfg; s: m.s } }

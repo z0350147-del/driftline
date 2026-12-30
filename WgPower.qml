@@ -12,9 +12,9 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
-    readonly property var acts: [["lock", "lock", "Замок"], ["suspend", "moon", "Сон"], ["reboot", "restart", "Рестарт"], ["poweroff", "power", "Вимкнути"]]
+    readonly property var acts: [["lock", "lock", L.t("Замок")], ["suspend", "moon", L.t("Сон")], ["reboot", "restart", L.t("Рестарт")], ["poweroff", "power", L.t("Вимкнути")]]
     component Act: Rectangle {
         id: a
         property var m
@@ -36,7 +36,7 @@ Item {
         ClippingRectangle { anchors.fill: parent; radius: a.radius; color: "transparent"; visible: a.level > 0
             Waves { anchors.fill: parent; level: a.level * 1.16; len: 10; tint: a.m[0] === "poweroff" || a.m[0] === "reboot" ? "#ff6b6b" : v.accent } }
         Icon { anchors.horizontalCenter: parent.horizontalCenter; y: (parent.height - 38) / 2; name: a.m[1]; tint: a.deep ? Theme.bg : Theme.text }
-        T { anchors.horizontalCenter: parent.horizontalCenter; y: (parent.height - 38) / 2 + 24; text: a.holding ? "Тримай…" : a.hint ? "Затисни" : a.m[2]; color: a.level > 0.3 ? Theme.bg : Theme.text; font.pixelSize: 10; opacity: 0.85 }
+        T { anchors.horizontalCenter: parent.horizontalCenter; y: (parent.height - 38) / 2 + 24; text: a.holding ? L.t("Тримай…") : a.hint ? L.t("Затисни") : a.m[2]; color: a.level > 0.3 ? Theme.bg : Theme.text; font.pixelSize: 10; opacity: 0.85 }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPressed: a.hint = false; onReleased: if (a.level > 0) { a.hint = true; calm.restart() } }
     }
     Grid { anchors.centerIn: parent; spacing: 6; columns: v.look === "row" ? 4 : v.look === "grid" ? 2 : 1

@@ -86,11 +86,11 @@ PanelWindow {
             Rectangle { anchors.fill: parent; color: "#0d0b14"; opacity: 0.45 }
             Column {
                 visible: w.cfg.lockClock !== false; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.165; opacity: 0.6
-                T { anchors.horizontalCenter: parent.horizontalCenter; color: "#ffffff"; text: Qt.locale("uk_UA").toString(w.s.now, "dddd, d MMMM"); font { pixelSize: 30; weight: Font.DemiBold } }
+                T { anchors.horizontalCenter: parent.horizontalCenter; color: "#ffffff"; text: L.loc.toString(w.s.now, "dddd, d MMMM"); font { pixelSize: 30; weight: Font.DemiBold } }
                 T { anchors.horizontalCenter: parent.horizontalCenter; color: "#ffffff"; text: Qt.formatTime(w.s.now, "HH:mm"); font { pixelSize: 220; weight: Font.Light } }
             }
-            Rectangle { x: 28; y: parent.height - 124; width: 390; height: 96; radius: 28; color: "#590d0b14"; border { width: 1; color: "#33ffffff" } T { anchors.centerIn: parent; color: "#ffffff"; opacity: 0.6; text: "Тут плеєр замка" } }
-            Rectangle { x: parent.width - 320; y: parent.height - 124; width: 292; height: 96; radius: 28; color: "#590d0b14"; border { width: 1; color: "#33ffffff" } T { anchors.centerIn: parent; color: "#ffffff"; opacity: 0.6; text: "Тут кнопки живлення" } }
+            Rectangle { x: 28; y: parent.height - 124; width: 390; height: 96; radius: 28; color: "#590d0b14"; border { width: 1; color: "#33ffffff" } T { anchors.centerIn: parent; color: "#ffffff"; opacity: 0.6; text: L.t("Тут плеєр замка") } }
+            Rectangle { x: parent.width - 320; y: parent.height - 124; width: 292; height: 96; radius: 28; color: "#590d0b14"; border { width: 1; color: "#33ffffff" } T { anchors.centerIn: parent; color: "#ffffff"; opacity: 0.6; text: L.t("Тут кнопки живлення") } }
         }
         MouseArea { anchors.fill: parent; enabled: w.edit; onClicked: { board.sel = ""; keys.forceActiveFocus() } }
 
@@ -112,7 +112,7 @@ PanelWindow {
                 const to = w.lock ? "widgets" : "lockWidgets", list = WidgetKit.norm(w.cfg[to])
                 const o = Object.assign({}, d, { id: d.type + "-" + Date.now().toString(36) })
                 if (list.some(x => WidgetKit.hits(o, x, 0))) Object.assign(o, WidgetKit.spot(o, list, w.width, w.height))
-                w.past = w.past.concat([{ key: to, list: w.cfg[to] }]); w.changed(to, list.concat(o)); w.s.say(w.lock ? "desk" : "lock", w.lock ? "Додано на стіл" : "Додано на замок")
+                w.past = w.past.concat([{ key: to, list: w.cfg[to] }]); w.changed(to, list.concat(o)); w.s.say(w.lock ? "desk" : "lock", w.lock ? L.t("Додано на стіл") : L.t("Додано на замок"))
             }
         }
     }

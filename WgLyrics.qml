@@ -20,7 +20,7 @@ Item {
     Component.onDestruction: kit?.use(v, false)
     readonly property bool found: !!kit?.found
     readonly property int row: kit?.current ?? -1
-    readonly property string status: kit?.status || (found ? "" : "Нічого не грає")
+    readonly property string status: kit?.status || (found ? "" : L.t("Нічого не грає"))
     function line(i) { return kit?.lines[i]?.text ?? "" }
 
     // рядок, що змінюється м'яко: старий пливе вгору, новий знизу
@@ -89,7 +89,7 @@ Item {
             Icon { anchors.centerIn: parent; width: 46; height: 46; name: "note"; opacity: 0.6 }
             Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 300; source: v.p?.trackArtUrl ?? "" }
         }
-        T { x: 174; y: 18; width: 248; maximumLineCount: 1; text: v.p?.trackTitle || "Тиша"; opacity: 0.6; font.pixelSize: 12 }
+        T { x: 174; y: 18; width: 248; maximumLineCount: 1; text: v.p?.trackTitle || L.t("Тиша"); opacity: 0.6; font.pixelSize: 12 }
         Verse { visible: v.found; x: 174; y: 38; width: 248; height: 82; size: 22; rows: 3; ink: v.kit?.synced ? v.accent : Theme.text; text: v.look === "cover" ? v.line(v.row) || "♪" : "" }
         Verse { visible: v.found; x: 174; y: 126; width: 248; height: 26; size: 13; rows: 1; opacity: 0.55; text: v.look === "cover" ? v.line(v.row + 1) : "" }
         T { visible: !v.found; x: 174; y: 38; width: 248; height: 114; verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap; text: v.status; font { pixelSize: 17; bold: true } }

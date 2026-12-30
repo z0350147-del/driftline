@@ -12,7 +12,7 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property string hm: Qt.formatTime(s.now, "HH:mm")
     readonly property string day: cap(uk.toString(s.now, "dddd, d MMMM"))
@@ -59,13 +59,10 @@ Item {
     }
     Column {
         visible: v.look === "words"; anchors.centerIn: parent; width: parent.width - 48; spacing: 2
-        readonly property var hours: ["нульова", "перша", "друга", "третя", "четверта", "п’ята", "шоста", "сьома", "восьма", "дев’ята", "десята", "одинадцята", "дванадцята", "тринадцята", "чотирнадцята", "п’ятнадцята", "шістнадцята", "сімнадцята", "вісімнадцята", "дев’ятнадцята", "двадцята", "двадцять перша", "двадцять друга", "двадцять третя"]
-        readonly property var ones: ["нуль", "одна", "дві", "три", "чотири", "п’ять", "шість", "сім", "вісім", "дев’ять", "десять", "одинадцять", "дванадцять", "тринадцять", "чотирнадцять", "п’ятнадцять", "шістнадцять", "сімнадцять", "вісімнадцять", "дев’ятнадцять"]
-        function minutes(m) { return m === 0 ? "рівно" : m < 10 ? "нуль " + ones[m] : m < 20 ? ones[m] : ["двадцять", "тридцять", "сорок", "п’ятдесят"][Math.floor(m / 10) - 2] + (m % 10 ? " " + ones[m % 10] : "") }
-        T { width: parent.width; text: v.cap(parent.hours[v.s.now.getHours()]); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 20; font { pixelSize: 38; bold: true } }
+        T { width: parent.width; text: v.cap(L.words._h?.[v.s.now.getHours()] ?? ""); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 20; font { pixelSize: 38; bold: true } }
         T {
             id: mw
-            width: parent.width; text: parent.minutes(v.s.now.getMinutes()); color: v.accent; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18; font { pixelSize: 34; bold: true }
+            width: parent.width; text: L.words._m?.[v.s.now.getMinutes()] ?? ""; color: v.accent; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18; font { pixelSize: 34; bold: true }
             transform: Translate { id: mt }
             onTextChanged: mi.restart()
             ParallelAnimation { id: mi

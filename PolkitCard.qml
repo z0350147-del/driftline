@@ -25,13 +25,14 @@ Rectangle {
         id: col
         x: 24; y: 24; width: parent.width - 48; spacing: 12
         Logo { anchors.horizontalCenter: parent.horizontalCenter; width: 72; height: 72; c1: card.cfg.color1 }
-        T { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Потрібен пароль"; font { pixelSize: 20; bold: true } }
+        T { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: L.t("Потрібен пароль"); font { pixelSize: 20; bold: true } }
         T { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 4; text: card.flow?.message ?? ""; opacity: 0.75 }
         T { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: card.flow?.actionId ?? ""; font.pixelSize: 11; opacity: 0.4 }
         Rectangle {
             width: parent.width; height: 48; radius: 16; color: Theme.fade(0.08)
             border { width: 2; color: card.flow?.failed ? "#ff6b61" : input.activeFocus ? card.cfg.color1 : "transparent" }
             TextInput {
+                KeySound {}
                 id: input
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                 verticalAlignment: TextInput.AlignVCenter; clip: true; focus: true
@@ -41,18 +42,18 @@ Rectangle {
                 enabled: card.asking
                 onAccepted: card.send()
                 Keys.onEscapePressed: card.cancel()
-                T { visible: !input.text; anchors.verticalCenter: parent.verticalCenter; text: card.asking ? "Пароль" : "Перевіряю…"; opacity: 0.45; font.pixelSize: 15 }
+                T { visible: !input.text; anchors.verticalCenter: parent.verticalCenter; text: card.asking ? L.t("Пароль") : L.t("Перевіряю…"); opacity: 0.45; font.pixelSize: 15 }
             }
         }
         T {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; visible: text !== ""; font.pixelSize: 12
-            text: card.flow?.supplementaryMessage || (card.flow?.failed ? "Пароль не підійшов, спробуй ще раз" : "")
+            text: card.flow?.supplementaryMessage || (card.flow?.failed ? L.t("Пароль не підійшов, спробуй ще раз") : "")
             color: card.flow?.failed || card.flow?.supplementaryIsError ? "#ff6b61" : Theme.text
         }
         Row {
             spacing: 10
             Repeater {
-                model: ["Скасувати", "Підтвердити"]
+                model: [L.t("Скасувати"), L.t("Підтвердити")]
                 Rectangle {
                     id: b
                     required property string modelData

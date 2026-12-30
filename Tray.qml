@@ -160,7 +160,7 @@ PanelWindow {
                 T {
                     width: parent.width; leftPadding: 4; font { pixelSize: 12; bold: true } opacity: 0.65
                     readonly property var cur: tray.menuOpen ? tray.openItem : tray.apps[tray.sel]
-                    text: cur ? cur.title || cur.tooltipTitle || cur.id : tray.apps.length ? "Фонові програми" : "Зараз нічого немає"
+                    text: cur ? cur.title || cur.tooltipTitle || cur.id : tray.apps.length ? L.t("Фонові програми") : L.t("Зараз нічого немає")
                 }
 
                 Grid {
@@ -217,7 +217,7 @@ PanelWindow {
                             Rectangle {
                                 visible: tray.menu !== tray.openItem?.menu
                                 width: parent.width; height: 32; radius: 8; color: Theme.fade(backArea.containsMouse ? 0.12 : 0)
-                                T { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "‹  Назад"; opacity: 0.7 }
+                                T { x: 10; anchors.verticalCenter: parent.verticalCenter; text: L.t("‹  Назад"); opacity: 0.7 }
                                 MouseArea { id: backArea; anchors.fill: parent; hoverEnabled: true; onClicked: tray.back() }
                             }
                             Repeater {

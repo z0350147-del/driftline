@@ -12,7 +12,7 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property date first: new Date(s.now.getFullYear(), s.now.getMonth(), 1)
     readonly property int offset: (first.getDay() + 6) % 7
@@ -20,7 +20,7 @@ Item {
     Item {
         visible: v.look === "month"; anchors.fill: parent
         T { x: 22; y: 14; text: v.cap(v.uk.standaloneMonthName(v.s.now.getMonth())) + " " + v.s.now.getFullYear(); font { pixelSize: 17; bold: true } }
-        Row { x: 17; y: 42; Repeater { model: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]; T { required property string modelData; width: 35; horizontalAlignment: Text.AlignHCenter; text: modelData; font.pixelSize: 11; opacity: 0.5 } } }
+        Row { x: 17; y: 42; Repeater { model: [L.t("Пн"), L.t("Вт"), L.t("Ср"), L.t("Чт"), L.t("Пт"), L.t("Сб"), L.t("Нд")]; T { required property string modelData; width: 35; horizontalAlignment: Text.AlignHCenter; text: modelData; font.pixelSize: 11; opacity: 0.5 } } }
         Grid { x: 17; y: 62; columns: 7
             Repeater { model: 42; Item {
                 id: c

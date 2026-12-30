@@ -17,7 +17,7 @@ Item {
     }
     function when(at) {
         const d = new Date(at), m = Math.floor((s.now - d) / 60000)
-        return m < 1 ? "щойно" : m < 60 ? m + " хв тому" : d.toDateString() === s.now.toDateString() ? Qt.formatTime(d, "HH:mm") : Qt.locale("uk_UA").toString(d, "d MMM, HH:mm")
+        return m < 1 ? L.t("щойно") : m < 60 ? m + L.t(" хв тому") : d.toDateString() === s.now.toDateString() ? Qt.formatTime(d, "HH:mm") : L.loc.toString(d, "d MMM, HH:mm")
     }
     function dropApp(app) { s.keepNotes(s.notes.filter(x => x.app !== app)) }
     function dropOne(at) { s.keepNotes(s.notes.filter(x => x.at !== at)) }
@@ -48,10 +48,10 @@ Item {
             }
         }
         WgRoll { anchors.horizontalCenter: parent.horizontalCenter; y: 140; text: String(n.s.notes.length); size: 40; visible: n.s.notes.length > 0 }
-        T { anchors.horizontalCenter: parent.horizontalCenter; y: n.s.notes.length ? 194 : 164; opacity: 0.7; font.pixelSize: 14; text: n.s.notes.length ? "сповіщень, програм: " + n.groups.length : n.s.dnd ? "Режим тиші" : "Усе прочитано" }
+        T { anchors.horizontalCenter: parent.horizontalCenter; y: n.s.notes.length ? 194 : 164; opacity: 0.7; font.pixelSize: 14; text: n.s.notes.length ? L.t("сповіщень, програм: ") + n.groups.length : n.s.dnd ? L.t("Режим тиші") : L.t("Усе прочитано") }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; y: 240; spacing: 8
-            Repeater { model: [["moon", "Тиша"], ["trash", "Очистити"]]
+            Repeater { model: [["moon", L.t("Тиша")], ["trash", L.t("Очистити")]]
                 Rectangle {
                     id: bt
                     required property var modelData
@@ -73,14 +73,14 @@ Item {
         x: 260; width: 620; height: 300; opacity: n.s.notes.length ? 0 : 1; visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 350 } }
         Rectangle { anchors.fill: parent; radius: 24; color: Theme.fade(0.05) }
-        SkyIcon { x: 270; y: 74; width: 80; height: 80; sky: "Ясно"; night: true; tint: n.accent; running: n.visible && parent.visible }
+        SkyIcon { x: 270; y: 74; width: 80; height: 80; sky: L.t("Ясно"); night: true; tint: n.accent; running: n.visible && parent.visible }
         Repeater { model: 3
             T { id: zz; required property int index; x: 346 + index * 16; text: "z"; color: n.accent; font { pixelSize: 16 + index * 5; bold: true }
                 property real t: 0
                 y: 84 - index * 18 - t * 14; opacity: Math.sin(Math.PI * t)
                 SequentialAnimation on t { running: n.visible && zz.parent.visible; loops: Animation.Infinite; PauseAnimation { duration: zz.index * 450 } NumberAnimation { from: 0; to: 1; duration: 1700 } PauseAnimation { duration: 1350 - zz.index * 450 } } } }
-        T { anchors.horizontalCenter: parent.horizontalCenter; y: 178; text: "Тут тихо"; font { pixelSize: 20; bold: true } }
-        T { anchors.horizontalCenter: parent.horizontalCenter; y: 208; text: "Нові сповіщення зберуться тут за програмами"; opacity: 0.6 }
+        T { anchors.horizontalCenter: parent.horizontalCenter; y: 178; text: L.t("Тут тихо"); font { pixelSize: 20; bold: true } }
+        T { anchors.horizontalCenter: parent.horizontalCenter; y: 208; text: L.t("Нові сповіщення зберуться тут за програмами"); opacity: 0.6 }
     }
 
     ListView {

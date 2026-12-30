@@ -40,7 +40,7 @@ Scope {
             for (const i of hot) {
                 const late = now - new Date(i.day + "T" + i.time) > 300000
                 a.due(i.text, i.time)
-                Quickshell.execDetached(["notify-send", "-a", "Календар", "-u", "critical", "--", (late ? "Пропущено, " : "") + i.time, i.text])
+                Quickshell.execDetached(["notify-send", "-a", L.t("Календар"), "-u", "critical", "--", (late ? L.t("Пропущено, ") : "") + i.time, i.text])
             }
         }
     }

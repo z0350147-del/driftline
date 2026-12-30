@@ -18,12 +18,12 @@ Item {
     property bool ready: false
 
     readonly property var current: flashed
-        ?? (remaining > 0 ? { icon: "timer", text: "Таймер", right: s.clockText(remaining), progress: 1 - remaining / total }
-        : s.tools.recording ? { icon: "rec", text: "Запис екрана", right: s.clockText(s.tools.recSec), progress: -1, stop: true }
-        : recording ? { icon: "rec", text: "Запис екрана", right: "●", progress: -1 }
-        : files.length ? { icon: "down", text: files[0].name, right: files[0].mb + " МБ · " + s.down.toFixed(1) + " МБ/с", progress: 2 }
-        : pacman ? { icon: "down", text: "Встановлення пакетів", right: "", progress: 2 }
-        : s.down > 1.5 ? { icon: "down", text: game || "Завантаження", right: (speed || s.down).toFixed(1) + " МБ/с",
+        ?? (remaining > 0 ? { icon: "timer", text: L.t("Таймер"), right: s.clockText(remaining), progress: 1 - remaining / total }
+        : s.tools.recording ? { icon: "rec", text: L.t("Запис екрана"), right: s.clockText(s.tools.recSec), progress: -1, stop: true }
+        : recording ? { icon: "rec", text: L.t("Запис екрана"), right: "●", progress: -1 }
+        : files.length ? { icon: "down", text: files[0].name, right: files[0].mb + L.t(" МБ · ") + s.down.toFixed(1) + L.t(" МБ/с"), progress: 2 }
+        : pacman ? { icon: "down", text: L.t("Встановлення пакетів"), right: "", progress: 2 }
+        : s.down > 1.5 ? { icon: "down", text: game || L.t("Завантаження"), right: (speed || s.down).toFixed(1) + L.t(" МБ/с"),
             eta: game && speed > 0.1 ? eta(bytesLeft / (speed * 1e6)) : "", progress: game ? 1 - bytesLeft / bytesTotal : 2 }
         : null)
 
@@ -36,9 +36,9 @@ Item {
     property real lastRx: 0
     property real lastAt: 0
     function eta(sec) {
-        if (sec < 60) return "менше хвилини"
+        if (sec < 60) return L.t("менше хвилини")
         const m = Math.round(sec / 60)
-        return "≈ " + (m >= 60 ? Math.floor(m / 60) + " год " + m % 60 : m) + " хв"
+        return "≈ " + (m >= 60 ? Math.floor(m / 60) + L.t(" год ") + m % 60 : m) + L.t(" хв")
     }
     function measure(d) {
         const at = Date.now(), dt = (at - lastAt) / 1000
@@ -58,46 +58,86 @@ Item {
     }
     Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: a.s.down > 1.5; onTriggered: meter.running = true }
 
+    // звичайний підпис; щойно показану подію підключення він не перебиває
     function flash(icon, text, right, progress) {
+        if (!ready || flashed?.event && Date.now() - shownAt < 1500) return
+        show({ icon: icon, text: text, right: right, progress: progress })
+    }
+    property real shownAt: 0
+    property var queue: []
+    function show(o) { flashed = o; shownAt = Date.now(); hide.interval = o.event ? 3200 : 2600; hide.restart(); if (o.event) Sfx.play(o.sound) }
+    // підключення й від'єднання: кілька поспіль показуються по черзі
+    function event(o) {
         if (!ready) return
-        flashed = { icon: icon, text: text, right: right, progress: progress }
-        hide.restart()
+        o.event = true
+        if (!flashed?.event) { show(o); return }
+        queue = queue.concat(o).slice(-4)
+        hide.interval = Math.max(50, 1800 - (Date.now() - shownAt)); hide.restart()
+    }
+    function plug(icon, text, on, kind) {
+        event({ icon: icon, text: text, right: on ? L.t("Підключено") : L.t("Від’єднано"), eta: kind, progress: -1, plug: on ? 1 : -1, sound: on ? "plug" : "unplug" })
+    }
+    function charger(on, level) {
+        event({ icon: "bolt", text: on ? L.t("Заряджається") : L.t("Від’єднано від зарядки"), right: Math.round(level * 100) + "%", progress: level, plug: on ? 1 : -1, sound: on ? "plug" : "unplug" })
+    }
+    function low(name, level) {
+        event({ icon: "bolt", text: name, right: Math.round(level * 100) + "%", eta: L.t("Час на зарядку"), progress: level, tint: "#ff6b61", plug: 0, sound: "low" })
     }
     function volume() { if (cfg.osd && !s.open) flash(s.muted ? "mute" : "volume", "", Math.round(s.volume * 100) + "%", s.volume) }
-    function startTimer(min) { total = min * 60; remaining = total; if (!remaining) flash("timer", "Таймер вимкнено", "", -1) }
+    function startTimer(min) { total = min * 60; remaining = total; if (!remaining) flash("timer", L.t("Таймер вимкнено"), "", -1) }
 
-    // USB: назву пристрою дає udev
+    // USB: назву й тип пристрою дає udev
+    property var names: ({})
+    function usb(e) {
+        if (e.DEVTYPE !== "usb_device" || (e.ACTION !== "add" && e.ACTION !== "remove")) return
+        const on = e.ACTION === "add", had = on ? null : names[e.DEVPATH]
+        const i = e.ID_USB_INTERFACES ?? "", is = c => i.indexOf(":" + c) >= 0
+        if (is("09")) return        // розгалужувач
+        const kind = e.ID_MODEL || !had ? (is("08") ? ["drive", L.t("Флешка чи диск")] : e.ID_MEDIA_PLAYER || e.ID_GPHOTO2 || is("ff42") ? ["phone", L.t("Телефон")] : is("0e") ? ["video", L.t("Камера")]
+            : is("01") ? ["head", L.t("Звук")] : is("030102") ? ["mouse", L.t("Мишка")] : is("030101") ? ["board", L.t("Клавіатура")] : ["usb", "USB"]) : had.kind
+        const name = had?.name ?? (e.ID_MODEL_FROM_DATABASE || (e.ID_MODEL || L.t("USB-пристрій")).replace(/_/g, " "))
+        if (on) names[e.DEVPATH] = { name: name, kind: kind }; else delete names[e.DEVPATH]
+        plug(kind[0], name, on, kind[1])
+    }
+    // подія закінчується порожнім рядком, але він приходить аж із наступною подією, тому ще й чекаємо мить тиші
     property var ev: ({})
+    function settle() { evWait.stop(); const e = ev; ev = {}; usb(e) }
+    Timer { id: evWait; interval: 120; onTriggered: a.settle() }
     Process {
         running: a.cfg.evUsb === true
         command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb"]
         stdout: SplitParser {
-            onRead: line => {
-                const i = line.indexOf("=")
-                if (i > 0) { a.ev[line.slice(0, i)] = line.slice(i + 1); return }
-                if (line.trim() !== "") return
-                const e = a.ev; a.ev = {}
-                if (e.DEVTYPE !== "usb_device" || (e.ACTION !== "add" && e.ACTION !== "remove")) return
-                const name = e.ID_MODEL_FROM_DATABASE || (e.ID_MODEL || "USB-пристрій").replace(/_/g, " ")
-                a.flash("usb", name, e.ACTION === "add" ? "Підключено" : "Витягнуто", -1)
+            onRead: raw => {
+                const line = raw.trim(), i = line.indexOf("=")
+                if (line.startsWith("UDEV") || i < 1) { a.settle(); return }
+                a.ev[line.slice(0, i)] = line.slice(i + 1); evWait.restart()
             }
         }
     }
+    // монітори
+    readonly property var outs: Quickshell.screens.filter(o => o.name && o.name !== "FALLBACK").map(o => ({ id: o.name, name: o.model || o.name }))
+    property var had: []
+    onOutsChanged: {
+        const was = had; had = outs
+        if (cfg.evScreen !== true || !was.length || !outs.length) return
+        for (const o of outs) if (!was.some(w => w.id === o.id)) plug("desk", o.name, true, L.t("Монітор"))
+        for (const w of was) if (!outs.some(o => o.id === w.id)) plug("desk", w.name, false, L.t("Монітор"))
+    }
     // вихід звуку: чекаємо мить, щоб повідомлення про гучність його не перебило
-    Timer { id: sinkWait; interval: 500; onTriggered: if (a.cfg.evAudio && a.s.sink) a.flash("volume", a.s.sink.description || a.s.sink.name, "Звук тут", -1) }
+    Timer { id: sinkWait; interval: 500; onTriggered: if (a.cfg.evAudio && a.s.sink) a.flash("volume", a.s.sink.description || a.s.sink.name, L.t("Звук тут"), -1) }
     property string lastNet: ""
     Process {
         running: a.cfg.evCaps === true
         command: ["sh", "-c", "while :; do cat /sys/class/leds/*capslock/brightness 2>/dev/null | grep -q '^1' && echo 1 || echo 0; sleep 0.5; done"]
         stdout: SplitParser {
             property string was: ""
-            onRead: v => { if (was !== "" && v !== was) a.flash("keys", "Caps Lock", v === "1" ? "Увімкнено" : "Вимкнено", -1); was = v }
+            onRead: v => { if (was !== "" && v !== was) a.flash("keys", "Caps Lock", v === "1" ? L.t("Увімкнено") : L.t("Вимкнено"), -1); was = v }
         }
     }
     Process {
         running: a.cfg.evCopy === true
         command: ["wl-paste", "--watch", "echo", "x"]
-        stdout: SplitParser { onRead: a.flash("apps", "Скопійовано", "✓", -1) }
+        stdout: SplitParser { onRead: a.flash("apps", L.t("Скопійовано"), "✓", -1) }
     }
     Connections {
         target: a.s.player
@@ -105,10 +145,10 @@ Item {
     }
 
     Timer { interval: 3000; running: true; onTriggered: a.ready = true }
-    Timer { id: hide; interval: 2600; onTriggered: a.flashed = null }
+    Timer { id: hide; interval: 2600; onTriggered: { if (a.queue.length) { const o = a.queue[0]; a.queue = a.queue.slice(1); a.show(o); if (a.queue.length) hide.interval = 1800 } else a.flashed = null } }
     Timer {
         interval: 1000; repeat: true; running: a.remaining > 0
-        onTriggered: if (--a.remaining === 0) { a.flash("timer", "Час вийшов", "", 1); Quickshell.execDetached(["notify-send", "-u", "critical", "Таймер", "Час вийшов"]) }
+        onTriggered: if (--a.remaining === 0) { a.flash("timer", L.t("Час вийшов"), "", 1); Quickshell.execDetached(["notify-send", "-u", "critical", L.t("Таймер"), L.t("Час вийшов")]) }
     }
     IpcHandler { target: "island"; function timer(min: int): void { a.startTimer(min) } }
 
@@ -119,7 +159,7 @@ Item {
             onStreamFinished: {
                 const lines = text.split("\n")
                 const found = lines.filter(l => l[0] === "F").map(l => { const p = l.split("\t"); return { name: p[1].replace(/\.(part|crdownload)$/, ""), mb: (p[2] / 1048576).toFixed(1) } })
-                if (a.files.length && !found.length) a.flash("down", "Завантаження завершено", "✓", 1)
+                if (a.files.length && !found.length) a.flash("down", L.t("Завантаження завершено"), "✓", 1)
                 a.files = found
                 a.pacman = lines.includes("P")
                 a.recording = lines.includes("R")
@@ -129,17 +169,31 @@ Item {
     Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: poll.running = true }
 
     // зарядка: ноутбук, миша, навушники (все, що бачить UPower)
+    readonly property bool laptop: UPower.displayDevice?.isLaptopBattery ?? false
+    Connections {
+        target: UPower
+        function onOnBatteryChanged() { if (a.laptop && a.cfg.evPower) a.charger(!UPower.onBattery, UPower.displayDevice.percentage) }
+    }
     Instantiator {
         model: UPower.devices.values
         delegate: Connections {
             required property var modelData
+            property real was: modelData.percentage
+            readonly property string name: modelData.isLaptopBattery ? L.t("Батарея") : modelData.model
             target: modelData
+            function tell(eta, plug) { a.event({ icon: "bolt", text: name, right: Math.round(modelData.percentage * 100) + "%", eta: eta, progress: modelData.percentage, plug: plug, sound: plug < 0 ? "unplug" : "plug" }) }
             function onStateChanged() {
-                const d = modelData, pct = Math.round(d.percentage * 100) + "%"
-                const name = d.isLaptopBattery ? "Батарея" : d.model
-                if (d.state === UPowerDeviceState.Charging) a.flash("bolt", name + ": заряджається", pct, d.percentage)
-                else if (d.state === UPowerDeviceState.FullyCharged) a.flash("bolt", name + ": заряджено", pct, 1)
-                else if (d.state === UPowerDeviceState.Discharging) a.flash("bolt", name + ": від батареї", pct, d.percentage)
+                const d = modelData
+                if (!a.cfg.evPower || !(d.isLaptopBattery || d.model)) return
+                if (d.state === UPowerDeviceState.FullyCharged) tell(L.t("Заряджено"), 0)
+                else if (d.isLaptopBattery) return      // про ноутбук уже сказав onBattery
+                else if (d.state === UPowerDeviceState.Charging) tell(L.t("Заряджається"), 1)
+                else if (d.state === UPowerDeviceState.Discharging) tell(L.t("Від’єднано від зарядки"), -1)
+            }
+            function onPercentageChanged() {
+                const d = modelData, now = d.percentage, old = was
+                was = now
+                if (a.cfg.evPower && (d.isLaptopBattery || d.model) && d.state === UPowerDeviceState.Discharging && now > 0 && [0.2, 0.1, 0.05].some(k => old > k && now <= k)) a.low(name, now)
             }
         }
     }
@@ -150,7 +204,7 @@ Item {
             target: modelData
             function onConnectedChanged() {
                 const d = modelData
-                a.flash("bt", d.name, d.connected ? (d.batteryAvailable ? Math.round(d.battery * 100) + "%" : "Підключено") : "Відключено", d.connected && d.batteryAvailable ? d.battery : -1)
+                if (a.cfg.evBt) a.plug("bt", d.name, d.connected, d.connected && d.batteryAvailable ? L.t("Заряд") + " " + Math.round(d.battery * 100) + "%" : "Bluetooth")
             }
         }
     }
@@ -161,9 +215,9 @@ Item {
         function onSinkChanged() { sinkWait.restart() }
         function onNetChanged() {
             const now = a.s.net
-            if (a.cfg.evNet && a.lastNet && a.lastNet !== now) a.flash("net", now === "офлайн" ? "Мережа зникла" : "Мережа є", now, -1)
+            if (a.cfg.evNet && a.lastNet && a.lastNet !== now) { const on = now !== L.t("офлайн"); a.plug("net", on ? L.t("Мережа є") : L.t("Мережа зникла"), on, on ? now : "") }
             a.lastNet = now === "…" ? "" : now
         }
-        function onLayoutChanged() { a.flash("keys", "Розкладка", a.s.layout, -1) }
+        function onLayoutChanged() { a.flash("keys", L.t("Розкладка"), a.s.layout, -1) }
     }
 }

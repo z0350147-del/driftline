@@ -41,7 +41,7 @@ Item {
                 v.items = text.split("\n").filter(l => l).map(l => {
                     const n = l.indexOf("\t"), body = l.slice(n + 1)
                     const m = body.match(/^\[\[ binary data (\S+ \S+) (\w+) (\d+)x(\d+) \]\]$/)
-                    return m ? { id: l.slice(0, n), image: true, text: "Зображення " + m[3] + "×" + m[4], sub: m[2].toUpperCase() + ", " + m[1].replace("KiB", "КБ").replace("MiB", "МБ") }
+                    return m ? { id: l.slice(0, n), image: true, text: L.t("Зображення ") + m[3] + "×" + m[4], sub: m[2].toUpperCase() + ", " + m[1].replace("KiB", L.t("КБ")).replace("MiB", L.t("МБ")) }
                              : { id: l.slice(0, n), image: false, text: body.trim(), sub: "" }
                 })
                 list.currentIndex = 0
@@ -51,6 +51,7 @@ Item {
 
     Icon { x: 20; y: 20; name: "clip"; tint: v.cfg.accent }
     TextInput {
+        KeySound {}
         id: input
         x: 52; y: 18; width: parent.width - 72
         color: v.cfg.textColor; font.pixelSize: 20; clip: true; focus: true
@@ -61,7 +62,7 @@ Item {
         Keys.onTabPressed: { v.kind = (v.kind + 1) % 3; list.currentIndex = 0 }
         Keys.onDeletePressed: v.drop(v.found[list.currentIndex])
         onAccepted: v.copy(v.found[list.currentIndex])
-        T { visible: !input.text; text: "Шукати в буфері"; opacity: 0.5; font: input.font }
+        T { visible: !input.text; text: L.t("Шукати в буфері"); opacity: 0.5; font: input.font }
     }
     component Pill: Rectangle {
         id: pill
@@ -72,21 +73,21 @@ Item {
         color: on ? v.cfg.accent : Theme.fade(pm.containsMouse ? 0.16 : 0.08)
         Behavior on color { ColorAnimation { duration: 160 } }
         T { id: lb; anchors.centerIn: parent; text: pill.label; color: pill.on ? Theme.bg : Theme.text; font.bold: pill.on }
-        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: pill.clicked() }
+        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pill.clicked() } }
     }
     Row {
         x: 16; y: 56; spacing: 6
         Repeater {
-            model: ["Усе", "Текст", "Зображення"]
+            model: [L.t("Усе"), L.t("Текст"), L.t("Зображення")]
             Pill { required property string modelData; required property int index; label: modelData; on: v.kind === index; onClicked: { v.kind = index; list.currentIndex = 0 } }
         }
     }
     Pill {
         anchors.right: parent.right; anchors.rightMargin: 16; y: 56; visible: v.items.length > 0
-        label: v.armed ? "Точно видалити все?" : "Очистити"; on: v.armed
+        label: v.armed ? L.t("Точно видалити все?") : L.t("Очистити"); on: v.armed
         onClicked: { if (v.armed) { Quickshell.execDetached(["cliphist", "wipe"]); v.items = [] } v.armed = !v.armed }
     }
-    T { anchors.centerIn: parent; visible: v.found.length === 0; text: input.text ? "Нічого не знайдено" : "Тут поки порожньо"; opacity: 0.5 }
+    T { anchors.centerIn: parent; visible: v.found.length === 0; text: input.text ? L.t("Нічого не знайдено") : L.t("Тут поки порожньо"); opacity: 0.5 }
     ListView {
         id: list
         anchors { fill: parent; topMargin: 96; bottomMargin: 36; leftMargin: 10; rightMargin: 10 }
@@ -115,9 +116,9 @@ Item {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 width: 30; height: 30; visible: list.currentIndex === row.index
                 Icon { anchors.centerIn: parent; width: 16; height: 16; name: "trash"; opacity: xm.containsMouse ? 1 : 0.5 }
-                MouseArea { id: xm; anchors.fill: parent; hoverEnabled: true; onClicked: v.drop(row.modelData) }
+                MouseArea { id: xm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); v.drop(row.modelData) } }
             }
         }
     }
-    T { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; font.pixelSize: 11; opacity: 0.45; text: "Enter: скопіювати   Del: видалити   Tab: фільтр" }
+    T { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; font.pixelSize: 11; opacity: 0.45; text: L.t("Enter: скопіювати   Del: видалити   Tab: фільтр") }
 }

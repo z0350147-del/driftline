@@ -12,12 +12,12 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property var p: s.player
     readonly property bool on: !!p?.isPlaying
-    readonly property string title: p?.trackTitle || "Тиша"
-    readonly property string who: p?.trackArtist || "Нічого не грає"
+    readonly property string title: p?.trackTitle || L.t("Тиша")
+    readonly property string who: p?.trackArtist || L.t("Нічого не грає")
     readonly property real k: p && p.length > 0 ? Math.min(1, p.position / p.length) : 0
     Timer { interval: 1000; repeat: true; running: v.live && v.visible && v.on; onTriggered: v.p.positionChanged() }
     component Art: ClippingRectangle {

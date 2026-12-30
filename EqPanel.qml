@@ -31,7 +31,7 @@ Item {
         Behavior on color { ColorAnimation { duration: 200 } }
         Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
         T { anchors.centerIn: parent; text: btn.label; color: btn.on ? Theme.bg : Theme.text }
-        MouseArea { id: a; anchors.fill: parent; hoverEnabled: true; onClicked: btn.clicked() }
+        MouseArea { id: a; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); btn.clicked() } }
     }
 
     // крива поверх живого спектра
@@ -121,6 +121,7 @@ Item {
             function put(i, v) {
                 const g = ep.eq.gains.slice()
                 g[i] = Math.round(Math.max(-12, Math.min(12, v)) * 2) / 2
+                if (g[i] !== ep.eq.gains[i]) Sfx.slide((g[i] + 12) / 24, false)
                 ep.eq.set(g)
             }
             function commit() { ep.s.save("eqPreset", ""); ep.s.save("eqGains", ep.eq.gains.slice()) }
@@ -136,7 +137,7 @@ Item {
     // сила басу: окремо від кривої
     Rectangle {
         y: 262; width: ep.width; height: 38; radius: 19; color: Theme.fade(0.05)
-        T { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "Сила басу"; font.bold: true }
+        T { x: 16; anchors.verticalCenter: parent.verticalCenter; text: L.t("Сила басу"); font.bold: true }
         Slide {
             cfg: ep.cfg; x: 110; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter
             value: ep.eq.bass / 12
@@ -151,10 +152,10 @@ Item {
             model: ep.presets
             Btn {
                 required property var modelData
-                width: (ep.width - 21) / 4; label: modelData[0]; on: ep.cfg.eqPreset === modelData[0]
+                width: (ep.width - 21) / 4; label: L.t(modelData[0]); on: ep.cfg.eqPreset === modelData[0]
                 onClicked: ep.choose(modelData[0], modelData[1])
             }
         }
     }
-    T { anchors.centerIn: graph; visible: ep.eq.failed; text: "Еквалайзер не запустився, дивись термінал" }
+    T { anchors.centerIn: graph; visible: ep.eq.failed; text: L.t("Еквалайзер не запустився, дивись термінал") }
 }

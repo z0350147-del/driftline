@@ -11,18 +11,18 @@ Item {
 
     // з якої теми починається кожна група (за порядком у themes.txt)
     readonly property var starts: ({
-        "Obsidian": ["Класичні темні", "#8a8f98"], "PaperColor Light": ["Світлі", "#f2f2f2"],
-        "Garnet": ["Червоні", "#f38ba8"], "Amber": ["Янтарні та золоті", "#f9c35c"],
-        "Sphene": ["Зелені", "#8fd68a"], "Chrysocolla": ["Бірюзові", "#4fd0c0"],
-        "Larimar": ["Сині", "#6f9cf5"], "Onyx": ["Фіолетові та нічні", "#b79cf7"],
-        "Sugilite": ["Рожеві", "#f57fc8"]
+        "Obsidian": [L.t("Класичні темні"), "#8a8f98"], "PaperColor Light": [L.t("Світлі"), "#f2f2f2"],
+        "Garnet": [L.t("Червоні"), "#f38ba8"], "Amber": [L.t("Янтарні та золоті"), "#f9c35c"],
+        "Sphene": [L.t("Зелені"), "#8fd68a"], "Chrysocolla": [L.t("Бірюзові"), "#4fd0c0"],
+        "Larimar": [L.t("Сині"), "#6f9cf5"], "Onyx": [L.t("Фіолетові та нічні"), "#b79cf7"],
+        "Sugilite": [L.t("Рожеві"), "#f57fc8"]
     })
     readonly property var model_: {
         const groups = []
         let g = null
         for (const t of themes) {
             if (starts[t[0]] || !g) {
-                const info = starts[t[0]] || ["Знайдені", "#8a8f98"]
+                const info = starts[t[0]] || [L.t("Знайдені"), "#8a8f98"]
                 g = { title: info[0], dot: info[1], list: [] }
                 groups.push(g)
             }
@@ -31,7 +31,7 @@ Item {
         const rows = [], chips = []
         if (!query || "matugen".includes(query)) {
             chips.push({ title: "Matugen", dot: "", at: rows.length })
-            rows.push({ type: "head", title: "Зі шпалери", count: 0 }, { type: "matu" })
+            rows.push({ type: "head", title: L.t("Зі шпалери"), count: 0 }, { type: "matu" })
         }
         for (const gr of groups) {
             chips.push({ title: gr.title, dot: gr.dot, at: rows.length })
@@ -57,6 +57,7 @@ Item {
             MouseArea {
                 id: m; anchors.fill: parent; hoverEnabled: true
                 onClicked: {
+                    Sfx.pick()
                     const from = list.contentY
                     list.positionViewAtIndex(parent.modelData.at, ListView.Beginning)
                     const to = list.contentY
@@ -98,7 +99,7 @@ Item {
                 }
                 Rectangle { anchors.fill: parent; color: "#99000000" }
                 T { x: 22; y: 24; text: "Matugen"; color: "#ffffff"; font { pixelSize: 24; bold: true } }
-                T { x: 22; y: 62; text: tv.cfg.matugen ? "Увімкнено: кольори беруться зі шпалери" : "Клацни, щоб узяти кольори зі шпалери"; color: "#ddffffff" }
+                T { x: 22; y: 62; text: tv.cfg.matugen ? L.t("Увімкнено: кольори беруться зі шпалери") : L.t("Клацни, щоб узяти кольори зі шпалери"); color: "#ddffffff" }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter; spacing: -10
                     Repeater {
@@ -107,7 +108,7 @@ Item {
                     }
                 }
                 Rectangle { anchors.fill: parent; radius: 24; color: "transparent"; border { width: tv.cfg.matugen ? 3 : 0; color: tv.cfg.color1 } }
-                MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: tv.matugen() }
+                MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); tv.matugen() } }
             }
 
             Row {
@@ -148,7 +149,7 @@ Item {
                             x: 160; y: 56; width: 22; height: 22; radius: 11; color: card.acc
                             T { anchors.centerIn: parent; visible: card.current; text: "✓"; color: card.color; font.bold: true }
                         }
-                        MouseArea { id: a; anchors.fill: parent; hoverEnabled: true; onClicked: tv.picked(card.modelData) }
+                        MouseArea { id: a; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); tv.picked(card.modelData) } }
                     }
                 }
             }

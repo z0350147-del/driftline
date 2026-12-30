@@ -22,6 +22,7 @@ Rectangle {
     readonly property bool touched: stock !== undefined && !wide && (typeof stock === "number" ? Math.abs(cfg[o.key] - stock) > 0.001 : cfg[o.key] !== stock)
     readonly property string sub: (from ? from + (o.sub ? "  ·  " : "") : "") + (o.sub ?? "")
     function flip() {
+        Sfx.play(on ? "off" : "on")
         if (o.type === "widget") { changed("_widget", o.key); return }
         if (o.type === "flag") { changed(o.key, !on); return }
         const a = Array.from(cfg.columns)
@@ -60,8 +61,8 @@ Rectangle {
         scale: card.touched && hover.hovered ? 1 : 0; visible: scale > 0
         Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
         Icon { anchors.centerIn: parent; width: 13; height: 13; name: "restart" }
-        MouseArea { id: rm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: card.changed(card.o.key, card.stock) }
-        Rectangle { visible: rm.containsMouse; x: 28; anchors.verticalCenter: parent.verticalCenter; width: rt.implicitWidth + 18; height: 24; radius: 12; color: Theme.text; z: 5; T { id: rt; anchors.centerIn: parent; text: "Як було спочатку"; color: Theme.bg; font.pixelSize: 11 } }
+        MouseArea { id: rm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: { Sfx.pick(); card.changed(card.o.key, card.stock) } }
+        Rectangle { visible: rm.containsMouse; x: 28; anchors.verticalCenter: parent.verticalCenter; width: rt.implicitWidth + 18; height: 24; radius: 12; color: Theme.text; z: 5; T { id: rt; anchors.centerIn: parent; text: L.t("Як було спочатку"); color: Theme.bg; font.pixelSize: 11 } }
     }
 
     // ── керування праворуч ──
@@ -73,12 +74,12 @@ Rectangle {
             active: card.o.type === "choice" || card.o.type === "preset"; visible: active
             sourceComponent: Segment {
                 cfg: card.cfg
-                model: card.o.choices ?? [["Спокійно", 300], ["Жваво", 450], ["Пружно", 600]]
+                model: card.o.choices ?? [[L.t("Спокійно"), 300], [L.t("Жваво"), 450], [L.t("Пружно"), 600]]
                 value: card.cfg[card.o.key ?? "animationMs"]
                 onPicked: v => { if (card.o.type === "preset") { card.changed("animationMs", v); card.changed("overshoot", v === 300 ? 0 : v === 450 ? 1.1 : 2.2) } else card.changed(card.o.key, v) }
             }
         }
-        Btn { visible: card.o.type === "button" || card.o.type === "saved"; cfg: card.cfg; on: true; label: card.o.action ?? "Застосувати"; onClicked: card.changed(card.o.key ?? "_presetLoad", card.o.index) }
+        Btn { visible: card.o.type === "button" || card.o.type === "saved"; cfg: card.cfg; on: true; label: card.o.action ?? L.t("Застосувати"); onClicked: card.changed(card.o.key ?? "_presetLoad", card.o.index) }
         Btn { visible: card.o.type === "saved"; cfg: card.cfg; icon: "trash"; onClicked: card.changed("_presetDel", card.o.index) }
         Loader {
             active: card.o.type === "slider"; visible: active; anchors.verticalCenter: parent.verticalCenter
@@ -91,7 +92,8 @@ Rectangle {
                 }
                 Rectangle {
                     width: 84; height: 32; radius: 16; color: Theme.fade(0.08); anchors.verticalCenter: parent.verticalCenter
-                    readonly property real n: Number(card.cfg[card.o.key])
+                    property real n: Number(card.cfg[card.o.key])
+                    Behavior on n { SmoothedAnimation { velocity: -1; duration: 160 } }
                     T { anchors.centerIn: parent; font.bold: true; text: parent.n === 0 && card.o.zero ? card.o.zero : card.o.max <= 1 ? Math.round(parent.n * 100) + "%" : parent.n.toFixed(card.o.dec) + (card.o.unit ? " " + card.o.unit : "") }
                 }
             }
@@ -140,16 +142,16 @@ Rectangle {
             Component.onCompleted: Thumbs.warm(card.cfg.wallpaperDir || Thumbs.walls)
             WheelHandler { onWheel: w => strip.contentX = Math.max(0, Math.min(Math.max(0, strip.contentWidth - strip.width), strip.contentX - w.angleDelta.y)) }
             model: FolderListModel { folder: "file://" + (card.cfg.wallpaperDir || Thumbs.walls); nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]; showDirs: false; caseSensitive: false }
-            header: Item { width: desk.width + 12; height: 80; Btn { id: desk; anchors.verticalCenter: parent.verticalCenter; cfg: card.cfg; label: "Як на столі"; on: !card.cfg.lockWall; onClicked: card.changed("lockWall", "") } }
+            header: Item { width: desk.width + 12; height: 80; Btn { id: desk; anchors.verticalCenter: parent.verticalCenter; cfg: card.cfg; label: L.t("Як на столі"); on: !card.cfg.lockWall; onClicked: card.changed("lockWall", "") } }
             delegate: ClippingRectangle {
                 id: lp
                 required property string filePath
                 width: 138; height: 80; radius: 16; color: "transparent"
                 Thumb { anchors.fill: parent; path: lp.filePath; scale: lm.containsMouse ? 1.08 : 1; Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } } }
                 Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border { width: card.cfg.lockWall === lp.filePath ? 3 : 0; color: card.cfg.color1 } }
-                MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; onClicked: card.changed("lockWall", lp.filePath) }
+                MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); card.changed("lockWall", lp.filePath) } }
             }
         }
     }
-    T { visible: card.o.type === "lockpick"; x: 150; y: 16; text: "Коліщатко гортає"; font.pixelSize: 12; opacity: 0.5 }
+    T { visible: card.o.type === "lockpick"; x: title.x + title.width + 14; y: 16; text: L.t("Коліщатко гортає"); font.pixelSize: 12; opacity: 0.5 }
 }

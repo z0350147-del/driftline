@@ -7,6 +7,12 @@ Item {
     property color tint: Theme.text
     width: 20; height: 20
     readonly property var paths: ({
+        share: "M15.5 5.5 A2.5 2.5 0 1 0 20.5 5.5 A2.5 2.5 0 1 0 15.5 5.5 M15.5 18.5 A2.5 2.5 0 1 0 20.5 18.5 A2.5 2.5 0 1 0 15.5 18.5 M3.5 12 A2.5 2.5 0 1 0 8.5 12 A2.5 2.5 0 1 0 3.5 12 M8.2 10.8 L15.8 6.7 M8.2 13.2 L15.8 17.3",
+        mouse: "M12 3 A6 6 0 0 1 18 9 V15 A6 6 0 0 1 6 15 V9 A6 6 0 0 1 12 3 Z M12 7 V10.5",
+        head: "M4 17 V12 A8 8 0 0 1 20 12 V17 M4 14 H7.5 V20 H4 Z M16.5 14 H20 V20 H16.5 Z",
+        board: "M2.5 6 H21.5 V18 H2.5 Z M6 10 H6.1 M10 10 H10.1 M14 10 H14.1 M18 10 H18.1 M7.5 14.5 H16.5",
+        drive: "M7 9 H17 V21 H7 Z M9 9 V3 H15 V9 M11 6 H11.1 M13 6 H13.1",
+        phone: "M7 2.5 H17 V21.5 H7 Z M11 18.5 H13",
         crop: "M7 2 V17 H22 M2 7 H17 V22",
         pen: "M4 20 L5 15.5 L16 4.5 L19.5 8 L8.5 19 Z M13.5 7 L17 10.5",
         video: "M3 6 H15 V18 H3 Z M15 10.5 L21 7 V17 L15 13.5",

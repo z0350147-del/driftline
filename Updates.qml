@@ -20,6 +20,10 @@ Singleton {
     property string mode: ""        // ok, nogit, foreign, dirty
     property string phase: ""       // fetch, restart або порожньо
     property string error: ""       // net, offline, dirty, diverged, busy, broken, merge
+    // чому не вийшло, людськими словами
+    readonly property string why: ({ net: L.t("GitHub не відповідає. Перевір інтернет і спробуй ще раз"), offline: L.t("Не вдалося завантажити. Перевір інтернет"), busy: L.t("Спершу зупини запис екрана"),
+             broken: L.t("Нова версія не запустилась, тому повернув попередню"), merge: L.t("Git не зміг поставити нову версію, лишилась попередня"),
+             diverged: L.t("У твоїй копії є власні коміти, онови її через git"), dirty: L.t("У твоїй копії є змінені файли") })[error] ?? ""
     readonly property bool checking: ask.running
     readonly property bool busy: phase !== ""
 
@@ -42,7 +46,7 @@ Singleton {
 
     // «Що нового» українською: частина опису між заголовками
     readonly property var news: {
-        const t = known.notes ?? "", m = t.match(/##\s*Українською\s*\n([\s\S]*?)(?=\n##\s|$)/)
+        const t = known.notes ?? "", m = t.match(L.lang === "uk" ? /##\s*Українською\s*\n([\s\S]*?)(?=\n##\s|$)/ : /##\s*English\s*\n([\s\S]*?)(?=\n##\s|$)/)
         return (m ? m[1] : t).split("\n").map(l => l.replace(/^\s*[-*]\s+/, "").replace(/\*\*|`/g, "").trim()).filter(l => l)
     }
 
@@ -62,8 +66,9 @@ Singleton {
             u.keep({ tag: r.tag_name, notes: String(r.body ?? "").replace(/\r/g, ""), at: Date.now() })
             if (u.fresh && u.known.told !== u.known.tag && !u.cfg?.autoUpdate) {
                 u.keep({ told: u.known.tag })
-                u.say("Вийшов Driftline " + u.latest, "Кнопка «Оновити» в налаштуваннях")
+                u.say(L.t("Вийшов Driftline ") + u.latest, L.t("Кнопка «Оновити» в налаштуваннях"))
             }
+            u.look()
         } }
     }
     Process {
@@ -80,12 +85,12 @@ Singleton {
             if (Date.now() - since > 90000) { phase = ""; res.setText("idle") } else phase = w[0]
         } else if (w[0] === "done") {
             phase = ""; res.setText("idle")
-            say("Driftline оновлено до " + version, news[0] ?? "Усе готово")
+            keep({ report: version })
         } else if (w[0] === "fail") {
             phase = ""; error = w[2] ?? "merge"; res.setText("idle")
             // зламана версія сама більше не ставиться, лише кнопкою
             if (error !== "busy" && error !== "offline") keep({ skip: w[1] })
-            if (error === "broken") say("Оновлення не вдалося", "Повернув попередню версію")
+            if (error === "broken") say(L.t("Оновлення не вдалося"), L.t("Повернув попередню версію"))
         }
     }
     Timer { interval: 700; repeat: true; running: u.busy; onTriggered: res.reload() }

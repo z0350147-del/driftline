@@ -21,7 +21,7 @@ Item {
             .sort((a, b) => a.name.localeCompare(b.name))
         return mine.concat(rest).filter(a => !q || a.name.toLowerCase().includes(q))
     }
-    function type(text) { search.forceActiveFocus(); search.text += text }
+    function type(text) { search.forceActiveFocus(); search.text += text; Sfx.key(false) }
     function toggle(id) {
         changed("dockApps", chosen.indexOf(id) >= 0 ? chosen.filter(x => x !== id) : chosen.concat(id))
     }
@@ -42,6 +42,7 @@ Item {
         border { width: ti.activeFocus ? 2 : 0; color: p.cfg.color1 }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: ti.forceActiveFocus() }
         TextInput {
+            KeySound {}
             id: ti
             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
             verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
@@ -50,7 +51,7 @@ Item {
         T { x: 14; anchors.verticalCenter: parent.verticalCenter; visible: !ti.text; text: f.hint; opacity: 0.45 }
     }
 
-    Field { id: searchBox; width: parent.width; hint: "Знайти програму" }
+    Field { id: searchBox; width: parent.width; hint: L.t("Знайти програму") }
     readonly property alias search: searchBox.input
 
     GridView {
@@ -72,7 +73,7 @@ Item {
                 Image { anchors.horizontalCenter: parent.horizontalCenter; y: 10; width: 36; height: 36; sourceSize: Qt.size(72, 72); asynchronous: true; source: Quickshell.iconPath(cell.modelData.icon, "application-x-executable") }
                 T { x: 6; y: 56; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.name; font.pixelSize: 11 }
                 T { anchors.right: parent.right; anchors.rightMargin: 7; y: 4; visible: cell.on; text: area.containsMouse ? "✕" : "✓"; color: p.cfg.color1; font.bold: true }
-                MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: p.toggle(cell.modelData.id) }
+                MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); p.toggle(cell.modelData.id) } }
             }
         }
     }
@@ -80,13 +81,13 @@ Item {
     // своя кнопка: сайт або команда
     Row {
         y: parent.height - 44; spacing: 8
-        Field { id: nameBox; width: 200; hint: "Назва: YouTube" }
-        Field { id: commandBox; width: 470; hint: "Посилання https://… або команда" }
+        Field { id: nameBox; width: 200; hint: L.t("Назва: YouTube") }
+        Field { id: commandBox; width: 470; hint: L.t("Посилання https://… або команда") }
         Rectangle {
             width: 122; height: 36; radius: 18; color: p.cfg.color1
             opacity: name.text && command.text ? 1 : 0.45
-            T { anchors.centerIn: parent; text: "Додати"; color: Theme.bg; font.bold: true }
-            MouseArea { anchors.fill: parent; onClicked: p.addCustom() }
+            T { anchors.centerIn: parent; text: L.t("Додати"); color: Theme.bg; font.bold: true }
+            MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); p.addCustom() } }
         }
     }
     readonly property alias name: nameBox.input

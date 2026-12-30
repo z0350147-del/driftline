@@ -176,8 +176,8 @@ PanelWindow {
                     id: list
                     x: 6; y: 6; width: 208
                     Repeater {
-                        model: [["open", "Відкрити", true], ["new", "Ще одне вікно", dock.menuWins.length > 0], ["close", "Закрити", dock.menuWins.length > 0],
-                                ["kill", dock.confirmKill ? "Натисни ще раз" : "Завершити всі процеси", dock.menuWins.length > 0], ["settings", "Налаштування дока", true]].filter(m => m[2])
+                        model: [["open", L.t("Відкрити"), true], ["new", L.t("Ще одне вікно"), dock.menuWins.length > 0], ["close", L.t("Закрити"), dock.menuWins.length > 0],
+                                ["kill", dock.confirmKill ? L.t("Натисни ще раз") : L.t("Завершити всі процеси"), dock.menuWins.length > 0], ["settings", L.t("Налаштування дока"), true]].filter(m => m[2])
                         Rectangle {
                             required property var modelData
                             width: 208; height: 30; radius: 8
@@ -252,7 +252,7 @@ PanelWindow {
                     x: dock.pos === "left" ? parent.width + 12 : dock.pos === "right" ? -width - 12 : (parent.width - width) / 2
                     y: dock.vertical ? (parent.height - height) / 2 : dock.top ? parent.height + 12 : -height - 12
                     visible: trayArea.containsMouse
-                    T { id: trayTip; anchors.centerIn: parent; text: "Фонові програми"; font.pixelSize: 10 }
+                    T { id: trayTip; anchors.centerIn: parent; text: L.t("Фонові програми"); font.pixelSize: 10 }
                 }
                 MouseArea { id: trayArea; anchors.fill: parent; hoverEnabled: true; onClicked: { dock.menuOpen = false; dock.trayRequested() } }
             }

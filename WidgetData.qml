@@ -9,7 +9,7 @@ Scope {
     property var s
     signal lockRequested()
     property int upMin: 0
-    readonly property string uptime: Math.floor(upMin / 60) + " год " + upMin % 60 + " хв"
+    readonly property string uptime: Math.floor(upMin / 60) + L.t(" год ") + upMin % 60 + L.t(" хв")
     property var usage: ({})
     property string day: Qt.formatDate(new Date(), "yyyy-MM-dd")
     property var hist: ({ cpu: [], gpu: [], ram: [], disk: [], temp: [], down: [], up: [] })
@@ -17,11 +17,11 @@ Scope {
     readonly property var apps: Object.entries(usage).sort((a, b) => b[1] - a[1])
     readonly property real total: apps.reduce((n, a) => n + a[1], 0)
 
-    function span(sec) { const m = Math.floor(sec / 60); return (m >= 60 ? Math.floor(m / 60) + " год " : "") + m % 60 + " хв" }
+    function span(sec) { const m = Math.floor(sec / 60); return (m >= 60 ? Math.floor(m / 60) + L.t(" год ") : "") + m % 60 + L.t(" хв") }
     function appName(id) { return DesktopEntries.heuristicLookup(id)?.name ?? id.split(".").pop() }
     function value(k) { return k === "temp" ? s.cpuTemp / 100 : s[k] }
     function label(k) { return k === "temp" ? s.cpuTemp + "°" : Math.round(s[k] * 100) + "%" }
-    function detail(k) { return k === "cpu" ? s.cpuTemp + "°C" : k === "gpu" ? s.gpuTemp + "°C" : k === "ram" ? s.ramText : k === "disk" ? s.diskText : s.cpuTemp > 75 ? "Гаряче" : "Норма" }
+    function detail(k) { return k === "cpu" ? s.cpuTemp + "°C" : k === "gpu" ? s.gpuTemp + "°C" : k === "ram" ? s.ramText : k === "disk" ? s.diskText : s.cpuTemp > 75 ? L.t("Гаряче") : L.t("Норма") }
     function power(id) {
         if (id === "lock") { lockRequested(); return }
         Quickshell.execDetached(["systemctl", id])

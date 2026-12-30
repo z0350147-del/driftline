@@ -12,7 +12,7 @@ Item {
     property string look
     property bool live: true
     readonly property color accent: cfg.color1
-    readonly property var uk: Qt.locale("uk_UA")
+    readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     property real t: 0      // секунди від півночі
     function sync() { const n = new Date(); t = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds() }

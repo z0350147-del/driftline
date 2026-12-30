@@ -33,7 +33,7 @@ Rectangle {
                 width: cap.implicitWidth + 26; height: 34
                 Rectangle { anchors.fill: parent; radius: 17; color: Theme.fade(0.08); opacity: ma.containsMouse && g.at !== it.index ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 150 } } }
                 T { id: cap; anchors.centerIn: parent; text: it.modelData[0]; color: g.at === it.index ? Theme.bg : Theme.text; Behavior on color { ColorAnimation { duration: 200 } } scale: ma.pressed ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } } }
-                MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: g.picked(it.modelData[1]) }
+                MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); g.picked(it.modelData[1]) } }
             }
         }
     }

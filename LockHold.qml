@@ -41,7 +41,7 @@ Item {
     }
     LockText {
         anchors.horizontalCenter: parent.horizontalCenter; y: 76
-        text: m.pressed ? "Тримай… " + Math.round(r.done * 100) + "%" : r.label
+        text: m.pressed ? L.t("Тримай… ") + Math.round(r.done * 100) + "%" : r.label
         font.pixelSize: 12; opacity: m.containsMouse ? 1 : 0.75
     }
     NumberAnimation { id: go; target: r; property: "done"; to: 1; duration: 1400; onFinished: { r.done = 0; Quickshell.execDetached(r.cmd) } }

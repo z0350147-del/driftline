@@ -20,5 +20,5 @@ Rectangle {
         }
     }
     T { color: chip.on ? Theme.bg : Theme.text; anchors.centerIn: parent; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; text: chip.text }
-    MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: chip.clicked() }
+    MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); chip.clicked() } }
 }

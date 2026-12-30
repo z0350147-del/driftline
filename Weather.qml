@@ -11,7 +11,7 @@ Row {
     spacing: 10
     onVisibleChanged: if (visible) get.running = true
     function kind(k) { return k < 2 ? "sun" : k < 50 ? "cloud" : (k >= 71 && k < 78) || k === 85 || k === 86 ? "snow" : "rain" }
-    function name(k) { return k === 0 ? "Ясно" : k < 4 ? "Хмарно" : k < 50 ? "Туман" : kind(k) === "snow" ? "Сніг" : k < 95 ? "Дощ" : "Гроза" }
+    function name(k) { return k === 0 ? L.t("Ясно") : k < 4 ? L.t("Хмарно") : k < 50 ? L.t("Туман") : kind(k) === "snow" ? L.t("Сніг") : k < 95 ? L.t("Дощ") : L.t("Гроза") }
     function deg(t) { return Math.round(t) + "°" }
     function mins(iso) { return Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16)) }
     function tinted(a) { return Qt.rgba(accent.r, accent.g, accent.b, a) }
@@ -28,11 +28,11 @@ Row {
             GradientStop { position: 0; color: w.tinted(0.2) }
             GradientStop { position: 0.75; color: Theme.fade(0.07) }
         }
-        T { x: 20; y: 16; width: 170; text: w.cfg.city; font { pixelSize: 16; bold: true } }
-        T { x: 20; y: 38; text: w.cur ? w.name(w.cur.weather_code) : "Завантаження…"; opacity: 0.65 }
+        T { x: 20; y: 16; width: 170; text: L.t(w.cfg.city); font { pixelSize: 16; bold: true } }
+        T { x: 20; y: 38; text: w.cur ? w.name(w.cur.weather_code) : L.t("Завантаження…"); opacity: 0.65 }
         SkyIcon {
             x: 184; y: 24; width: 104; height: 104; tint: w.accent
-            sky: w.cur ? w.name(w.cur.weather_code) : "Хмарно"
+            sky: w.cur ? w.name(w.cur.weather_code) : L.t("Хмарно")
             night: w.cur?.is_day === 0
             running: w.visible && w.cfg.weatherAnim
         }
@@ -53,13 +53,13 @@ Row {
             Rectangle { y: 5; width: parent.width; height: 4; radius: 2; color: Theme.fade(0.12) }
             Rectangle { y: 5; width: parent.width * sun.k; height: 4; radius: 2; color: w.accent }
             Rectangle { x: (parent.width - 14) * sun.k; width: 14; height: 14; radius: 7; color: w.accent; border { width: 3; color: Theme.bg } }
-            T { y: 17; text: w.daily ? "Схід " + w.daily.sunrise[0].slice(11) : ""; font.pixelSize: 11; opacity: 0.6 }
-            T { y: 17; anchors.right: parent.right; text: w.daily ? "Захід " + w.daily.sunset[0].slice(11) : ""; font.pixelSize: 11; opacity: 0.6 }
+            T { y: 17; text: w.daily ? L.t("Схід ") + w.daily.sunrise[0].slice(11) : ""; font.pixelSize: 11; opacity: 0.6 }
+            T { y: 17; anchors.right: parent.right; text: w.daily ? L.t("Захід ") + w.daily.sunset[0].slice(11) : ""; font.pixelSize: 11; opacity: 0.6 }
         }
         Row {
             x: 10; y: 236; spacing: 6
             Repeater {
-                model: w.cur ? [["Відчувається", w.deg(w.cur.apparent_temperature)], ["Вологість", w.cur.relative_humidity_2m + "%"], ["Вітер", Math.round(w.cur.wind_speed_10m) + " км/год"]] : []
+                model: w.cur ? [[L.t("Відчувається"), w.deg(w.cur.apparent_temperature)], [L.t("Вологість"), w.cur.relative_humidity_2m + "%"], [L.t("Вітер"), Math.round(w.cur.wind_speed_10m) + L.t(" км/год")]] : []
                 Rectangle {
                     required property var modelData
                     width: 92; height: 54; radius: 16; color: Theme.fade(0.07)
@@ -127,7 +127,7 @@ Row {
                     transform: Appear { from: 20; delay: hour.index * 40; key: w.visible }
                     T {
                         anchors.horizontalCenter: parent.horizontalCenter; y: 10; font { pixelSize: 11; bold: hour.index === 0 }
-                        text: hour.index === 0 ? "Зараз" : hour.modelData.slice(11)
+                        text: hour.index === 0 ? L.t("Зараз") : hour.modelData.slice(11)
                         color: hour.index === 0 ? w.accent : Theme.text; opacity: hour.index === 0 ? 1 : 0.6
                     }
                     SkyIcon {
@@ -166,8 +166,8 @@ Row {
                         T {
                             x: 18; anchors.verticalCenter: parent.verticalCenter; font.bold: day.index === 0
                             text: {
-                                if (day.index === 0) return "Сьогодні"
-                                const s = Qt.locale("uk_UA").toString(new Date(day.modelData + "T12:00"), "dddd")
+                                if (day.index === 0) return L.t("Сьогодні")
+                                const s = L.loc.toString(new Date(day.modelData + "T12:00"), "dddd")
                                 return s[0].toUpperCase() + s.slice(1)
                             }
                         }

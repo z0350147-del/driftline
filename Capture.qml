@@ -33,7 +33,7 @@ Scope {
     Process {
         id: grab
         stdout: StdioCollector { onStreamFinished: {
-            const p = text.split("@@"); if (p.length < 2) { cap.tools.told("shot", "Знімок не вдався", "✕"); return }
+            const p = text.split("@@"); if (p.length < 2) { cap.tools.told("shot", L.t("Знімок не вдався"), "✕"); return }
             const m = JSON.parse(p[1]).find(o => o.name === cap.screen.name), on = [m.activeWorkspace.id, m.specialWorkspace.id].filter(n => n)
             cap.ratio = m.scale
             view.wins = JSON.parse(p[0]).filter(w => w.mapped && !w.hidden && on.indexOf(w.workspace.id) >= 0).sort((a, b) => (b.workspace.id < 0) - (a.workspace.id < 0) || b.floating - a.floating || a.focusHistoryID - b.focusHistoryID)
@@ -81,7 +81,7 @@ Scope {
             Text { id: digit; anchors.centerIn: parent; anchors.verticalCenterOffset: -8; text: count.left; color: "#ffffff"; font { pixelSize: 84; bold: true }
                 onTextChanged: beat.restart()
                 NumberAnimation { id: beat; target: digit; property: "scale"; from: 1.6; to: 1; duration: 420; easing.type: Easing.OutBack } }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 134; text: "клац: скасувати"; color: "#99ffffff"; font.pixelSize: 11 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 134; text: L.t("клац: скасувати"); color: "#99ffffff"; font.pixelSize: 11 }
             MouseArea { anchors.fill: parent; onClicked: { count.stop(); count.left = 0 } }
         }
     }
@@ -116,7 +116,7 @@ Scope {
                     [ -n "$(printf %s "$x" | tr -d '[:space:]')" ] || { echo none; exit; }
                     printf %s "$x" | wl-copy >/dev/null 2>&1; echo text;;
             esac`, "sh", j.action, still, geo, dir, live ? "live" : "still", screen.name, j.w * j.h * k * k > 700000 ? "100%" : "200%"]
-        if (j.action === "text") tools.told("text", "Читаю текст", "…")
+        if (j.action === "text") tools.told("text", L.t("Читаю текст"), "…")
         landLate = live; maker.running = true
     }
     property bool landLate: false
@@ -124,14 +124,14 @@ Scope {
         id: maker
         stdout: StdioCollector { onStreamFinished: {
             const r = text.trim(), j = cap.job
-            if (r === "text") cap.tools.told("text", "Текст скопійовано", "✓")
-            else if (r === "none") cap.tools.told("text", "Тексту не видно", "✕")
+            if (r === "text") cap.tools.told("text", L.t("Текст скопійовано"), "✓")
+            else if (r === "none") cap.tools.told("text", L.t("Тексту не видно"), "✕")
             else if (r.startsWith("edit ")) cap.draw(r.slice(5), "")
             else if (r.startsWith("file ") || r === "copied") {
-                cap.made = { file: r === "copied" ? "" : r.slice(5), thumb: cap.dir + "/driftline-crop.png", text: r === "copied" ? "Скопійовано" : "Збережено", video: false, w: j.w, h: j.h, at: Date.now() }
+                cap.made = { file: r === "copied" ? "" : r.slice(5), thumb: cap.dir + "/driftline-crop.png", text: r === "copied" ? L.t("Скопійовано") : L.t("Збережено"), video: false, w: j.w, h: j.h, at: Date.now() }
                 cap.ready = true
                 if (cap.waiting || cap.landLate) cap.show()
-            } else cap.tools.told("shot", "Знімок не вдався", "✕")
+            } else cap.tools.told("shot", L.t("Знімок не вдався"), "✕")
         } }
     }
     // весь екран одразу, без вікна вибору
@@ -153,7 +153,7 @@ Scope {
         id: film
         property string file
         command: ["sh", "-c", 't=$2/driftline-film.jpg; ffmpeg -v error -y -ss 0.3 -i "$1" -frames:v 1 "$t" 2>/dev/null || ffmpeg -v error -y -i "$1" -frames:v 1 "$t"; magick identify -format "%w %h" "$t"', "sh", film.file, cap.dir]
-        stdout: StdioCollector { onStreamFinished: { const n = text.trim().split(" ").map(Number); cap.made = { file: film.file, thumb: cap.dir + "/driftline-film.jpg", text: "Відео готове", video: true, w: n[0] || 16, h: n[1] || 9, at: Date.now() }; cap.show() } }
+        stdout: StdioCollector { onStreamFinished: { const n = text.trim().split(" ").map(Number); cap.made = { file: film.file, thumb: cap.dir + "/driftline-film.jpg", text: L.t("Відео готове"), video: true, w: n[0] || 16, h: n[1] || 9, at: Date.now() }; cap.show() } }
     }
 
     // ── картка ──
