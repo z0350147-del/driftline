@@ -25,6 +25,8 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 - **Auto theme**: light by day, dark after sunset.
 - **Calendar** from Google (read-only) or CalDAV: iCloud, Nextcloud, Fastmail.
 - **VPN**: WireGuard and OpenVPN (needs `networkmanager-openvpn`) next to Wi-Fi.
+- **AI chat** in the main menu: OpenAI, Claude or Gemini with your own key, or Ollama on your computer. The key stays in a file only you can read, and the chat sees only what you type.
+- **Add-ons** page in the settings: turn the AI chat and the terminal look on or off.
 - **Emoji** with search in five languages. If the Apple Color Emoji font is installed they look like on iPhone; it is not included here.
 - **Also**: notes, dock, launcher, clipboard history, lock screen, polkit prompt, tray, volume display.
 
@@ -100,17 +102,19 @@ Full list: `SUPER + F1`. The Driftline ones can be changed in Settings, under Ke
 
 ## Updating
 
-Open Settings and choose **Updates**. It shows your version and what is new, and the **Update** button installs the latest release and restarts the shell. If the new version does not start, the previous one comes back.
+When a new version is out, a notification appears. Hold its **Update** button, or hold the one in Settings, under **Updates**. That is all: the shell downloads the release, adds any programs the new version needs (it asks for your password in its own window), restarts and shows what is new. If the new version does not start, the previous one comes back.
+
+You never need git or the installer for this. If you changed Driftline files yourself, your changes are kept. A copy downloaded as a ZIP updates the same way. If a program is missing, the same page offers to add it.
 
 Automatic updates are off by default. When on, they wait until the screen is unlocked and no recording or fullscreen window is running.
-
-The button works for a git clone without your own changes to the code. If you have 1.0, run `git pull` in the Driftline folder once and restart the shell.
 
 ## Network
 
 New versions: the shell asks GitHub every 6 hours. You can turn this off in Settings, under Updates.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) for the city set in Settings (at first it is guessed from your time zone, without the internet). Lyrics come from [LRCLIB](https://lrclib.net): the track title and artist are sent only while lyrics are on screen.
+
+AI chat: nothing is sent until you add a key and write something. Then your messages go straight to the service you chose: OpenAI, Anthropic (Claude) or Google (Gemini). With Ollama they stay on your computer. Keys are in `~/.local/state/driftline/ai-keys.json`, readable only by you. For some Claude models, a refused question may be answered by another Claude model.
 
 Calendars: if you connect one, the shell contacts only the address you gave, every 15 minutes. The address and app password are stored in a separate file only you can read, outside the project folder.
 

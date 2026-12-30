@@ -25,9 +25,10 @@ Scope {
     NotificationServer {
         id: server
         inlineReplySupported: true
+        actionsSupported: true
         imageSupported: true
         onNotification: n => {
-            if (!n.transient) root.received({ app: n.appName || L.t("Інше"), icon: n.appIcon || n.desktopEntry || "", text: n.summary, body: n.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 200), at: Date.now() }); n.tracked = !root.dnd
+            if (!n.transient) root.received({ app: n.appName || L.t("Інше"), icon: n.appIcon || n.desktopEntry || "", text: n.summary, desk: n.desktopEntry || "", body: n.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 200), at: Date.now() }); n.tracked = !root.dnd
             if (n.tracked && root.opts.notifSound) Quickshell.execDetached(["pw-play", Quickshell.shellPath("assets/tones/" + (root.opts.notifTone || "notify") + ".wav")])
         }
     }
@@ -93,6 +94,8 @@ Scope {
                     required property int index
                     readonly property bool typing: root.replying === modelData
                     readonly property bool first: index === 0 && root.docked
+                    // нова версія Driftline: замість галочки кнопка, яку треба затиснути
+                    readonly property bool offer: modelData.hints[Updates.mark] === "update" && Updates.can && (Updates.fresh || Updates.busy)
 
                     // p: вихід краплі з острова, exit: повернення назад
                     property real p: 1
@@ -110,7 +113,7 @@ Scope {
                         timedOut = timeout
                         if (root.docked) back.start(); else finish()
                     }
-                    function finish() { if (timedOut) modelData.expire(); else modelData.dismiss() }
+                    function finish() { if (timedOut) modelData?.expire(); else modelData?.dismiss() }
 
                     readonly property real spread: {
                         const q = Math.max(0, Math.min(1, (p - 0.3) / 0.7)) - 1
@@ -172,17 +175,28 @@ Scope {
                     id: body
                     x: (card.width - width) / 2; width: column.width; height: parent.height
                     opacity: Math.max(0, Math.min(1, (card.p - 0.7) / 0.3)) * (1 - card.soft(card.exit / 0.22))
+                    // клац по картці відкриває програму, а якщо вона вміє, то й сам чат
+                    MouseArea {
+                        id: into
+                        width: parent.width; height: 84; hoverEnabled: true; enabled: !card.offer && !card.typing && !back.running
+                        readonly property var note: ({ desk: card.modelData.desktopEntry, app: card.modelData.appName })
+                        readonly property var act: card.modelData.actions.find(a => a.identifier === "default") ?? null
+                        readonly property bool can: !!act || Apps.known(note)
+                        cursorShape: can ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: if (can) { const a = act; Sfx.pick(); Apps.show(note, !!a); card.close(false); a?.invoke() }
+                    }
                     ClippingRectangle {
                         x: 16; y: 16; width: 52; height: 52; radius: 26; color: root.cfg.accent
                         Text { anchors.centerIn: parent; text: card.modelData.summary.charAt(0).toUpperCase(); color: "#000000"; font { pixelSize: 22; bold: true } }
                         Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: card.modelData.image }
                     }
-                    Text { x: 82; y: 16; width: 200; text: card.modelData.summary; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.alt("#ffffff", Theme.text); font { pixelSize: 16; bold: true } }
-                    Text { x: 290; y: 17; width: 90; text: card.modelData.appName; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.alt("#64a8ff", Theme.fade(0.6)); font.pixelSize: 13 }
-                    Text { x: 82; y: 42; width: 298; text: card.modelData.body; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Theme.alt("#d0d0d5", Theme.fade(0.75)); font.pixelSize: 14 }
+                    Text { x: 82; y: 16; width: card.offer ? 190 : 200; text: card.modelData.summary; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.alt("#ffffff", Theme.text); font { pixelSize: 16; bold: true } }
+                    Text { visible: !card.offer; x: 290; y: 17; width: 90; text: card.modelData.appName; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.alt("#64a8ff", Theme.fade(0.6)); font.pixelSize: 13 }
+                    Text { x: 82; y: 42; width: card.offer ? 190 : 298; text: !card.offer ? card.modelData.body : Updates.phase === "fetch" ? L.t("Завантажую оновлення") : Updates.phase === "pkgs" ? L.t("Доставляю програми") : Updates.phase === "restart" ? L.t("Перезапускаю панель") : Updates.why || card.modelData.body; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Theme.alt("#d0d0d5", Theme.fade(0.75)); font.pixelSize: 14 }
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 16; y: 20; spacing: 10
-                        Round { label: "✓"; onClicked: card.close(false) }
+                        HoldBtn { id: hold; visible: card.offer; cfg: root.opts; width: 146; height: 44; icon: Updates.busy ? "restart" : "down"; ink: Theme.alt("#ffffff", Theme.text); label: Updates.busy ? L.t("Оновлюю") : L.t("Оновити"); busy: Updates.busy; progress: Updates.progress; onHeld: Updates.run() }
+                        Round { label: card.offer ? "✕" : "✓"; onClicked: card.close(false) }
                         Round { label: "↩"; visible: card.modelData.hasInlineReply; onClicked: { root.replying = card.modelData; field.forceActiveFocus() } }
                     }
 
@@ -223,7 +237,7 @@ Scope {
 
                     }
                     // поки пишеш, сповіщення не зникає
-                    Timer { id: life; interval: root.opts.notifSec * 1000; running: !card.typing; onTriggered: card.close(true) }
+                    Timer { id: life; interval: (card.offer ? Math.max(20, root.opts.notifSec) : root.opts.notifSec) * 1000; running: !card.typing && !(card.offer && (hold.holding || Updates.busy)); onTriggered: card.close(true) }
                     Connections { target: card.modelData; function onBodyChanged() { back.stop(); card.exit = 0; life.restart() } }
                 }
             }

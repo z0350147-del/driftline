@@ -20,3 +20,7 @@ settings.json
 widgets.json
 base.lua
 desks.lua
+off.json
+off.lua
+kb.lua
+first.json

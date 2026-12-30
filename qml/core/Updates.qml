@@ -17,13 +17,17 @@ Singleton {
     property var known: ({})        // tag, notes, at, told, skip: пережило перезапуск
     readonly property string latest: (known.tag ?? "").replace(/^v/, "")
     readonly property bool fresh: newer(latest, version)
-    property string mode: ""        // ok, nogit, foreign, dirty
-    property string phase: ""       // fetch, restart або порожньо
-    property string error: ""       // net, offline, dirty, diverged, busy, broken, merge
+    property string mode: ""        // ok, dirty, zip; кнопка не чіпає own, foreign, nogit
+    readonly property bool can: ["", "ok", "dirty", "zip"].indexOf(mode) >= 0
+    property string lack: ""        // програми, яких бракує, через пробіл
+    property string phase: ""       // fetch, pkgs, restart або порожньо
+    readonly property real progress: phase === "fetch" ? 0.35 : phase === "pkgs" ? 0.65 : phase === "restart" ? 0.95 : 0
+    property string error: ""       // net, offline, dirty, diverged, busy, broken, merge, pkgs
     // чому не вийшло, людськими словами
     readonly property string why: ({ net: L.t("GitHub не відповідає. Перевір інтернет і спробуй ще раз"), offline: L.t("Не вдалося завантажити. Перевір інтернет"), busy: L.t("Спершу зупини запис екрана"),
              broken: L.t("Нова версія не запустилась, тому повернув попередню"), merge: L.t("Git не зміг поставити нову версію, лишилась попередня"),
-             diverged: L.t("У твоїй копії є власні коміти, онови її через git"), dirty: L.t("У твоїй копії є змінені файли") })[error] ?? ""
+             diverged: L.t("У твоїй копії є власні коміти, онови її через git"), dirty: L.t("Не зміг зберегти твої зміни в коді, тому нічого не чіпав"),
+             pkgs: L.t("Програми не доставились. Онови систему (pacman -Syu) і затисни ще раз") })[error] ?? ""
     readonly property bool checking: ask.running
     readonly property bool busy: phase !== ""
 
@@ -34,15 +38,26 @@ Singleton {
     }
     function keep(o) { known = Object.assign({}, known, o); store.setText(JSON.stringify(known)) }
     function check() { if (busy || ask.running) return; error = ""; look(); ask.running = true }
-    function look() { probe.running = true }
-    function run() {
-        if (busy || !fresh) return
+    function look() { probe.running = true; needs.running = true }
+    function run(auto) {
+        if (busy || !fresh || !can) return
         if (!calm) { error = "busy"; return }
         error = ""; phase = "fetch"; since = Date.now()
         res.setText("fetch " + known.tag)
-        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/update.sh"), "run", Quickshell.shellPath(""), known.tag, String(Quickshell.processId), result])
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/update.sh"), "run", Quickshell.shellPath(""), known.tag, String(Quickshell.processId), result, auto === true ? "auto" : ""])
+    }
+    // доставити програми, яких бракує; пароль питає Polkit.qml
+    function supply() {
+        if (busy || !lack) return
+        error = ""; phase = "pkgs"; since = Date.now()
+        res.setText("pkgs -")
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/update.sh"), "fill", Quickshell.shellPath(""), result])
     }
     function say(title, text) { Quickshell.execDetached(["notify-send", "-a", "Driftline", title, text]) }
+
+    // сповіщення з кнопкою, яку треба затиснути; малює її Notifications.qml
+    readonly property string mark: "x-driftline"
+    function offer() { Quickshell.execDetached(["notify-send", "-a", "Driftline", "-h", "string:" + mark + ":update", L.t("Вийшов Driftline ") + latest, can ? L.t("Затисни, щоб оновити") : L.t("Подробиці в налаштуваннях, «Оновлення»")]) }
 
     // «Що нового» українською: частина опису між заголовками
     readonly property var news: {
@@ -66,7 +81,7 @@ Singleton {
             u.keep({ tag: r.tag_name, notes: String(r.body ?? "").replace(/\r/g, ""), at: Date.now() })
             if (u.fresh && u.known.told !== u.known.tag && !u.cfg?.autoUpdate) {
                 u.keep({ told: u.known.tag })
-                u.say(L.t("Вийшов Driftline ") + u.latest, L.t("Кнопка «Оновити» в налаштуваннях"))
+                u.offer()
             }
             u.look()
         } }
@@ -76,20 +91,33 @@ Singleton {
         command: ["bash", Quickshell.shellPath("scripts/update.sh"), "mode", Quickshell.shellPath("")]
         stdout: StdioCollector { onStreamFinished: u.mode = text.trim() }
     }
+    Process {
+        id: needs
+        command: ["bash", Quickshell.shellPath("scripts/update.sh"), "lack", Quickshell.shellPath("")]
+        stdout: StdioCollector { onStreamFinished: u.lack = text.trim() }
+    }
 
     // ── що каже update.sh; він переживає перезапуск панелі ──
     property real since: Date.now()
+    property string said: ""
     function heard(w) {
-        if (w[0] === "fetch" || w[0] === "restart") {
+        if (w.join(" ") !== said) { said = w.join(" "); since = Date.now() }
+        if (w[0] === "fetch" || w[0] === "pkgs" || w[0] === "restart") {
             // скрипт зник разом із комп'ютером: не чекаємо вічно
             if (Date.now() - since > 200000) { phase = ""; res.setText("idle") } else phase = w[0]
         } else if (w[0] === "done") {
             phase = ""; res.setText("idle")
             keep({ report: version })
+            if (w[2] === "kept") say(L.t("Твої зміни в коді не підійшли до нової версії"), L.t("Вони цілі, лежать у ") + "~/.local/state/driftline/changes")
+        } else if (w[0] === "filled") {
+            phase = ""; res.setText("idle"); look()
+            say(L.t("Програми доставлено"), L.t("Тепер працює все"))
+        } else if (w[0] === "idle") {
+            phase = ""
         } else if (w[0] === "fail") {
             phase = ""; error = w[2] ?? "merge"; res.setText("idle")
             // зламана версія сама більше не ставиться, лише кнопкою
-            if (error !== "busy" && error !== "offline") keep({ skip: w[1] })
+            if (error !== "busy" && error !== "offline" && error !== "pkgs") keep({ skip: w[1] })
             if (error === "broken") say(L.t("Оновлення не вдалося"), L.t("Повернув попередню версію"))
         }
     }
@@ -103,7 +131,7 @@ Singleton {
         onTriggered: {
             if (!u.watching || u.busy) return
             if (Math.abs(Date.now() - (u.known.at ?? 0)) > 6 * 3600000 && Date.now() - u.tried > 1800000) { u.tried = Date.now(); u.check(); return }
-            if (u.cfg.autoUpdate && u.fresh && u.mode === "ok" && u.quiet && u.known.skip !== u.known.tag && Date.now() - u.pushed > 1800000) { u.pushed = Date.now(); u.run() }
+            if (u.cfg.autoUpdate && u.fresh && u.mode === "ok" && u.quiet && u.known.skip !== u.known.tag && Date.now() - u.pushed > 1800000) { u.pushed = Date.now(); u.run(true) }
         }
     }
     property real tried: 0

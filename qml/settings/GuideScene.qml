@@ -111,6 +111,21 @@ ClippingRectangle {
             }
             Icon { x: ball.x + ball.width - 14; y: ball.y + 44; width: 20; height: 20; name: "cursor"; tint: "#ffffff" }
         }
+        // нове: питання, думає, відповідь друкується
+        Item {
+            anchors.fill: parent; visible: g.kind === "fresh"
+            Rectangle {
+                x: 270; y: 46; width: 130; height: 26; radius: 13; color: g.hue; opacity: g.step === 0 ? 0 : 1; scale: g.step === 0 ? 0.7 : 1; transformOrigin: Item.Right
+                Behavior on opacity { NumberAnimation { duration: 220 } } Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutBack } }
+                Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 102; height: 5; radius: 2.5; color: Theme.bg; opacity: 0.7 }
+            }
+            Rectangle {
+                x: 60; y: 82; width: 250; height: 66; radius: 18; color: "#cc000000"; opacity: g.step >= 1 ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 260 } }
+                Icon { x: 14; y: 14; width: 18; height: 18; name: "spark"; tint: g.hue; rotation: g.step * 90; Behavior on rotation { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } } }
+                Repeater { model: [180, 150, 96]; Rectangle { required property int modelData; required property int index; x: 44; y: 16 + index * 14; height: 5; radius: 2.5; color: "#aaffffff"
+                    width: g.step >= 2 ? modelData : 0; Behavior on width { SequentialAnimation { PauseAnimation { duration: g.step >= 2 ? index * 260 : 0 } NumberAnimation { duration: 380; easing.type: Easing.OutCubic } } } } }
+            }
+        }
         // музика
         Row {
             visible: g.kind === "sound"; anchors.horizontalCenter: parent.horizontalCenter; y: 58; spacing: 7

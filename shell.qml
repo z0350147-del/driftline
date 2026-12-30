@@ -6,6 +6,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import QtQuick
 import qs.qml.core
+import qs.qml.ai
 import qs.qml.island
 import qs.qml.menu
 import qs.qml.apps
@@ -93,7 +94,7 @@ ShellRoot {
     signal measured()           // прийшли свіжі дані про систему
     function say(icon, text) { capsule.flash(icon, text, "✓") }
     WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
-    IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else { root.sit(); dash.tab = tab; root.open = true } } }
+    IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else { root.sit(); dash.tab = tab === 9 && !cfg.aiTab ? 0 : tab; root.open = true } } }
     Tools { id: toolsKit; cfg: root.theme; onCapture: (video, quick) => snapper.start(video, quick); onWholeScreen: snapper.full(); onPickColor: pipette.start(); onTold: (icon, text, right) => capsule.flash(icon, text, right) }
     Agenda { id: agendaKit; onDue: (text, time) => capsule.flash("calendar", text, time) }
     // історія сповіщень переживає перезапуск; лежить у теці стану, не в проєкті
@@ -191,6 +192,7 @@ ShellRoot {
         else if (key === "_widgetEditLock") { prefs.open = false; desk.start(true) }
         else if (key === "_looks") prefs.openLooks(value)
         else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
+        else if (key === "_away") prefs.open = false
         else if (key === "_link") { prefs.open = false; Screens.run(["xdg-open", value]) }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
         else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), "--random"])
@@ -239,6 +241,8 @@ ShellRoot {
     Connections { target: desk; function onEditChanged() { Sfx.panel(desk.edit) } }
     Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock") } }
     Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
+    // відповідь дописалась, поки меню закрите
+    Connections { target: Ai; function onAnswered() { if (!root.open) capsule.flash("spark", L.t("ШІ відповів"), "") } }
     // оновлення перезапускає панель, тож має знати, коли не заважає
     Binding { target: Updates; property: "cfg"; value: root.theme }
     UpdateCard { id: updCard; cfg: root.theme; may: Updates.quiet && !root.booting }
@@ -414,6 +418,7 @@ ShellRoot {
             property int cursorHide: 0
             property bool cursorTyping: false
             property bool driftTerm: false
+            property bool aiTab: true           // вкладка «ШІ» в меню
         }
     }
     Trim { cfg: root.theme; ready: once.seen; onUndo: root.save("driftTerm", false); onCursorUndo: id => root.save("cursorLook", id) }
@@ -442,7 +447,7 @@ ShellRoot {
                 root.ramText = ((mem[0] - mem[1]) / 1048576).toFixed(1) + L.t(" ГБ")
                 root.disk = df[0] / df[1]
                 root.diskText = Math.round(df[0] / 1048576) + L.t(" ГБ")
-                root.gpuOn = Number(l[4]) >= 0; root.gpu = Math.max(0, Number(l[4])) / 100
+                root.gpuOn = Number(l[4]) >= 0; root.gpu = p ? root.gpu * 0.5 + Math.max(0, Number(l[4])) / 200 : Math.max(0, Number(l[4])) / 100
                 root.cpuTemp = Number(l[5]) / 1000
                 root.gpuTemp = Number(l[6]) / 1000
                 if (root.layout === "?") root.layout = l[7] || "?"
