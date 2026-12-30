@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Driftline: an animated desktop shell for Hyprland</title>
+<meta name="description" content="Driftline is a free desktop shell for Hyprland, built with Quickshell. An island, a dock, 74 widget looks, 94 themes, a lock screen and a launcher, all animated.">
+<meta name="theme-color" content="#140f24">
+<link rel="canonical" href="https://z0350147-del.github.io/driftline/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Driftline: an animated desktop shell for Hyprland">
+<meta property="og:description" content="An island, a dock, 74 widget looks and 94 themes. Free and open source.">
+<meta property="og:url" content="https://z0350147-del.github.io/driftline/">
+<meta property="og:image" content="https://z0350147-del.github.io/driftline/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="font/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i="skip">Skip to content</a>
+
+<!-- меню сайту: той самий острів -->
+<header class="island" id="island">
+  <div class="bar">
+    <a class="mark" href="#top" aria-label="Driftline"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo"/></svg></a>
+    <nav class="dots" id="dots" aria-label="Sections" data-ia="sections"></nav>
+    <button class="toggle" id="toggle" aria-expanded="false" aria-controls="menu"><span id="here" class="here">Driftline</span><time id="time">00:00</time><span class="vh" data-i="menu">Menu</span></button>
+  </div>
+  <div class="event" id="event" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path id="evIcon"/></svg><span id="evText"></span><b id="evRight"></b></div>
+  <div class="vh" id="say" role="status"></div>
+  <div class="menu" id="menu" inert>
+    <div class="menu-in">
+      <nav class="links" id="links" aria-label="Menu" data-ia="menu"></nav>
+      <div class="opts">
+        <div class="seg" role="group" aria-label="Language" data-ia="language"><button data-lang="en" lang="en">English</button><button data-lang="uk" lang="uk">Українська</button></div>
+        <button class="sw" id="motion" role="switch" aria-checked="true"><span data-i="motion">Motion</span><i></i></button>
+        <button class="sw" id="sound" role="switch" aria-checked="true"><span data-i="sounds">Sounds</span><i></i></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top" data-name="Driftline">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <h1 class="float" data-i="h1">A Hyprland desktop that drifts</h1>
+    <p data-i="lead">Driftline is a free shell for Hyprland: an island, a dock, widgets, a lock screen and a launcher. Everything moves smoothly, and you can change all of it.</p>
+    <div class="cta">
+      <a class="btn main" href="#install" data-i="install">Install Driftline</a>
+      <button class="btn" id="watch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z"/></svg><span data-i="watch">Watch the video</span></button>
+    </div>
+    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.2</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
+  </div>
+</section>
+
+<section id="island-sec" class="wrap" data-name="Island" data-iname="nIsland">
+  <div class="head">
+    <h2 class="float" data-i="isH">One island instead of a bar</h2>
+    <p data-i="isP">It sits at the top and shows workspaces, time, weather and music. Click it and it opens into a menu. The one at the top of this page works the same way.</p>
+  </div>
+  <div class="tabs" id="isTabs" role="tablist" aria-label="Island pages" data-ia="isPages"></div>
+  <div class="screen" id="isScreen" role="tabpanel" aria-labelledby="ist0" tabindex="0"></div>
+  <div class="split">
+    <div>
+      <h3 data-i="evH">It tells you what just happened</h3>
+      <p data-i="evP">Press something and watch the top of the page. These are the real sounds of the shell.</p>
+    </div>
+    <div class="events" id="events"></div>
+  </div>
+</section>
+
+<section id="themes" class="wrap" data-name="Themes" data-iname="nThemes">
+  <div class="head">
+    <h2 class="float" data-i="thH">94 themes. Try them on this page</h2>
+    <p data-i="thP">In the shell a theme changes the island, menus, widgets, window borders and the kitty terminal. Here it recolours the whole site. Driftline can also take colours from your wallpaper.</p>
+  </div>
+  <div class="row">
+    <div class="seg" id="thFilter" role="group" aria-label="Filter themes" data-ia="filter"><button data-f="all" aria-pressed="true" data-i="all">All</button><button data-f="dark" aria-pressed="false" data-i="dark">Dark</button><button data-f="light" aria-pressed="false" data-i="light">Light</button></div>
+    <button class="btn small" id="thRandom" data-i="random">Surprise me</button>
+    <button class="btn small" id="thReset" data-i="reset">Back to Driftline</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Themes" data-ia="nThemes" tabindex="0"></div>
+</section>
+
+<section id="wallpapers" class="wrap" data-name="Wallpapers" data-iname="nWalls">
+  <div class="head">
+    <h2 class="float" data-i="waH">The wallpaper never just switches</h2>
+    <p data-i="waP">There are 11 transitions. This is the same shader the shell uses, so what you see here is what you get. Pick one, or click the picture to start from that spot.</p>
+  </div>
+  <button class="wall" id="wall" aria-label="Change the wallpaper" data-ia="waBtn"><canvas id="wallCanvas" width="1280" height="720"></canvas></button>
+  <div class="picks" id="fx" role="group" aria-label="Transitions" data-ia="waFx"></div>
+</section>
+
+<section id="widgets" class="wide" data-name="Widgets" data-iname="nWidgets">
+  <div class="head">
+    <h2 class="float" data-i="wiH">Put widgets where you like</h2>
+    <p data-i="wiP">74 looks: clocks, players, lyrics, system meters, weather, notes. They live on the desktop and on the lock screen. Drag these around, they snap to a grid just like in the editor.</p>
+  </div>
+  <div class="board" id="board"></div>
+  <p class="hint"><span data-i="wiHint">With a keyboard: Tab to a widget, arrows to move it.</span> <button class="link" id="wiReset" data-i="wiReset">Put them back</button></p>
+</section>
+
+<section id="music" class="wrap" data-name="Music" data-iname="nMusic">
+  <div class="head">
+    <h2 class="float" data-i="muH">Tune the sound, see the sound</h2>
+    <p data-i="muP">A 10-band equalizer with bass boost, lyrics in time with the song and four visualizer styles. Move the sliders or take a preset.</p>
+  </div>
+  <div class="eq">
+    <canvas id="viz" aria-hidden="true"></canvas>
+    <svg id="curve" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><path id="curveFill"/><path id="curveLine"/></svg>
+    <div class="bands" id="bands"></div>
+  </div>
+  <div class="picks" id="presets" role="group" aria-label="Presets" data-ia="presets"></div>
+</section>
+
+<section id="capture" class="wrap" data-name="Capture" data-iname="nCapture">
+  <div class="head">
+    <h2 class="float" data-i="caH">Print key, but good</h2>
+    <p data-i="caP">Select an area, a window or the whole screen. Take a photo or record video, draw on it, or copy the text out of the picture. Drag on the desktop below to select.</p>
+  </div>
+  <div class="shot" id="shot">
+    <img src="img/desk.webp" width="1600" height="900" loading="lazy" alt="Driftline desktop: a big ring clock, system meters, weather, calendar and a player over purple dunes and a moon" data-ialt="deskAlt">
+    <div class="sel" id="sel" tabindex="0" role="group" aria-label="Selected area. Arrows move it, Shift with arrows resizes it" data-ia="selA"><span id="size"></span><i></i><i></i><i></i><i></i></div>
+    <div class="flash" id="flash"></div>
+    <div class="fly" id="fly" aria-hidden="true"></div>
+  </div>
+  <div class="tools"><button class="btn main" id="snap"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 H7.5 L9 5.5 H15 L16.5 8 H20 V19 H4 Z M8.5 13 A3.5 3.5 0 1 0 15.5 13 A3.5 3.5 0 1 0 8.5 13"/></svg><span data-i="caBtn">Take the screenshot</span></button></div>
+</section>
+
+<section id="keys" class="wide" data-name="Keys" data-iname="nKeys">
+  <div class="head">
+    <h2 class="float" data-i="keH">Everything has a key</h2>
+    <p data-i="keP">Point at a line and see where to press. Most Driftline keys can be changed in Settings. SUPER is the key with the Windows logo.</p>
+  </div>
+  <div class="keyboard" id="keyboard" aria-hidden="true"></div>
+  <div class="picks" id="keTabs" role="tablist" aria-label="Topics" data-ia="topics"></div>
+  <div id="kePanel" role="tabpanel" tabindex="0"><p class="tip" id="keTip"></p><ul class="keylist" id="keList"></ul></div>
+</section>
+
+<section id="more" class="wrap" data-name="Also inside" data-iname="nMore">
+  <h2 class="float" data-i="moH">Also inside</h2>
+  <dl class="also">
+    <div><dt data-i="m1">Lock screen</dt><dd data-i="m1d">With its own widgets and wallpaper. Media keys work while it is locked.</dd></div>
+    <div><dt data-i="m2">Launcher</dt><dd data-i="m2d">Finds apps, files and windows, and counts: type 25*4.</dd></div>
+    <div><dt data-i="m3">Dock</dt><dd data-i="m3d">Hides by itself. Shows live previews of open windows.</dd></div>
+    <div><dt data-i="m4">Clipboard history</dt><dd data-i="m4d">Everything you copied. Click to copy it again.</dd></div>
+    <div><dt data-i="m5">Notes and calendar</dt><dd data-i="m5d">Type “14:30 call” and the island reminds you in time.</dd></div>
+    <div><dt data-i="m6">Password window</dt><dd data-i="m6d">Admin requests look like the rest of the desktop.</dd></div>
+    <div><dt data-i="m7">Five languages</dt><dd data-i="m7d">English, Ukrainian, Polish, German and Spanish.</dd></div>
+    <div><dt data-i="m8">Built-in guide</dt><dd data-i="m8d">Forgot a key? Press SUPER + F1.</dd></div>
+  </dl>
+</section>
+
+<section id="install" class="wrap" data-name="Install" data-iname="nInstall">
+  <div class="head">
+    <h2 class="float" data-i="inH">Install</h2>
+    <p data-i="inP">Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2, on one 1920×1080 monitor. Other setups are untested. Hyprland must use the Lua config, hyprland.lua.</p>
+  </div>
+  <ol class="steps">
+    <li><h3 data-i="s1">Install the packages</h3>
+      <div class="code"><pre tabindex="0"><code translate="no">sudo pacman -S --needed quickshell hyprland cava grim wl-clipboard cliphist \
+  imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng tesseract-data-ukr \
+  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire wireplumber python curl</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
+    <li><h3 data-i="s2">Download Driftline</h3>
+      <div class="code"><pre tabindex="0"><code translate="no">git clone https://github.com/z0350147-del/driftline ~/.config/driftline
+ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
+    <li><h3 data-i="s3">Look at it first, if you want</h3><p data-i="s3p">This starts the shell without touching your Hyprland config. Key bindings will not work yet.</p>
+      <div class="code"><pre tabindex="0"><code translate="no">qs -p ~/.config/driftline</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
+    <li><h3 data-i="s4">Turn it on</h3><p data-i="s4p">Add this line to the end of ~/.config/hypr/hyprland.lua, then log in again.</p>
+      <div class="code"><pre tabindex="0"><code translate="no">require("driftline")</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
+  </ol>
+  <div class="warn">
+    <h3 data-i="beH">Before you turn it on</h3>
+    <ul>
+      <li data-i="be1">driftline.lua replaces your bindings on the keys listed above and on a few SUPER + ALT combinations. It also sets window animations, rounding and border colours.</li>
+      <li data-i="be2">Stop other bars and notification daemons, such as Waybar, Mako or Dunst. They will compete.</li>
+      <li data-i="be3">Choosing a theme writes ~/.config/kitty/driftline.conf and adds one include line to kitty.conf.</li>
+    </ul>
+  </div>
+  <div class="faq">
+    <details name="faq"><summary data-i="q1">How do updates work?</summary><p data-i="a1">Open Settings, then Updates. The Update button installs the latest release and restarts the shell. If the new version does not start, the previous one comes back. Automatic updates are off until you turn them on. The button works if you installed with git and did not change the code.</p></details>
+    <details name="faq"><summary data-i="q2">What does it send to the internet?</summary><p data-i="a2">It asks GitHub about new versions every 6 hours, and you can turn that off. Weather comes from Open-Meteo for the city you set. Lyrics come from LRCLIB: the title and artist are sent only while lyrics are on screen.</p></details>
+    <details name="faq"><summary data-i="q3">Where are my settings?</summary><p data-i="a3">In settings.json and widgets.json next to the code. Git ignores both, so updates do not touch them.</p></details>
+    <details name="faq"><summary data-i="q4">How do I change the language?</summary><p data-i="a4">Settings, then Language and sounds. English is first.</p></details>
+    <details name="faq"><summary data-i="q5">Will it work on another distro or with several monitors?</summary><p data-i="a5">Maybe, but nobody has tested it. If you try, tell us on Discord how it went.</p></details>
+    <details name="faq"><summary data-i="q6">How do I remove it?</summary><p data-i="a6">Delete the require("driftline") line, the file ~/.config/hypr/driftline.lua and the folder ~/.config/driftline. If you changed themes, also delete the include driftline.conf line from kitty.conf.</p></details>
+  </div>
+</section>
+
+<section id="news" class="wrap" data-name="Versions" data-iname="nNews">
+  <h2 class="float" data-i="neH">What is new</h2>
+  <div id="releases"></div>
+</section>
+</main>
+
+<footer id="online" data-name="Find us" data-iname="nOnline">
+  <canvas id="scene2" aria-hidden="true"></canvas>
+  <div class="foot">
+    <h2 class="float" data-i="onH">Come and say hi</h2>
+    <p data-i="onP">Show your desktop, ask for help or tell us what broke.</p>
+    <div class="social">
+      <a class="btn main" href="https://discord.gg/mARAFPwsgU">Discord</a>
+      <a class="btn" href="https://t.me/driftline_hyprland">Telegram</a>
+      <a class="btn" href="https://www.tiktok.com/@driftline_hyprland">TikTok</a>
+      <a class="btn" href="https://github.com/z0350147-del/driftline">GitHub</a>
+    </div>
+    <p class="by"><span data-i="by">Made by Zhenya_top4k.</span> <a href="https://github.com/z0350147-del/driftline/blob/main/LICENSE" data-i="mit">MIT license</a></p>
+  </div>
+</footer>
+
+<dialog id="video" aria-label="Driftline video" data-ia="watch"><video controls playsinline preload="none" width="1280" height="720" poster="img/desk.webp"></video><button class="btn" id="closeVideo" data-i="close">Close</button></dialog>
+
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <clipPath id="lc"><circle cx="50" cy="50" r="49"/></clipPath>
+  <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 100 100"><g clip-path="url(#lc)"><path fill="#17233f" d="M0 0h100v100H0z"/><path class="w1" fill="var(--accent2)" opacity=".5" d="M-100 47q25-10 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/><g class="orb"><circle cx="52" cy="42" r="23" fill="var(--accent)" opacity=".2"/><circle cx="52" cy="42" r="13" fill="#fff"/></g><path class="w2" fill="url(#lg)" d="M-100 60q25 12 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/><path class="w3" fill="var(--accent2)" opacity=".9" d="M-100 76q25-9 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/></g></symbol>
+</defs></svg>
+<script src="data.js"></script>
+<script src="uk.js"></script>
+<script src="gl.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
