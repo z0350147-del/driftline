@@ -61,7 +61,7 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
       <a class="btn main" href="#install" data-i="install">Install Driftline</a>
       <button class="btn" id="watch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z"/></svg><span data-i="watch">Watch the video</span></button>
     </div>
-    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.4.3</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
+    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.5</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
   </div>
 </section>
 
@@ -168,6 +168,10 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
     <div><dt data-i="m14">Light under load</dt><dd data-i="m14d">When a game keeps the computer busy, moving widgets freeze and give the power back.</dd></div>
     <div><dt data-i="m15">Ready-made looks</dt><dd data-i="m15d">11 desktops and 12 lock screens. One click, and the whole screen changes.</dd></div>
     <div><dt data-i="m16">Cursors and terminal</dt><dd data-i="m16d">A choice of cursors, and kitty with fish in your theme colours, if you want them.</dd></div>
+    <div><dt data-i="m17">AI chat</dt><dd data-i="m17d">OpenAI, Claude or Gemini with your own key, or Ollama on your computer. It sees only what you type.</dd></div>
+    <div><dt data-i="m18">Click a notification</dt><dd data-i="m18d">It opens the app the message came from.</dd></div>
+    <div><dt data-i="m19">Keyboard layouts</dt><dd data-i="m19d">Add the languages you type in and choose the switch key, right in Settings.</dd></div>
+    <div><dt data-i="m20">Your keys</dt><dd data-i="m20d">Change a shortcut, add your own or remove any of them, even one from your Hyprland config.</dd></div>
   </dl>
 </section>
 
@@ -203,8 +207,8 @@ ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre
     </ul>
   </div>
   <div class="faq">
-    <details name="faq"><summary data-i="q1">How do updates work?</summary><p data-i="a1">Open Settings, then Updates. The Update button installs the latest release and restarts the shell. If the new version does not start, the previous one comes back. Automatic updates are off until you turn them on. The button works if you installed with git and did not change the code.</p></details>
-    <details name="faq"><summary data-i="q2">What does it send to the internet?</summary><p data-i="a2">It asks GitHub about new versions every 6 hours, and you can turn that off. Weather comes from Open-Meteo for the city you set. Lyrics come from LRCLIB: the title and artist are sent only while lyrics are on screen.</p></details>
+    <details name="faq"><summary data-i="q1">How do updates work?</summary><p data-i="a1">A notification tells you about a new version. Hold its Update button, or the one in Settings, Updates. The shell downloads everything, restarts and shows what is new. If the new version does not start, the previous one comes back. Automatic updates are off until you turn them on.</p></details>
+    <details name="faq"><summary data-i="q2">What does it send to the internet?</summary><p data-i="a2">It asks GitHub about new versions every 6 hours, and you can turn that off. Weather comes from Open-Meteo for the city you set. Lyrics come from LRCLIB: the title and artist are sent only while lyrics are on screen. If you use the AI chat, your messages go straight to the service whose key you added; with Ollama they stay on your computer.</p></details>
     <details name="faq"><summary data-i="q3">Where are my settings?</summary><p data-i="a3">In settings.json and widgets.json next to the code. Git ignores both, so updates do not touch them.</p></details>
     <details name="faq"><summary data-i="q4">How do I change the language?</summary><p data-i="a4">Settings, then Language and sounds. English is first.</p></details>
     <details name="faq"><summary data-i="q5">Will it work on another distro?</summary><p data-i="a5">Maybe, but nobody has tested it. If you try, tell us on Discord how it went.</p></details>
