@@ -532,6 +532,9 @@ ShellRoot {
         Rectangle {
             id: island
             focus: true
+            readonly property bool aiWorking: Ai.busy && !Ai.asking && !root.open
+            property real aiK: aiWorking ? 1 : 0
+            Behavior on aiK { NumberAnimation { duration: 360; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
             // "ковток", коли крапля повертається
             transform: [
                 Scale { id: belly; origin.x: island.width / 2; origin.y: 0 },
@@ -559,7 +562,7 @@ ShellRoot {
             Behavior on at { NumberAnimation { duration: 600; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
             x: 12 + (parent.width - width - 24) * at
             y: 6
-            width: root.open ? dash.implicitWidth + 28 : capsule.implicitWidth + 32
+            width: root.open ? dash.implicitWidth + 28 : capsule.implicitWidth + 32 + 58 * aiK
             height: root.open ? dash.implicitHeight + 28 : capsule.height + 4
             radius: root.open ? 46 : Math.min(28, (capsule.height + 4) / 2)
             Behavior on width { NumberAnimation { duration: cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: cfg.overshoot * 0.4 } }
@@ -577,6 +580,27 @@ ShellRoot {
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
+                color: "#0b1f4a"
+                opacity: island.aiK * 0.58
+                visible: opacity > 0
+                enabled: false
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: "#641c3a"
+                    opacity: 0.18
+                    SequentialAnimation on opacity {
+                        running: island.aiWorking
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.62; duration: 1300; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.18; duration: 1300; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
                 color: "transparent"
                 clip: true
                 MouseArea { anchors.fill: parent; onClicked: root.open = !root.open }
@@ -588,9 +612,37 @@ ShellRoot {
                     hovered: hover.hovered && !root.open
                     y: 2
                     anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.horizontalCenterOffset: -29 * island.aiK
                     opacity: root.open ? 0 : 1
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: root.open ? 60 : 220 } }
+                    Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+                }
+
+                Item {
+                    anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    width: 46; height: 24
+                    opacity: island.aiK
+                    scale: island.aiK
+                    transformOrigin: Item.Right
+                    visible: opacity > 0
+                    Rectangle {
+                        width: 7; height: 7; radius: 3.5
+                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                        color: "#89a8ff"
+                        SequentialAnimation on opacity {
+                            running: island.aiWorking
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+                        }
+                    }
+                    T {
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        text: "AI"
+                        color: "#e7ecff"
+                        font { pixelSize: 13; bold: true; letterSpacing: 1.5 }
+                    }
                 }
 
                 Dash {
