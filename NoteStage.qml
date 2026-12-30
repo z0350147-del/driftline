@@ -111,7 +111,7 @@ Item {
             Rectangle { visible: grp.g.list.length > 1; x: 14; y: 8; width: 592; height: 62; radius: 20; color: Theme.fade(0.05); opacity: grp.open ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 200 } } }
             Rectangle {
                 id: card
-                width: 620; height: 64; radius: 22; color: Qt.tint("#141416", Theme.fade(cm.containsMouse ? 0.12 : 0.07))
+                width: 620; height: 64; radius: 22; color: Qt.tint(Theme.alt("#141416", Theme.bg), Theme.fade(cm.containsMouse ? 0.12 : 0.07))
                 opacity: 1 - Math.abs(x) / 500
                 Behavior on x { enabled: !cm.drag.active; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                 MouseArea {

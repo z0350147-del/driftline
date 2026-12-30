@@ -131,7 +131,7 @@ Rectangle {
 
         BindsView { y: view.bodyY; width: 808; height: parent.height - y; cfg: view.cfg; visible: view.page === 13 && view.query === "" }
         DockPicker { id: picker; y: view.bodyY; width: 808; height: parent.height - y; visible: view.showPicker; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
-        ThemesView { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showThemes; cfg: view.cfg; themes: view.shownThemes; query: view.query; onPicked: t => view.picked(t); onMatugen: view.changed("_matugen", true) }
+        ThemesView { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showThemes; cfg: view.cfg; themes: view.shownThemes; query: view.query; onPicked: t => view.picked(t); onMatugen: view.changed("_matugen", true); onAuto: on => view.changed("_autoTheme", on) }
         WallPage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showWalls; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         GuidePage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.query === "" && view.page === 16; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         UpdatePage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.query === "" && view.page === 17; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }

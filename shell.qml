@@ -23,20 +23,58 @@ ShellRoot {
     onBootingChanged: if (!booting) hush.restart()
     Timer { id: hush; interval: 1500; onTriggered: Sfx.ready = true }
     property bool dnd: false
-    // колір острова й сповіщень; завжди темний, щоб білий текст читався
-    readonly property color skin: cfg.islandColor === "theme" ? Qt.darker(cfg.color1, 4.5) : cfg.islandColor === "glass" ? "#b8000000" : "#000000"
+    // колір острова й сповіщень; у світлій темі світлий, щоб текст читався
+    readonly property color skin: Theme.skin(cfg.islandColor, cfg.color1)
     property bool night: false
+    // ── хто слухає, знімає чи дивиться на екран ──
+    readonly property var privacy: privacyKit
+    Privacy { id: privacyKit; cfg: root.theme; recording: toolsKit.recording; onStarted: (icon, text, who) => capsule.flash(icon, text, who) }
+    // ── VPN ──
+    readonly property var vpn: vpnKit
+    Vpn { id: vpnKit; watch: root.open; onTold: (name, on) => { if (cfg.evNet) capsule.events.plug("shield", name, on, "VPN") } }
+    onNetChanged: vpnKit.refresh()
+    // ── автотема: вдень світла, увечері темна; міняє лише на межі, тож ручний вибір тримається до неї ──
+    readonly property bool daylight: { const p = (cfg.sun || "07:00-20:00").split("-"), t = Qt.formatTime(now, "HH:mm"); return t >= p[0] && t < p[1] }
+    onDaylightChanged: turnTheme()
+    function themeRow() { return cfg.matugen ? "matugen" : [L.t("Свої кольори"), cfg.background.slice(-6), cfg.textColor.slice(-6), cfg.color1.slice(-6)].join("|") }
+    function turnTheme() {
+        const phase = daylight ? "day" : "night"
+        if (!cfg.autoTheme || !file.loaded || cfg.autoPhase === phase) return
+        cfg.autoPhase = phase
+        const t = daylight ? cfg.themeDay : cfg.themeNight
+        cfg.matugenMode = daylight ? "light" : "dark"
+        if (t !== "matugen") { applyTheme(t.split("|"), true); return }
+        writer.stop(); file.writeAdapter(); paint.restart()
+    }
+    // matugen.sh читає налаштування з файла: даємо йому записатись
+    Timer { id: paint; interval: 400; onTriggered: Quickshell.execDetached(["bash", Quickshell.shellPath("matugen.sh")]) }
+    function autoTheme(on) {
+        cfg.autoTheme = on; cfg.autoPhase = ""
+        // теперішня тема стає денною або вечірньою, як їй личить
+        if (on) {
+            const light = Theme.light, mine = prefs.nameTheme(themeRow())
+            if (cfg.matugen) cfg.themeDay = cfg.themeNight = "matugen"
+            else if (light) cfg.themeDay = mine
+            else cfg.themeNight = mine
+            turnTheme()
+        } else cfg.matugenMode = "dark"
+        writer.restart()
+    }
     property string lastNote: ""
     property var notes: []
     property int unread: 0
     readonly property var tools: toolsKit
     readonly property var agenda: agendaKit
+    Binding { target: CalKit; property: "agenda"; value: agendaKit }
     property var wx: null       // повний прогноз для віджетів
     readonly property bool locked: locker.locked
+    // гра чи відео на весь екран: острова й стола не видно
+    readonly property bool covered: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    signal measured()           // прийшли свіжі дані про систему
     function say(icon, text) { capsule.flash(icon, text, "✓") }
     WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
     IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else { dash.tab = tab; root.open = true } } }
-    Tools { id: toolsKit; cfg: root.theme; onCapture: (video, quick) => snapper.start(video, quick); onWholeScreen: snapper.full(); onTold: (icon, text, right) => capsule.flash(icon, text, right) }
+    Tools { id: toolsKit; cfg: root.theme; onCapture: (video, quick) => snapper.start(video, quick); onWholeScreen: snapper.full(); onPickColor: pipette.start(); onTold: (icon, text, right) => capsule.flash(icon, text, right) }
     Agenda { id: agendaKit; onDue: (text, time) => capsule.flash("calendar", text, time) }
     // історія сповіщень переживає перезапуск; лежить у теці стану, не в проєкті
     FileView {
@@ -105,11 +143,16 @@ ShellRoot {
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    readonly property var presetKeys: ["color1", "color2", "background", "cardColor", "textColor", "radius", "cardRadius", "animationMs", "overshoot", "columns", "workspaces", "vizStyle", "wallpaper", "matugen", "wallAnim", "widgets", "lockWidgets"]
+    readonly property var presetKeys: ["color1", "color2", "background", "cardColor", "textColor", "radius", "cardRadius", "animationMs", "overshoot", "columns", "workspaces", "vizStyle", "wallpaper", "matugen", "wallAnim", "widgets", "lockWidgets", "lockLook"]
     function settingsOpen() { open = false; prefs.open = true }
     function save(key, value) {
         if (key.startsWith("_") && writer.running) { writer.stop(); file.writeAdapter() }
         if (key === "_setwall") Quickshell.execDetached(["bash", Quickshell.shellPath("wall.sh"), value])
+        else if (key === "_autoTheme") autoTheme(value)
+        else if (key === "_matugen" && cfg.autoTheme) {
+            // разом з автотемою: зі шпалери беремо і денні, і вечірні кольори
+            cfg.themeDay = cfg.themeNight = "matugen"; cfg.autoPhase = ""; turnTheme()
+        }
         else if (key === "_matugen") Quickshell.execDetached(["bash", Quickshell.shellPath("matugen.sh")])
         else if (key === "_wall") { prefs.open = false; picker.open = true }
         else if (key === "_widgetEdit") { prefs.open = false; desk.start(false) }
@@ -135,9 +178,10 @@ ShellRoot {
     Timer { id: shutter; interval: 700; onTriggered: snapper.start(false, "") }
     Timer { id: writer; interval: 300; onTriggered: file.writeAdapter() }
     property string weatherAt: ""
-    function applyTheme(t) {
+    function applyTheme(t, auto) {
         writer.stop()
         const light = parseInt(t[1].slice(0, 2), 16) > 128
+        if (cfg.autoTheme && !auto) { if (light) cfg.themeDay = t.slice(0, 4).join("|"); else cfg.themeNight = t.slice(0, 4).join("|") }
         cfg.color1 = "#" + t[3]; cfg.color2 = "#" + t[3]; cfg.matugen = false
         cfg.background = "#f2" + t[1]; cfg.textColor = "#" + t[2]
         cfg.cardColor = light ? "#14000000" : "#14ffffff"
@@ -184,7 +228,7 @@ ShellRoot {
             writeAdapter(); first.start()
         }
         onLoaded: {
-            root.begin()
+            root.begin(); Qt.callLater(root.turnTheme)
             try { const l = JSON.parse(widgetStore.text()); if (Array.isArray(l)) cfg.widgets = l } catch (e) {}
             if (!cfg.notifPos) cfg.notifPos = cfg.notifLeft ? "left" : "right"
             const at = cfg.lat + "," + cfg.lon
@@ -220,6 +264,13 @@ ShellRoot {
             property int nightTemp: 4500
             property string wallpaper: ""
             property bool matugen: false
+            property string matugenMode: "dark"
+            property bool autoTheme: false
+            property string autoPhase: ""
+            property string themeDay: "Latte|eff1f5|4c4f69|8839ef"
+            property string themeNight: "matugen"
+            property string sun: ""
+            property bool privacy: true
             property string wallpaperDir: ""
             property var eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
             property string eqPreset: "Рівно"
@@ -267,8 +318,9 @@ ShellRoot {
             property var widgets: []
             property var lockWidgets: []
             property bool lockClock: true
+            property var lockLook: ({})
+            property real lockDim: 1
             property var presets: []
-            property bool snow: true
             property bool dockOn: true
             property var dockApps: ["code", "firefox", "spotify", "org.telegram.desktop", "steam"]
             property string dockPos: "bottom"
@@ -298,7 +350,8 @@ ShellRoot {
 
     Process {
         id: stats
-        command: ["bash", Quickshell.shellPath("stats.sh")]
+        // розкладку питаємо лише спершу, далі її каже Hyprland
+        command: ["bash", Quickshell.shellPath("stats.sh")].concat(root.layout === "?" ? ["layout"] : [])
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n")
@@ -322,7 +375,8 @@ ShellRoot {
                 root.gpu = Number(l[4]) / 100
                 root.cpuTemp = Number(l[5]) / 1000
                 root.gpuTemp = Number(l[6]) / 1000
-                if (root.layout === "?") root.layout = l[7] ?? "?"
+                if (root.layout === "?") root.layout = l[7] || "?"
+                root.measured()
             }
         }
     }
@@ -340,12 +394,18 @@ ShellRoot {
         command: ["curl", "-sf", "--max-time", "10", "https://api.open-meteo.com/v1/forecast?latitude=" + cfg.lat + "&longitude=" + cfg.lon + "&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,is_day&forecast_hours=8&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=6&timezone=auto"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!text) return
-                root.wx = JSON.parse(text)
+                // мережі ще немає (вхід у сеанс): питаємо знову за хвилину, а не за пів години
+                let w = null
+                try { w = JSON.parse(text) } catch (e) {}
+                if (!w?.current) { again.restart(); return }
+                root.wx = w
+                const sun = w.daily?.sunrise?.[0] ? w.daily.sunrise[0].slice(11, 16) + "-" + w.daily.sunset[0].slice(11, 16) : ""
+                if (/^\d\d:\d\d-\d\d:\d\d$/.test(sun) && sun !== cfg.sun) { cfg.sun = sun; writer.restart() }
                 root.temp = Math.round(root.wx.current.temperature_2m) + "°C"
             }
         }
     }
+    Timer { id: again; interval: 60000; onTriggered: weather.running = true }
     Timer { interval: 1800000; running: true; repeat: true; onTriggered: { weather.running = true; upd.running = true } }
     Process { running: root.night; command: ["hyprsunset", "-t", String(cfg.nightTemp)] }
 
@@ -459,12 +519,13 @@ ShellRoot {
         }
     }
 
+    Pipette { id: pipette; cfg: root.theme; tools: toolsKit }
     Settings { id: prefs; cfg: root.theme; onPicked: t => root.applyTheme(t); onChanged: (k, v) => root.save(k, v) }
-    Wallpaper { source: cfg.wallpaper; cfg: root.theme; wait: root.booting }
+    Wallpaper { id: wall; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme; wait: root.booting }
     Timer { interval: Math.max(1, cfg.wallEvery) * 60000; repeat: true; running: cfg.wallEvery > 0 && !root.locked; onTriggered: root.save("_wallRandom", true) }
     // мініатюри шпалер готуються заздалегідь, після запуску
     Timer { interval: 5000; running: true; onTriggered: Thumbs.warm(cfg.wallpaperDir || Thumbs.walls) }
-    Picker { id: picker; cfg: root.theme }
+    Picker { id: picker; cfg: root.theme; desk: wall.shown; onChanged: (k, v) => root.save(k, v) }
     Dock { id: dockPanel; wait: root.booting; cfg: root.theme; skin: root.skin; onSettingsRequested: prefs.openPage(15); onTrayRequested: trayPanel.toggle() }
     Tray { id: trayPanel; dock: dockPanel; cfg: root.theme; skin: root.skin }
     Launcher { id: launcher; cfg: root.settings; opts: root.theme }
@@ -476,7 +537,6 @@ ShellRoot {
     LazyLoader { id: splash; Splash { kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
     LazyLoader { id: hello; Welcome { accent: cfg.color1; onReveal: root.booting = false; onDone: hello.active = false } }
     Idle { cfg: root.theme; onLockRequested: locker.lock() }
-    SnowLayer { cfg: root.theme; paused: locker.locked }
     PowerMenu { id: powers; cfg: root.theme; onLockRequested: locker.lock() }
     WidgetDesk { id: desk; cfg: root.theme; s: root; h: widgetData; onChanged: (k, l) => root.save(k, l) }
     Notifications { onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || cfg.dnd; onReceived: n => root.received(n) }

@@ -40,7 +40,6 @@ Scope {
             Keys.onReturnPressed: e => { if (!e.isAutoRepeat) pm.press(pm.sel) }
             Keys.onReleased: e => { if (e.key === Qt.Key_Return && !e.isAutoRepeat) pm.held = -1 }
             MouseArea { anchors.fill: parent; onClicked: pm.open = false }
-            Snow { anchors.fill: parent; running: pm.open }
             Row {
                 anchors.centerIn: parent; spacing: 28
                 Repeater {

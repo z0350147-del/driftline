@@ -8,9 +8,12 @@ Scope {
     id: h
     property var s
     signal lockRequested()
+    readonly property var more: extra
+    WidgetExtra { id: extra; s: h.s }
     property int upMin: 0
     readonly property string uptime: Math.floor(upMin / 60) + L.t(" год ") + upMin % 60 + L.t(" хв")
     property var usage: ({})
+    property int unsaved: 0
     property string day: Qt.formatDate(new Date(), "yyyy-MM-dd")
     property var hist: ({ cpu: [], gpu: [], ram: [], disk: [], temp: [], down: [], up: [] })
     readonly property var wx: s.wx
@@ -26,9 +29,10 @@ Scope {
         if (id === "lock") { lockRequested(); return }
         Quickshell.execDetached(["systemctl", id])
     }
-    Timer {
-        interval: 2000; running: true; repeat: true
-        onTriggered: {
+    // разом із даними, а не своїм таймером: стіл перемальовується раз, а не двічі
+    Connections {
+        target: h.s
+        function onMeasured() {
             const n = {}
             for (const k in h.hist) n[k] = h.hist[k].concat(k === "down" || k === "up" ? h.s[k] : h.value(k)).slice(-40)
             h.hist = n
@@ -46,7 +50,8 @@ Scope {
             const id = ToplevelManager.activeToplevel?.appId
             if (!id || h.s.locked) return
             const u = Object.assign({}, h.usage); u[id] = (u[id] || 0) + 10; h.usage = u
-            store.setText(JSON.stringify({ day: h.day, apps: u }))
+            // на диск раз на хвилину
+            if (++h.unsaved >= 6) { h.unsaved = 0; store.setText(JSON.stringify({ day: h.day, apps: u })) }
         }
     }
     Process {

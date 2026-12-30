@@ -26,8 +26,8 @@ Item {
     Row { visible: v.look === "bars"; x: 20; y: 50; height: 72; spacing: 2
         Repeater { model: v.look === "bars" ? 40 : 0; Rectangle { required property int index; readonly property real a: v.dn[v.dn.length - 40 + index] ?? 0; width: 5; radius: 2.5; anchors.bottom: parent.bottom; height: 4 + 68 * a / v.peak; color: a > 0 ? v.accent : Theme.fade(0.14); Behavior on height { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } } } }
     ClippingRectangle { visible: v.look === "line"; anchors.fill: parent; color: "transparent"; radius: Math.max(20, Math.min(32, v.cfg.cardRadius))
-        WgLine { y: 50; width: 340; height: 100; values: v.dn; top0: v.peak * 1.1; tint: v.accent }
-        WgLine { y: 50; width: 340; height: 100; values: v.up; top0: v.peak * 1.1; tint: Theme.text; fill: false; opacity: 0.6 } }
+        WgLine { y: 50; width: 340; height: 100; values: v.look === "line" ? v.dn : []; top0: v.peak * 1.1; tint: v.accent }
+        WgLine { y: 50; width: 340; height: 100; values: v.look === "line" ? v.up : []; top0: v.peak * 1.1; tint: Theme.text; fill: false; opacity: 0.6 } }
     Row { visible: v.look === "arrows"; anchors.centerIn: parent; spacing: 26
         Repeater { model: [["down", v.s.down, L.t("Завантаження")], ["up", v.s.up, L.t("Віддача")]]
             Column { id: nc; required property var modelData; width: 98; spacing: 3

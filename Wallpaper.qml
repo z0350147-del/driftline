@@ -8,6 +8,8 @@ PanelWindow {
     property string source: ""
     property var cfg
     property bool wait: false       // поки грає заставка, шпалера трохи наближена
+    property bool quick: false      // обирач сам показав перехід: міняємо одразу
+    property string shown           // що справді на екрані, коли перехід скінчився
     visible: source !== ""
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
@@ -19,7 +21,8 @@ PanelWindow {
     WallFx {
         id: fx
         anchors.fill: parent
-        kind: w.cfg.wallAnim; ms: w.cfg.wallAnimMs; accent: w.cfg.color1
+        kind: w.cfg.wallAnim; ms: w.quick ? 1 : w.cfg.wallAnimMs; accent: w.cfg.color1
+        onBusyChanged: if (!busy) w.shown = String(front.source)
         scale: w.wait ? 1.14 : 1
         Behavior on scale { NumberAnimation { duration: 1700; easing.type: Easing.OutCubic } }
     }

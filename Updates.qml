@@ -82,7 +82,7 @@ Singleton {
     function heard(w) {
         if (w[0] === "fetch" || w[0] === "restart") {
             // скрипт зник разом із комп'ютером: не чекаємо вічно
-            if (Date.now() - since > 90000) { phase = ""; res.setText("idle") } else phase = w[0]
+            if (Date.now() - since > 200000) { phase = ""; res.setText("idle") } else phase = w[0]
         } else if (w[0] === "done") {
             phase = ""; res.setText("idle")
             keep({ report: version })

@@ -79,6 +79,8 @@ for _, b in ipairs({
     { "shot", "Print", "tools shot" },
     { "shotFull", "SUPER + Print", "tools shotFull" },
     { "ocr", "SUPER + SHIFT + T", "tools ocr" },
+    { "color", "SUPER + SHIFT + C", "tools color" },
+    { "emoji", "SUPER + period", "launcher emoji" },
     { "record", "SUPER + SHIFT + R", "tools record" },
     { "lock", "SUPER + SHIFT + L", "lock lock" },
     { "power", "SUPER + Escape", "power toggle" },

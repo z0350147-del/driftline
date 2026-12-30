@@ -10,6 +10,8 @@ Scope {
     signal picked(var theme)
     signal changed(string key, var value)
 
+    // рядок теми з її справжньою назвою, якщо такі кольори є у списку
+    function nameTheme(row) { const c = row.split("|").slice(1, 4).join("|").toLowerCase(); return view.themes.find(t => t.slice(1, 4).join("|").toLowerCase() === c)?.slice(0, 4).join("|") ?? row }
     function openPage(n) { open = true; view.page = n }
     onOpenChanged: if (open) { view.reset(); Qt.callLater(view.forceActiveFocus) }
 

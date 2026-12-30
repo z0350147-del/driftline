@@ -91,7 +91,7 @@ Item {
             Btn { cfg: pg.cfg; visible: pg.cfg.avatar !== ""; label: L.t("Без фото"); onClicked: pg.changed("avatar", "") }
         }
     }
-    FolderListModel { id: photos; folder: "file://" + pg.full; nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]; showDirs: false; caseSensitive: false; sortField: FolderListModel.Time }
+    Pics { id: photos; dir: pg.full; sortField: FolderListModel.Time }
     T { anchors.horizontalCenter: parent.horizontalCenter; y: 420; visible: photos.count === 0; text: L.t("Тут картинок немає. Вибери іншу теку."); opacity: 0.6 }
     GridView {
         x: -4; y: 322; width: 816; height: parent.height - y; clip: true; cellWidth: 102; cellHeight: 102; cacheBuffer: 300

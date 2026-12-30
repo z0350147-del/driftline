@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Widgets
 import QtQuick
-import Qt.labs.folderlistmodel
 
 // один пункт налаштувань; o описаний у SettingsKit
 Rectangle {
@@ -17,7 +16,7 @@ Rectangle {
     readonly property bool head: o.type === "head"
     readonly property bool sw: o.type === "toggle" || o.type === "flag" || o.type === "widget"
     readonly property bool on: o.type === "widget" ? cfg.widgets.some(w => w.type === o.key) : o.type === "flag" ? cfg[o.key] === true : o.type === "toggle" && cfg.columns.indexOf(o.key) >= 0
-    readonly property bool wide: o.type === "fx" || o.type === "lockpick"
+    readonly property bool wide: o.type === "fx" || o.type === "lockpick" || o.type === "calsync"
     readonly property var stock: SettingsKit.base[o.key]
     readonly property bool touched: stock !== undefined && !wide && (typeof stock === "number" ? Math.abs(cfg[o.key] - stock) > 0.001 : cfg[o.key] !== stock)
     readonly property string sub: (from ? from + (o.sub ? "  ·  " : "") : "") + (o.sub ?? "")
@@ -28,7 +27,7 @@ Rectangle {
         const a = Array.from(cfg.columns)
         changed("columns", on ? a.filter(c => c !== o.key) : a.concat(o.key))
     }
-    width: 808; height: head ? 44 : o.type === "lockpick" ? 150 : o.type === "fx" ? 510 : o.type === "saved" ? 82 : 66
+    width: 808; height: head ? 44 : o.type === "lockpick" ? 150 : o.type === "calsync" ? (sync.item?.tall ?? 200) : o.type === "fx" ? 674 : o.type === "saved" ? 82 : 66
     topLeftRadius: first ? 20 : 4; topRightRadius: topLeftRadius
     bottomLeftRadius: last ? 20 : 4; bottomRightRadius: bottomLeftRadius
     color: head ? "transparent" : hover.hovered && !wide ? Theme.fade(0.1) : Theme.fade(0.055)
@@ -133,6 +132,7 @@ Rectangle {
         active: card.o.type === "fx"; x: 16; y: 14
         sourceComponent: FxPick { cfg: card.cfg; onPicked: k => card.changed("wallAnim", k) }
     }
+    Loader { id: sync; active: card.o.type === "calsync"; sourceComponent: CalSync { cfg: card.cfg } }
     Loader {
         active: card.o.type === "lockpick"
         x: 16; y: 54; width: 776; height: 82
@@ -141,7 +141,7 @@ Rectangle {
             orientation: ListView.Horizontal; spacing: 10; clip: true
             Component.onCompleted: Thumbs.warm(card.cfg.wallpaperDir || Thumbs.walls)
             WheelHandler { onWheel: w => strip.contentX = Math.max(0, Math.min(Math.max(0, strip.contentWidth - strip.width), strip.contentX - w.angleDelta.y)) }
-            model: FolderListModel { folder: "file://" + (card.cfg.wallpaperDir || Thumbs.walls); nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]; showDirs: false; caseSensitive: false }
+            model: Pics { dir: card.cfg.wallpaperDir || Thumbs.walls }
             header: Item { width: desk.width + 12; height: 80; Btn { id: desk; anchors.verticalCenter: parent.verticalCenter; cfg: card.cfg; label: L.t("Як на столі"); on: !card.cfg.lockWall; onClicked: card.changed("lockWall", "") } }
             delegate: ClippingRectangle {
                 id: lp

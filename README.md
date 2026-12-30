@@ -4,6 +4,8 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 
 [Українською](README.uk.md) · [Watch the video](https://github.com/z0350147-del/driftline/releases/tag/v1.0.0) · [Discord](https://discord.gg/mARAFPwsgU) · [Telegram](https://t.me/driftline_hyprland)
 
+**Website:** https://z0350147-del.github.io/driftline/
+
 ![Driftline demo](docs/demo.webp)
 
 > Speaks English, Ukrainian, Polish, German and Spanish. Better translations are welcome: they live in [`lang/`](lang).
@@ -11,11 +13,17 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 ## What is inside
 
 - **Island** at the top: workspaces, clock, weather, music. It opens into quick settings, calendar, weather, notifications and power.
-- **Widgets**: 74 looks for clocks, players, lyrics, system meters, weather and notes. Drag them, resize them, put them on the desktop or the lock screen.
+- **Widgets**: 111 looks for clocks, players, lyrics, system meters, weather, notes, a focus timer, the Moon and more, plus 5 ready-made sets. Drag them, resize them, put them on the desktop or the lock screen.
+- **Lock screen editor**: move, resize, recolour or hide any part of it, on both the first screen and the password screen.
 - **Capture** on `Print`: area, window or screen, photo or video, drawing, text recognition.
 - **Music**: equalizer, synced lyrics, visualizers.
 - **94 themes**, or colours taken from your wallpaper. Animated wallpaper changes.
 - **Sounds** for menus, switches, captures and the lock screen. Quiet, and easy to turn off.
+- **Privacy**: a dot in the island shows what is using your microphone, camera or screen.
+- **Auto theme**: light by day, dark after sunset.
+- **Calendar** from Google (read-only) or CalDAV: iCloud, Nextcloud, Fastmail.
+- **VPN**: WireGuard and OpenVPN (needs `networkmanager-openvpn`) next to Wi-Fi.
+- **Emoji** with search in five languages. If the Apple Color Emoji font is installed they look like on iPhone; it is not included here.
 - **Also**: notes, dock, launcher, clipboard history, lock screen, polkit prompt, tray, volume display.
 
 | | |
@@ -34,7 +42,7 @@ Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2, on one 19
 ```sh
 sudo pacman -S --needed quickshell hyprland cava grim wl-clipboard cliphist \
   imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng tesseract-data-ukr \
-  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire wireplumber python curl
+  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire wireplumber python python-dateutil curl
 git clone https://github.com/z0350147-del/driftline ~/.config/driftline
 ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua
 ```
@@ -59,6 +67,8 @@ To try the shell first without touching your Hyprland config, run `qs -p ~/.conf
 |---|---|
 | `SUPER + Space` | Launcher |
 | `SUPER + ,` | Settings |
+| `SUPER + .` | Emoji |
+| `SUPER + SHIFT + C` | Colour picker |
 | `SUPER + F1` | Guide |
 | `SUPER + SHIFT + E` | Widget editor |
 | `SUPER + SHIFT + W` | Wallpapers |
@@ -83,6 +93,8 @@ The button works for a git clone without your own changes to the code. If you ha
 New versions: the shell asks GitHub every 6 hours. You can turn this off in Settings, under Updates.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) for the city set in Settings (Kyiv by default). Lyrics come from [LRCLIB](https://lrclib.net): the track title and artist are sent only while lyrics are on screen.
+
+Calendars: if you connect one, the shell contacts only the address you gave, every 15 minutes. The address and app password are stored in a separate file only you can read, outside the project folder.
 
 Your settings stay in `settings.json` and `widgets.json` next to the code. Git ignores both.
 

@@ -12,7 +12,8 @@ Item {
     property real k: d?.k ?? 1
     readonly property var look: WidgetKit.look(d?.type, d?.look)
     readonly property bool bare: d?.bare === true
-    readonly property string file: ({ clock: "Clock", analog: "Analog", calendar: "Calendar", year: "Year", sun: "Sun", player: "Player", viz: "Viz", lyrics: "Lyrics", cpu: "Meter", gpu: "Meter", ram: "Meter", disk: "Meter", temp: "Meter", net: "Net", uptime: "Uptime", weather: "Weather", wellbeing: "Well", power: "Power", agenda: "Agenda", note: "Note", user: "User", logo: "Logo" })[d?.type] ?? ""
+    readonly property string file: ({ clock: "Clock", analog: "Analog", calendar: "Calendar", year: "Year", sun: "Sun", player: "Player", viz: "Viz", lyrics: "Lyrics", cpu: "Meter", gpu: "Meter", ram: "Meter", disk: "Meter", temp: "Meter", net: "Net", uptime: "Uptime", weather: "Weather", wellbeing: "Well", power: "Power", agenda: "Agenda", note: "Note", user: "User", logo: "Logo",
+        moon: "Moon", time: "Time", until: "Until", world: "World", focus: "Focus", volume: "Volume", toggles: "Toggles", spaces: "Spaces", battery: "Battery", system: "System", water: "Water", photo: "Photo", notifs: "Notifs", forecast: "Forecast", apps: "Apps" })[d?.type] ?? ""
     // зміна вигляду: картка плавно міняє форму, старий вміст від'їжджає, новий приїжджає з іншого боку
     property int dir: 1
     property bool up: false

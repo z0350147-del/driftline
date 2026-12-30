@@ -24,7 +24,7 @@ Item {
         if (act.icon === "keys") { popWait.duration = live.opacity < 0.5 ? Math.round(cfg.animationMs * 0.5) : 0; pop.restart() }
     }
     implicitWidth: act ? 360 : peek ? 500 : row.implicitWidth
-    height: act ? 48 : peek ? (hasTrack ? 196 : 134) + (shelfOpen ? 72 : 0) : 36
+    height: act ? 48 : peek ? (hasTrack ? 196 : 134) + (shelfOpen ? 72 : 0) + (s.privacy.any ? 30 : 0) : 36
 
     // ── полиця для файлів ──
     property var shelf: []
@@ -137,7 +137,7 @@ Item {
             ClippingRectangle {
                 anchors.centerIn: parent; width: 24; height: 24; radius: 12; color: Theme.fade(0.15)
                 Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: c.s.player?.trackArtUrl ?? ""; sourceSize.width: 64 }
-                RotationAnimation on rotation { from: 0; to: 360; duration: 6000; loops: Animation.Infinite; running: c.playing }
+                RotationAnimation on rotation { from: 0; to: 360; duration: 6000; loops: Animation.Infinite; running: c.playing && row.visible && !c.peek && !c.s.covered }
             }
             MouseArea { anchors.fill: parent; onClicked: c.s.openMusic() }
         }
@@ -269,7 +269,7 @@ Item {
         Row {
             visible: !c.playing && !c.peek && c.cfg.islandWeather !== false
             anchors.verticalCenter: parent.verticalCenter; spacing: 5
-            SkyIcon { anchors.verticalCenter: parent.verticalCenter; sky: c.s.sky; night: c.night; tint: c.cfg.color1; running: row.visible }
+            SkyIcon { anchors.verticalCenter: parent.verticalCenter; sky: c.s.sky; night: c.night; tint: c.cfg.color1; running: row.visible && !c.s.covered }
             T { anchors.verticalCenter: parent.verticalCenter; text: c.s.temp; font { pixelSize: 14; bold: true } }
         }
 
@@ -365,6 +365,14 @@ Item {
             }
         }
         Line {
+            order: 1; height: 20; visible: c.s.privacy.any && k > 0.01
+            Row {
+                anchors.verticalCenter: parent.verticalCenter; x: 4; spacing: 8
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: c.s.privacy.dots[0] ?? "transparent" }
+                T { width: 440; text: c.s.privacy.who; font { pixelSize: 13; bold: true } }
+            }
+        }
+        Line {
             id: music
             order: 2; height: 52; visible: c.hasTrack && k > 0.01
             ClippingRectangle {
@@ -451,6 +459,20 @@ Item {
                 anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                 visible: c.shelf.length > 0; text: "✕"; font.pixelSize: 15; opacity: 0.6
                 MouseArea { anchors.fill: parent; anchors.margins: -10; onClicked: { c.shelf = []; c.release() } }
+            }
+        }
+    }
+
+    // крапки приватності: на краю острова, тому їх видно і в спокої, і під час подій
+    Column {
+        x: c.width + 5; y: 18 - height / 2 + (c.act ? 6 : 0); spacing: 3
+        Repeater {
+            model: c.s.privacy.dots
+            Rectangle {
+                id: spot
+                required property string modelData
+                width: 7; height: 7; radius: 3.5; color: modelData
+                NumberAnimation on opacity { from: 0; to: 1; duration: 300 }
             }
         }
     }

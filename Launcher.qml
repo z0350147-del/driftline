@@ -8,10 +8,11 @@ Scope {
     property var opts
     property bool open: false
     function toggle() { open = !open; if (open) view.start() }
-    IpcHandler { target: "launcher"; function toggle(): void { launcher.toggle() } }
+    function emoji() { if (open && view.emoji) { open = false; return } open = true; view.start(); view.emoji = true }
+    IpcHandler { target: "launcher"; function toggle(): void { launcher.toggle() } function emoji(): void { launcher.emoji() } }
     Sheet {
         cfg: launcher.cfg; open: launcher.open; boxWidth: launcher.opts.launcherWidth
         onDismissed: launcher.open = false
-        LaunchView { id: view; anchors.fill: parent; cfg: launcher.cfg; opts: launcher.opts; onClosed: launcher.open = false }
+        LaunchView { id: view; shown: launcher.open; anchors.fill: parent; cfg: launcher.cfg; opts: launcher.opts; onClosed: launcher.open = false }
     }
 }

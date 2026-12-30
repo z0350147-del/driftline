@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell.Widgets
-import Qt.labs.folderlistmodel
 
 // переходи між шпалерами живими плитками: вибрана грає сама, решта під курсором
 Grid {
@@ -14,7 +13,7 @@ Grid {
         for (let i = 0; i < near.count && i < 40; i++) { const f = near.get(i, "filePath"); if (f !== cfg.wallpaper && Thumbs.map[f]) return Thumbs.url(f) }
         return one
     }
-    FolderListModel { id: near; folder: "file://" + (g.cfg.wallpaperDir || Thumbs.walls); nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]; showDirs: false; caseSensitive: false }
+    Pics { id: near; dir: g.cfg.wallpaperDir || Thumbs.walls }
     Repeater {
         model: SettingsKit.fx
         Item {

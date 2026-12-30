@@ -9,7 +9,7 @@ Row {
     readonly property date first: new Date(s.now.getFullYear(), s.now.getMonth() + month, 1)
     readonly property int diff: Math.round((new Date(picked.toDateString()) - new Date(s.now.toDateString())) / 86400000)
     spacing: 10
-    onVisibleChanged: if (visible) { month = 0; picked = s.now }
+    onVisibleChanged: if (visible) { month = 0; picked = s.now; if (Date.now() - s.agenda.fresh > 120000) s.agenda.sync() }
     function week(d) {
         const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - (d.getDay() + 6) % 7)
         return 1 + Math.round(((t - new Date(t.getFullYear(), 0, 4)) / 86400000 - 3 + (new Date(t.getFullYear(), 0, 4).getDay() + 6) % 7) / 7)
@@ -40,13 +40,13 @@ Row {
                 }
                 T { id: jt; x: 34; anchors.verticalCenter: parent.verticalCenter; color: Theme.bg; text: job.modelData.time; visible: text !== ""; font.bold: true }
                 T {
-                    x: jt.visible ? 40 + jt.width : 34; width: 208 - x; anchors.verticalCenter: parent.verticalCenter; color: Theme.bg
+                    x: jt.visible ? 40 + jt.width : 34; width: 226 - x - (cal.s.agenda.mayRemove(job.modelData) ? 18 : 0); anchors.verticalCenter: parent.verticalCenter; color: Theme.bg
                     text: job.modelData.text; maximumLineCount: 1; font.strikeout: job.modelData.done; opacity: job.modelData.done ? 0.55 : 1
                 }
                 MouseArea { id: jm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); cal.s.agenda.toggle(job.modelData.id) } }
                 T {
                     anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                    visible: jm.containsMouse || jx.containsMouse; text: "×"; color: Theme.bg; font { pixelSize: 17; bold: true }
+                    visible: (jm.containsMouse || jx.containsMouse) && cal.s.agenda.mayRemove(job.modelData); text: "×"; color: Theme.bg; font { pixelSize: 17; bold: true }
                     MouseArea { id: jx; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; onClicked: { Sfx.pick(); cal.s.agenda.remove(job.modelData.id) } }
                 }
             }

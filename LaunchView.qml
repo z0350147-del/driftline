@@ -12,10 +12,13 @@ Item {
     property var uses: ({})     // програма -> скільки разів запускали
     property string sum: ""     // відповідь калькулятора
     property var files: []
+    property bool shown: false
+    property bool emoji: false  // клавіатура емодзі; «:» на початку теж її відкриває
+    readonly property bool smiles: emoji || input.text.startsWith(":")
     readonly property string query: input.text.trim()
     property alias text: input.text
     signal closed()
-    function start() { input.text = ""; list.currentIndex = 0; input.forceActiveFocus() }
+    function start() { Emoji.on = true; emoji = false; input.text = ""; list.currentIndex = 0; input.forceActiveFocus() }
 
     FileView {
         id: store; path: Quickshell.statePath("launcher.json"); blockLoading: true; printErrors: false
@@ -44,16 +47,19 @@ Item {
             .filter(w => (w.title + " " + w.appId).toLowerCase().includes(q)).slice(0, 4)
             .map(w => ({ title: w.title, sub: L.t("Вікно"), glyph: "window", run: () => w.activate() }))
         const docs = files.map(f => ({ title: f.split("/").pop(), sub: f.replace(Quickshell.env("HOME"), "~").replace(/\/[^\/]*$/, ""), glyph: "file", run: () => Quickshell.execDetached(["xdg-open", f]) }))
+        const faces = q.length > 2 ? Emoji.find(q, 8) : []
+        const smile = faces.length ? [{ title: faces.map(c => Emoji.dress(c)).join(" "), faces: true, sub: L.t("Емодзі"), glyph: "smile", stay: true, run: () => v.emoji = true }] : []
         return (sum ? [{ title: sum, sub: L.t("Скопіювати"), glyph: "calc", run: () => Quickshell.execDetached(["wl-copy", "--", sum]) }] : [])
-            .concat(apps, wins, docs, opts.launcherWeb === false ? [] : [{ title: query, sub: L.t("Шукати в інтернеті"), glyph: "globe", run: () => Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(v.query)]) }])
+            .concat(apps, smile, wins, docs, opts.launcherWeb === false ? [] : [{ title: query, sub: L.t("Шукати в інтернеті"), glyph: "globe", run: () => Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(v.query)]) }])
     }
-    function go(row) { if (!row) return; row.run(); v.closed() }
+    function go(row) { if (!row) return; row.run(); if (!row.stay) v.closed() }
 
     onQueryChanged: { sum = ""; files = []; think.restart() }
     Timer {
         id: think; interval: 180
         onTriggered: {
             const q = v.query
+            if (v.smiles) return
             if (/^[\d(.√-]/.test(q) && /\d/.test(q) && /[-+*\/^%]|\s(to|in)\s/.test(q.slice(1))) {
                 calc.running = false; calc.asked = q
                 calc.command = ["qalc", "-t", "-nocurrencies", (q[0] === "-" ? "0" : "") + q.replace(/,/g, ".")]; calc.running = true
@@ -79,18 +85,35 @@ Item {
     TextInput {
         KeySound {}
         id: input
-        x: 20; y: 18; width: parent.width - 40
+        x: 20; y: 18; width: parent.width - 76
         color: v.cfg.textColor; font.pixelSize: 20; clip: true; focus: true
         onTextChanged: list.currentIndex = 0
+        Keys.onPressed: e => { if (v.smiles && pad.key(e)) e.accepted = true }
         Keys.onEscapePressed: v.closed()
-        Keys.onDownPressed: { Sfx.pick(); list.moveCurrentIndexDown() }
-        Keys.onUpPressed: { Sfx.pick(); list.moveCurrentIndexUp() }
-        Keys.onTabPressed: { Sfx.pick(); list.currentIndex = (list.currentIndex + 1) % Math.max(1, list.count) }
-        onAccepted: v.go(v.rows[list.currentIndex])
-        T { visible: !input.text; text: L.t("Програма, файл, вікно або 12*7"); opacity: 0.5; font: input.font }
+        Keys.onDownPressed: e => { if (v.smiles) { pad.key(e); return } Sfx.pick(); list.moveCurrentIndexDown() }
+        Keys.onUpPressed: e => { if (v.smiles) { pad.key(e); return } Sfx.pick(); list.moveCurrentIndexUp() }
+        Keys.onTabPressed: e => { if (v.smiles) { pad.key(e); return } Sfx.pick(); list.currentIndex = (list.currentIndex + 1) % Math.max(1, list.count) }
+        onAccepted: if (!v.smiles) v.go(v.rows[list.currentIndex])
+        T { visible: !input.text; text: v.emoji ? L.t("Пошук емодзі") : L.t("Програма, файл, вікно або 12*7"); opacity: 0.5; font: input.font }
+    }
+    Rectangle {
+        x: parent.width - 50; y: 14; width: 34; height: 34; radius: 17; color: v.smiles ? v.cfg.accent : Theme.fade(sb.containsMouse ? 0.16 : 0.07)
+        Behavior on color { ColorAnimation { duration: 160 } }
+        Icon { anchors.centerIn: parent; width: 20; height: 20; name: "smile"; tint: v.smiles ? Theme.bg : Theme.text }
+        MouseArea { id: sb; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (input.text.startsWith(":")) { input.text = ""; v.emoji = false } else v.emoji = !v.emoji; input.forceActiveFocus() } }
+    }
+    EmojiView {
+        id: pad
+        anchors { fill: parent; topMargin: 58; margins: 6 }
+        visible: v.smiles; live: v.shown && v.smiles; cfg: v.cfg
+        query: v.query.replace(/^:/, "").trim()
+        onDone: v.closed()
     }
     GridView {
         id: list
+        visible: !v.smiles
+        readonly property string font_: hidden_.font.family
+        Text { id: hidden_; visible: false }
         anchors { fill: parent; topMargin: 62; margins: 10 }
         clip: true
         readonly property bool grid: v.opts.launcherGrid && !v.query
@@ -122,7 +145,7 @@ Item {
                 x: app.grid ? 6 : 50; y: app.grid ? 64 : 12
                 width: app.width - x - (hint.visible ? hint.width + 26 : 6)
                 horizontalAlignment: app.grid ? Text.AlignHCenter : Text.AlignLeft
-                text: app.modelData.title; font.pixelSize: app.grid ? 12 : 15; maximumLineCount: 1
+                text: app.modelData.title; font.pixelSize: app.grid ? 12 : 15; maximumLineCount: 1; font.family: app.modelData.faces ? Emoji.family : list.font_
             }
             T {
                 id: hint

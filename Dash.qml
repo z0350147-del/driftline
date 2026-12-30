@@ -9,6 +9,7 @@ Column {
     property var cfg
     property var s
     property int tab: 0
+    function openVpn() { link.start = 3; tab = 6 }
     signal timerRequested(int min)
     width: 880
     spacing: 10
@@ -21,10 +22,10 @@ Column {
         if (what === "record" && s.tools.recording) s.tools.stop(); else { waitShut.what = what; waitShut.start() }
     }
     property bool shots: false
-    Timer { id: waitShut; property string what; interval: 520; onTriggered: if (what === "full") dash.s.tools.wholeScreen(); else dash.s.tools.capture(what === "record", what === "text" ? "text" : "") }
+    Timer { id: waitShut; property string what; interval: 520; onTriggered: if (what === "color") dash.s.tools.pickColor(); else if (what === "full") dash.s.tools.wholeScreen(); else dash.s.tools.capture(what === "record", what === "text" ? "text" : "") }
     readonly property bool typing: calendarTab.typing || notesTab.typing
 
-    readonly property color tileColor: "#1c1c1e"
+    readonly property color tileColor: Theme.alt("#1c1c1e", Theme.fade(0.07))
 
     component Section: Item {
         id: sec
@@ -52,7 +53,7 @@ Column {
             NumberAnimation { target: face; property: "scale"; to: 1.45; duration: 120 }
             NumberAnimation { target: face; property: "scale"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 3 }
         }
-        color: on ? dash.cfg.color1 : h.containsMouse ? "#3a3a3c" : "#2c2c2e"
+        color: on ? dash.cfg.color1 : h.containsMouse ? Theme.alt("#3a3a3c", Theme.fade(0.18)) : Theme.alt("#2c2c2e", Theme.fade(0.1))
         scale: h.pressed ? 0.86 : 1
         Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 3 } }
         Behavior on color { ColorAnimation { duration: 180 } }
@@ -67,10 +68,11 @@ Column {
         signal clicked()
         signal more()      // клік по підпису
         property int size: 56
-        width: 80; spacing: 6
+        property int wide: 80
+        width: wide; spacing: 6
         transform: Appear { key: dash.s.open; delay: Math.max(0, tg.x) / 2 + 60; from: 18 }
         Key { id: k; width: tg.size; height: tg.size; anchors.horizontalCenter: parent.horizontalCenter; onClicked: tg.clicked() }
-        T { width: 80; horizontalAlignment: Text.AlignHCenter; text: tg.label; font.pixelSize: 11; opacity: 0.7; MouseArea { anchors.fill: parent; anchors.margins: -3; onClicked: tg.more() } }
+        T { width: tg.wide; horizontalAlignment: Text.AlignHCenter; text: tg.label; font.pixelSize: 11; opacity: 0.7; MouseArea { anchors.fill: parent; anchors.margins: -3; onClicked: tg.more() } }
     }
 
     Section {
@@ -105,6 +107,7 @@ Column {
             Toggle { size: 46; icon: "shot"; label: L.t("Область"); onClicked: dash.capture("area") }
             Toggle { size: 46; icon: "full"; label: L.t("Екран"); onClicked: dash.capture("full") }
             Toggle { size: 46; icon: "text"; label: L.t("Текст"); onClicked: dash.capture("text") }
+            Toggle { size: 46; icon: "pipette"; label: L.t("Піпетка"); onClicked: dash.capture("color") }
             Toggle { size: 46; icon: "rec"; on: dash.s.tools.recording; label: on ? L.t("Стоп") : L.t("Запис"); onClicked: dash.capture("record") }
             Toggle { size: 46; icon: "back"; label: L.t("Назад"); onClicked: dash.shots = false }
         }
@@ -116,7 +119,7 @@ Column {
         order: 1; height: 40
         Rectangle { anchors.fill: parent; radius: 20; color: dash.tileColor }
         Rectangle {
-            x: [0, 1, 2, 3, 5, 0, 0, 0, 4][dash.tab] * 880 / 6 + 3; y: 3; width: 880 / 6 - 6; height: 34; radius: 17; color: "#48484a"
+            x: [0, 1, 2, 3, 5, 0, 0, 0, 4][dash.tab] * 880 / 6 + 3; y: 3; width: 880 / 6 - 6; height: 34; radius: 17; color: Theme.alt("#48484a", Theme.fade(0.16))
             Behavior on x { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         }
         Repeater {
@@ -140,11 +143,13 @@ Column {
                 visible: dash.has("controls")
                 width: 204; height: 204
                 Grid {
-                    anchors.centerIn: parent; columns: 2; columnSpacing: 8; rowSpacing: 10
-                    Toggle { icon: "net"; label: dash.s.net + " ›"; on: dash.s.net !== L.t("офлайн"); onClicked: dash.tab = 6; onMore: dash.tab = 6 }
-                    Toggle { icon: "bt"; label: "Bluetooth ›"; onMore: dash.tab = 7; on: !!Bluetooth.defaultAdapter?.enabled; onClicked: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
-                    Toggle { icon: "moon"; label: L.t("Тиша"); on: dash.s.dnd; onClicked: dash.s.dnd = !dash.s.dnd }
-                    Toggle { icon: "sun"; label: L.t("Нічне"); on: dash.s.night; onClicked: dash.s.night = !dash.s.night }
+                    anchors.centerIn: parent; columns: 3; columnSpacing: 0; rowSpacing: 14
+                    Toggle { wide: 66; size: 50; icon: "net"; label: dash.s.net + " ›"; on: dash.s.net !== L.t("офлайн"); onClicked: dash.tab = 6; onMore: dash.tab = 6 }
+                    Toggle { wide: 66; size: 50; icon: "bt"; label: "Bluetooth"; onMore: dash.tab = 7; on: !!Bluetooth.defaultAdapter?.enabled; onClicked: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
+                    Toggle { wide: 66; size: 50; icon: "shield"; label: "VPN ›"; on: !!dash.s.vpn.active; onMore: dash.openVpn(); onClicked: if (!dash.s.vpn.flip()) dash.openVpn() }
+                    Toggle { wide: 66; size: 50; icon: "moon"; label: L.t("Тиша"); on: dash.s.dnd; onClicked: dash.s.dnd = !dash.s.dnd }
+                    Toggle { wide: 66; size: 50; icon: "sun"; label: L.t("Нічне"); on: dash.s.night; onClicked: dash.s.night = !dash.s.night }
+                    Toggle { wide: 66; size: 50; icon: "half"; label: L.t("Автотема"); on: dash.cfg.autoTheme === true; onClicked: dash.s.save("_autoTheme", !dash.cfg.autoTheme) }
                 }
             }
             Box {
@@ -154,7 +159,7 @@ Column {
                 readonly property bool playing: !!dash.s.player?.isPlaying
                 MouseArea { anchors.fill: parent; onClicked: dash.tab = 5 }
                 ClippingRectangle {
-                    x: 18; y: 18; width: 92; height: 92; radius: 22; color: "#2c2c2e"
+                    x: 18; y: 18; width: 92; height: 92; radius: 22; color: Theme.alt("#2c2c2e", Theme.fade(0.1))
                     scale: music.playing ? 1 : 0.88
                     Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.OutBack } }
                     Icon { anchors.centerIn: parent; width: 34; height: 34; name: "play" }
@@ -211,7 +216,7 @@ Column {
                     T { x: 18; y: 12; text: stat.d[0]; opacity: 0.55; font.pixelSize: 12 }
                     T { x: 18; y: 30; text: Math.round(stat.d[1] * 100) + "%"; font { pixelSize: 22; bold: true } }
                     T { anchors.right: parent.right; anchors.rightMargin: 18; y: 38; text: stat.d[2]; opacity: 0.55; font.pixelSize: 11 }
-                    Rectangle { x: 18; y: 62; width: 175; height: 4; radius: 2; color: "#3a3a3c"
+                    Rectangle { x: 18; y: 62; width: 175; height: 4; radius: 2; color: Theme.alt("#3a3a3c", Theme.fade(0.18))
                         Rectangle { width: parent.width * Math.max(0, Math.min(1, stat.d[1])); height: 4; radius: 2; color: dash.cfg.color1
                             Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } } } }
                 }
@@ -238,7 +243,7 @@ Column {
         NoteStage { cfg: dash.cfg; s: dash.s; visible: dash.tab === 3 }
         NotesTab { id: notesTab; cfg: dash.cfg; visible: dash.tab === 8 }
         MusicStage { cfg: dash.cfg; s: dash.s; visible: dash.tab === 5; onBack: dash.tab = 0 }
-        LinkStage { cfg: dash.cfg; mode: "wifi"; visible: dash.tab === 6; onBack: dash.tab = 0 }
-        LinkStage { cfg: dash.cfg; mode: "bt"; visible: dash.tab === 7; onBack: dash.tab = 0 }
+        LinkStage { id: link; vpn: dash.s.vpn; cfg: dash.cfg; mode: "wifi"; visible: dash.tab === 6; onBack: dash.tab = 0 }
+        LinkStage { vpn: dash.s.vpn; cfg: dash.cfg; mode: "bt"; visible: dash.tab === 7; onBack: dash.tab = 0 }
     }
 }

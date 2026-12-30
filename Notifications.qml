@@ -36,10 +36,10 @@ Scope {
         property string label
         signal clicked()
         width: 44; height: 44; radius: 22
-        color: rm.containsMouse ? "#48484a" : "#2c2c2e"
+        color: rm.containsMouse ? Theme.alt("#48484a", Theme.fade(0.2)) : Theme.alt("#2c2c2e", Theme.fade(0.1))
         scale: rm.pressed ? 0.85 : rm.containsMouse ? 1.08 : 1
         Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
-        Text { anchors.centerIn: parent; text: round.label; color: "#ffffff"; font.pixelSize: 20 }
+        Text { anchors.centerIn: parent; text: round.label; color: Theme.alt("#ffffff", Theme.text); font.pixelSize: 20 }
         MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: round.clicked() }
     }
 
@@ -175,9 +175,9 @@ Scope {
                         Text { anchors.centerIn: parent; text: card.modelData.summary.charAt(0).toUpperCase(); color: "#000000"; font { pixelSize: 22; bold: true } }
                         Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: card.modelData.image }
                     }
-                    Text { x: 82; y: 16; width: 200; text: card.modelData.summary; textFormat: Text.PlainText; elide: Text.ElideRight; color: "#ffffff"; font { pixelSize: 16; bold: true } }
-                    Text { x: 290; y: 17; width: 90; text: card.modelData.appName; textFormat: Text.PlainText; elide: Text.ElideRight; color: "#64a8ff"; font.pixelSize: 13 }
-                    Text { x: 82; y: 42; width: 298; text: card.modelData.body; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: "#d0d0d5"; font.pixelSize: 14 }
+                    Text { x: 82; y: 16; width: 200; text: card.modelData.summary; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.alt("#ffffff", Theme.text); font { pixelSize: 16; bold: true } }
+                    Text { x: 290; y: 17; width: 90; text: card.modelData.appName; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.alt("#64a8ff", Theme.fade(0.6)); font.pixelSize: 13 }
+                    Text { x: 82; y: 42; width: 298; text: card.modelData.body; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Theme.alt("#d0d0d5", Theme.fade(0.75)); font.pixelSize: 14 }
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 16; y: 20; spacing: 10
                         Round { label: "✓"; onClicked: card.close(false) }
@@ -187,20 +187,20 @@ Scope {
                     // мова зліва: підстрибує при кожній зміні
                     Rectangle {
                         id: lang
-                        x: 16; y: 84; width: langText.width + 24; height: 40; radius: 20; color: "#1c1c1e"
+                        x: 16; y: 84; width: langText.width + 24; height: 40; radius: 20; color: Theme.alt("#1c1c1e", Theme.fade(0.07))
                         visible: card.typing
                         Text { id: langText; anchors.centerIn: parent; text: root.layout; color: root.cfg.accent; font.bold: true }
                         NumberAnimation { id: hop; target: lang; property: "scale"; from: 1.3; to: 1; duration: 380; easing.type: Easing.OutBack }
                         Connections { target: root; function onLayoutChanged() { hop.restart() } }
                     }
                     Rectangle {
-                        x: lang.x + lang.width + 8; y: 84; width: body.width - x - 124; height: 40; radius: 20; color: "#1c1c1e"
+                        x: lang.x + lang.width + 8; y: 84; width: body.width - x - 124; height: 40; radius: 20; color: Theme.alt("#1c1c1e", Theme.fade(0.07))
                         visible: card.typing
                         TextInput {
                             KeySound {}
                             id: field
                             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
-                            verticalAlignment: TextInput.AlignVCenter; clip: true; color: "#ffffff"; font.pixelSize: 14
+                            verticalAlignment: TextInput.AlignVCenter; clip: true; color: Theme.alt("#ffffff", Theme.text); font.pixelSize: 14
                             onAccepted: card.send()
                             Keys.onEscapePressed: root.replying = null
                         }

@@ -14,6 +14,12 @@ Item {
     readonly property bool rain: sky === L.t("Дощ") || sky === L.t("Злива") || storm
     readonly property bool fog: sky === L.t("Туман")
     width: 20; height: 20
+    // один годинник на всі рухи. Дрібному значку досить 12 кадрів: інакше заради нього весь час малюється ціле вікно
+    property real time: 0
+    readonly property bool small: width <= 40
+    Timer { interval: 80; repeat: true; running: i.running && i.small; onTriggered: i.time += 0.08 }
+    FrameAnimation { running: i.running && !i.small; onTriggered: i.time += frameTime }
+    function loop(wait, len) { const t = time - wait; return t <= 0 ? 0 : t / len % 1 }
 
     Item {
         width: 24; height: 24; scale: i.width / 24; transformOrigin: Item.TopLeft
@@ -21,7 +27,7 @@ Item {
         // сонце з променями, що повільно крутяться
         Item {
             x: 2; y: 2; width: 20; height: 20; visible: i.clear && !i.night
-            NumberAnimation on rotation { from: 0; to: 360; duration: 14000; loops: Animation.Infinite; running: i.running && i.clear && !i.night }
+            rotation: visible ? i.loop(0, 14) * 360 : 0
             Repeater {
                 model: 8
                 Item {
@@ -34,11 +40,7 @@ Item {
         }
         Icon {
             x: 2; y: 2; visible: i.clear && i.night; name: "moon"; tint: i.tint
-            SequentialAnimation on rotation {
-                running: i.running && i.clear && i.night; loops: Animation.Infinite
-                NumberAnimation { to: 10; duration: 2400; easing.type: Easing.InOutSine }
-                NumberAnimation { to: -10; duration: 2400; easing.type: Easing.InOutSine }
-            }
+            rotation: visible ? 10 * Math.sin(i.loop(0, 4.8) * 2 * Math.PI) : 0
         }
 
         // суцільна хмара; під опадами піднята, щоб краплі не налазили
@@ -46,11 +48,7 @@ Item {
             id: cloud
             visible: !i.clear
             width: 24; height: 14; y: i.rain || i.snow || i.fog ? 2 : 5
-            SequentialAnimation on x {
-                running: i.running && !i.clear; loops: Animation.Infinite
-                NumberAnimation { to: 1; duration: 2200; easing.type: Easing.InOutSine }
-                NumberAnimation { to: -1; duration: 2200; easing.type: Easing.InOutSine }
-            }
+            x: visible ? Math.sin(i.loop(0, 4.4) * 2 * Math.PI) : 0
             // у справжньому розмірі: дрібне коло, розтягнуте масштабом, стає багатокутником
             Item {
                 id: puffs
@@ -68,15 +66,10 @@ Item {
             Rectangle {
                 id: drop
                 required property int index
-                property real t: 0
+                readonly property real t: i.loop(index * 0.22, 0.7)
                 x: (i.storm ? 5 + index * 13 : 6 + index * 5.5) - t * 1.5; y: 17 + t * 4
                 width: 1.8; height: 4; radius: 0.9; rotation: 20; color: i.tint
                 opacity: i.running ? Math.sin(Math.PI * Math.min(0.92, t + 0.08)) : 0.9
-                SequentialAnimation on t {
-                    running: i.running
-                    PauseAnimation { duration: drop.index * 220 }
-                    NumberAnimation { from: 0; to: 1; duration: 700; loops: Animation.Infinite }
-                }
             }
         }
         // сніг: справжні сніжинки, що крутяться й повільно падають
@@ -85,18 +78,13 @@ Item {
             Item {
                 id: flake
                 required property int index
-                property real t: 0
+                readonly property real t: i.loop(index * 0.6, 1.9)
                 x: 6 + index * 6 + Math.sin(t * 6.28) * 1.2; y: 17 + t * 5
                 opacity: i.running ? Math.sin(Math.PI * Math.min(0.92, t + 0.08)) : 0.9
                 rotation: t * 120
                 Repeater {
                     model: 3
                     Rectangle { required property int index; x: -3; y: -0.6; width: 6; height: 1.2; radius: 0.6; color: i.tint; rotation: index * 60 }
-                }
-                SequentialAnimation on t {
-                    running: i.running
-                    PauseAnimation { duration: flake.index * 600 }
-                    NumberAnimation { from: 0; to: 1; duration: 1900; loops: Animation.Infinite }
                 }
             }
         }
@@ -106,15 +94,8 @@ Item {
             visible: i.storm
             preferredRendererType: Shape.CurveRenderer
             ShapePath { strokeColor: "transparent"; fillColor: "#ffd60a"; PathSvg { path: "M13 11 L8 18 H11.5 L10 24 L16 16 H12.5 L15 11 Z" } }
-            SequentialAnimation on opacity {
-                running: i.running && i.storm; loops: Animation.Infinite
-                NumberAnimation { to: 1; duration: 60 }
-                NumberAnimation { to: 0.15; duration: 90 }
-                NumberAnimation { to: 1; duration: 60 }
-                PauseAnimation { duration: 500 }
-                NumberAnimation { to: 0.15; duration: 250 }
-                PauseAnimation { duration: 700 }
-            }
+            readonly property real t: visible ? i.loop(0, 1.66) * 1.66 : 0
+            opacity: !i.running || t < 0.06 || t > 0.15 && t < 0.71 ? 1 : t < 0.15 ? 0.4 : 0.15
         }
         Repeater {
             model: i.fog ? 2 : 0

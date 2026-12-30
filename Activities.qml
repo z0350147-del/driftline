@@ -105,7 +105,8 @@ Item {
     Timer { id: evWait; interval: 120; onTriggered: a.settle() }
     Process {
         running: a.cfg.evUsb === true
-        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb"]
+        // setpriv: якщо панель впаде, цей процес зникне разом із нею
+        command: ["setpriv", "--pdeathsig", "TERM", "stdbuf", "-oL", "udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb"]
         stdout: SplitParser {
             onRead: raw => {
                 const line = raw.trim(), i = line.indexOf("=")
@@ -128,7 +129,7 @@ Item {
     property string lastNet: ""
     Process {
         running: a.cfg.evCaps === true
-        command: ["sh", "-c", "while :; do cat /sys/class/leds/*capslock/brightness 2>/dev/null | grep -q '^1' && echo 1 || echo 0; sleep 0.5; done"]
+        command: ["bash", Quickshell.shellPath("caps.sh")]
         stdout: SplitParser {
             property string was: ""
             onRead: v => { if (was !== "" && v !== was) a.flash("keys", "Caps Lock", v === "1" ? L.t("Увімкнено") : L.t("Вимкнено"), -1); was = v }
@@ -136,7 +137,7 @@ Item {
     }
     Process {
         running: a.cfg.evCopy === true
-        command: ["wl-paste", "--watch", "echo", "x"]
+        command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--watch", "echo", "x"]
         stdout: SplitParser { onRead: a.flash("apps", L.t("Скопійовано"), "✓", -1) }
     }
     Connections {
@@ -154,11 +155,11 @@ Item {
 
     Process {
         id: poll
-        command: ["sh", "-c", "find \"$HOME/Downloads\" -maxdepth 1 \\( -name '*.part' -o -name '*.crdownload' \\) -size +0 -printf 'F\\t%f\\t%s\\n'; [ -e /var/lib/pacman/db.lck ] && echo P; pgrep -x 'wf-recorder|gpu-screen-reco' >/dev/null && echo R; true"]
+        command: ["sh", "-c", "for f in \"$HOME\"/Downloads/*.part \"$HOME\"/Downloads/*.crdownload; do [ -s \"$f\" ] && stat -c 'F\t%n\t%s' -- \"$f\"; done; [ -e /var/lib/pacman/db.lck ] && echo P; pgrep -x 'wf-recorder|gpu-screen-reco' >/dev/null && echo R; true"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n")
-                const found = lines.filter(l => l[0] === "F").map(l => { const p = l.split("\t"); return { name: p[1].replace(/\.(part|crdownload)$/, ""), mb: (p[2] / 1048576).toFixed(1) } })
+                const found = lines.filter(l => l[0] === "F").map(l => { const p = l.split("\t"); return { name: p[1].split("/").pop().replace(/\.(part|crdownload)$/, ""), mb: (p[2] / 1048576).toFixed(1) } })
                 if (a.files.length && !found.length) a.flash("down", L.t("Завантаження завершено"), "✓", 1)
                 a.files = found
                 a.pacman = lines.includes("P")

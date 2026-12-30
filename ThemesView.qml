@@ -8,6 +8,7 @@ Item {
     property string query
     signal picked(var theme)
     signal matugen()
+    signal auto(bool on)
 
     // з якої теми починається кожна група (за порядком у themes.txt)
     readonly property var starts: ({
@@ -29,6 +30,7 @@ Item {
             g.list.push(t)
         }
         const rows = [], chips = []
+        if (!query) rows.push({ type: "auto" })
         if (!query || "matugen".includes(query)) {
             chips.push({ title: "Matugen", dot: "", at: rows.length })
             rows.push({ type: "head", title: L.t("Зі шпалери"), count: 0 }, { type: "matu" })
@@ -81,6 +83,7 @@ Item {
             width: 808
             height: modelData.type === "head" ? 26 : modelData.type === "matu" ? 108 : 92
 
+            AutoTheme { visible: row.modelData.type === "auto"; cfg: tv.cfg; onSwitched: on => tv.auto(on) }
             Row {
                 visible: row.modelData.type === "head"
                 x: 4; y: 4; spacing: 8

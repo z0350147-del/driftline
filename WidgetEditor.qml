@@ -14,6 +14,10 @@ Item {
     property bool canUndo: false
     property bool folded: false     // лишається тільки верхній рядок галереї
     onOpenChanged: folded = false
+    property bool calm: false       // тягнуть частину замка: галерея відступає
+    readonly property bool sets: cat < 0      // відкрито готові набори
+    signal setPicked(var set)
+    signal browse()                 // відкрили розділ галереї
     property var ghost: null        // віджет, який тягнуть із галереї
     signal undo()
     signal send(var widget)         // скопіювати на інше поле
@@ -27,6 +31,7 @@ Item {
     readonly property var groups: WidgetKit.groups(cat, lock)
     readonly property var tiles: groups[Math.min(sub, groups.length - 1)]?.list ?? []
     readonly property bool typing: noteInput.activeFocus
+    readonly property bool wordy: !!d && WidgetKit.words[d.type] !== undefined
 
     function add(type, look, x, y) {
         const o = { id: type + "-" + Date.now().toString(36), type: type, look: look, k: 1 }
@@ -73,7 +78,7 @@ Item {
         visible: e.open && !!e.box && !e.board.moving
         readonly property real bx: e.box ? e.box.x + e.box.width / 2 : 0
         readonly property bool above: e.box ? e.box.y > height + 60 : true
-        width: tools.width + 16; height: (e.d?.type === "note" ? 96 : 52); radius: 26; color: "#000000"; border { width: 1; color: "#26ffffff" }
+        width: tools.width + 16; height: (e.wordy ? 96 : 52); radius: 26; color: "#000000"; border { width: 1; color: "#26ffffff" }
         x: Math.max(10, Math.min(e.width - width - 10, bx - width / 2))
         y: e.box ? above ? e.box.y - height - 18 : e.box.y + e.box.height + 20 : 0
         // панель пливе за віджетом, а не стрибає
@@ -102,20 +107,20 @@ Item {
             Knob { icon: "trash"; tip: L.t("Прибрати"); danger: true; onClicked: { const id = e.d.id; e.board.sel = ""; e.board.remove(id) } }
         }
         Rectangle {
-            visible: e.d?.type === "note"; x: 8; y: 50; width: parent.width - 16; height: 38; radius: 19; color: "#1c1c1e"
+            visible: e.wordy; x: 8; y: 50; width: parent.width - 16; height: 38; radius: 19; color: "#1c1c1e"
             TextInput {
                 KeySound {}
                 id: noteInput
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                 verticalAlignment: TextInput.AlignVCenter; clip: true; color: "#ffffff"; font.pixelSize: 14; maximumLength: 200; selectByMouse: true
-                readonly property string who: e.d?.type === "note" ? e.d.id : ""
+                readonly property string who: e.wordy ? e.d.id : ""
                 onWhoChanged: text = e.d?.text ?? ""
                 onTextEdited: later.restart()
                 onAccepted: { save(); e.forceActiveFocus() }
                 Keys.onEscapePressed: { save(); e.forceActiveFocus() }
                 function save() { later.stop(); if (who && text !== (e.d.text ?? "")) e.board.patch(who, { text: text }) }
                 Timer { id: later; interval: 500; onTriggered: noteInput.save() }
-                Text { visible: !noteInput.text; anchors.verticalCenter: parent.verticalCenter; text: L.t("Текст нотатки"); color: "#80ffffff"; font.pixelSize: 14 }
+                Text { visible: !noteInput.text; anchors.verticalCenter: parent.verticalCenter; text: e.wordy ? WidgetKit.words[e.d.type] : ""; color: "#80ffffff"; font.pixelSize: 14 }
             }
         }
     }
@@ -123,7 +128,7 @@ Item {
     // ── галерея ──
     Rectangle {
         id: dock
-        property real k: e.open ? e.board.moving || e.ghost ? 0.12 : 1 : 0
+        property real k: e.open ? e.board.moving || e.calm || e.ghost ? 0.12 : 1 : 0
         Behavior on k { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
         visible: k > 0.01; opacity: Math.min(1, k * 2)
         anchors.horizontalCenter: parent.horizontalCenter
@@ -137,7 +142,8 @@ Item {
             Knob { label: L.t("Стіл"); on: !e.lock; onClicked: e.place(false) }
             Knob { label: L.t("Замок"); on: e.lock; onClicked: e.place(true) }
             Item { width: 14; height: 1 }
-            Repeater { model: WidgetKit.cats; Knob { required property string modelData; required property int index; label: modelData; on: e.cat === index; onClicked: e.cat = index } }
+            Knob { label: L.t("Набори"); on: e.sets; onClicked: { e.cat = -1; e.folded = false; e.browse() } }
+            Repeater { model: WidgetKit.cats; Knob { required property string modelData; required property int index; label: modelData; on: e.cat === index; onClicked: { e.cat = index; e.folded = false; e.browse() } } }
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 16; y: 14; spacing: 6
@@ -167,6 +173,11 @@ Item {
                     MouseArea { id: km2; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); e.sub = kd.index } }
                 }
             }
+        }
+        Text { visible: e.sets; x: 22; y: 68; text: e.lock ? L.t("Набір замінить віджети й частини замка. Скасувати: Ctrl+Z") : L.t("Набір замінить віджети на столі. Скасувати: Ctrl+Z"); color: "#99ffffff"; font.pixelSize: 13 }
+        Loader {
+            anchors.horizontalCenter: parent.horizontalCenter; y: 100; active: e.open && e.sets
+            sourceComponent: Row { spacing: 10; Repeater { model: WidgetSets.all; SetTile { required property var modelData; cfg: e.cfg; s: e.s; h: e.h; set: modelData; lock: e.lock; onPicked: e.setPicked(set) } } }
         }
         // гортання: коліщатко, потягнути вбік або стрілки з країв
         Repeater {
@@ -235,7 +246,7 @@ Item {
                 }
             }
         }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 278; color: "#80ffffff"; font.pixelSize: 11; text: L.t("Клік додає, або витягни віджет угору   ·   коліщатко над віджетом міняє розмір   ·   стрілки рухають   ·   Del прибирає   ·   Tab ховає галерею   ·   Esc виходить") }
+        Text { visible: !e.sets; anchors.horizontalCenter: parent.horizontalCenter; y: 278; color: "#80ffffff"; font.pixelSize: 11; text: L.t("Клік додає, або витягни віджет угору   ·   коліщатко над віджетом міняє розмір   ·   стрілки рухають   ·   Del прибирає   ·   Tab ховає галерею   ·   Esc виходить") }
     }
     WidgetFace { id: shade; visible: !!e.ghost; cfg: e.cfg; s: e.s; h: e.h; d: e.ghost ?? ({ type: "logo", look: "mark" }); k: 1; opacity: 0.8; live: false }
 }

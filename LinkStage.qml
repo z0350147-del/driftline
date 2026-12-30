@@ -7,6 +7,8 @@ Item {
     id: m
     property var cfg
     property string mode
+    property var vpn
+    property int start: -1      // з якої вкладки відкрити
     signal back()
     readonly property bool wifi: mode === "wifi"
     readonly property var bt: Bluetooth.defaultAdapter
