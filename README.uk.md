@@ -2,11 +2,11 @@
 
 Оболонка робочого столу для [Hyprland](https://hypr.land) на [Quickshell](https://quickshell.org). Острів, панель програм, віджети, екран блокування, пошук програм і налаштування, і все це плавно рухається.
 
-[English](README.md) · [Дивитись відео](https://github.com/z0350147-del/driftline/releases/tag/v1.0.0) · [Discord](https://discord.gg/mARAFPwsgU) · [Telegram](https://t.me/driftline_hyprland)
+[English](README.md) · [Discord](https://discord.gg/mARAFPwsgU) · [Telegram](https://t.me/driftline_hyprland)
 
 **Сайт:** https://z0350147-del.github.io/driftline/
 
-![Демо Driftline](docs/demo.webp)
+![Стіл Driftline](docs/desk.jpg)
 
 ## Що всередині
 
