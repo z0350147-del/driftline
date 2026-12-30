@@ -13,19 +13,20 @@ Scope {
     property var widget: null       // { id, type }, якщо клацнули по віджету
     property point at
     signal picked(string what, var value)
-    function show(x, y, w) { at = Qt.point(x, y); widget = w; open = true }
+    property var place: null        // монітор, на якому клацнули
+    function show(x, y, w, o) { place = o ?? null; at = Qt.point(x, y); widget = w; open = true }
     function run(what, value) { if (what !== "random" && what !== "wall") open = false; picked(what, value) }
     // клавіші могли змінити в налаштуваннях
     FileView { id: keyStore; path: Quickshell.shellPath("keys.json"); watchChanges: true; onFileChanged: reload(); printErrors: false }
     readonly property var keys: { try { return JSON.parse(keyStore.text()) ?? {} } catch (e) { return {} } }
     function keyOf(id, usual) { return (keys[id] ?? usual).split(" + ").map(k => k.charAt(0) + k.slice(1).toLowerCase()).join("+") }
     readonly property var rows: (widget ? [["pen", L.t("Змінити віджет") + " «" + WidgetKit.type(widget.type).name + "»", "edit", ""], ["trash", L.t("Прибрати віджет"), "remove", ""], []] : []).concat([
-        ["image", L.t("Усі шпалери"), "walls", keyOf("wallpapers", "SUPER + SHIFT + W")], ["dice", L.t("Випадкова шпалера"), "random", ""], ["palette", L.t("Теми"), "themes", ""], [],
+        ["image", L.t("Усі шпалери"), "walls", keyOf("wallpapers", "SUPER + W")], ["dice", L.t("Випадкова шпалера"), "random", ""], ["palette", L.t("Теми"), "themes", ""], [],
         ["grid", L.t("Редактор віджетів"), "widgets", keyOf("widgets", "SUPER + SHIFT + E")], ["star", L.t("Готові вигляди"), "looks", ""], ["lock", L.t("Редактор екрана блокування"), "lock", ""], [],
         ["tune", L.t("Налаштування"), "settings", ""]])
 
     PanelWindow {
-        screen: Screens.home
+        screen: m.place ?? Screens.home
         visible: m.open || box.opacity > 0
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: Screens.over

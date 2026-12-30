@@ -110,15 +110,15 @@ Scope {
             tmp=$run/driftline-crop.png
             magick "$src" -crop "$geo" +repage -define png:compression-level=4 "$tmp" || exit 1
             case $what in
-              save) d=$HOME/Pictures/Screenshots; mkdir -p "$d"; f=$d/$(date +%F_%H-%M-%S).png; [ -e "$f" ] && f=$d/$(date +%F_%H-%M-%S-%N).png
+              save) d=$8/Screenshots; mkdir -p "$d"; f=$d/$(date +%F_%H-%M-%S).png; [ -e "$f" ] && f=$d/$(date +%F_%H-%M-%S-%N).png
                     cp "$tmp" "$f" && wl-copy -t image/png < "$tmp" >/dev/null 2>&1; echo "file $f";;
               copy) wl-copy -t image/png < "$tmp" >/dev/null 2>&1; echo copied;;
               edit) echo "edit $tmp";;
-              text) l=$(tesseract --list-langs 2>/dev/null | grep -xE 'ukr|eng' | paste -sd+)
+              text) l=$(tesseract --list-langs 2>/dev/null | grep -xE 'ukr|eng|deu|spa|pol' | paste -sd+)
                     x=$(magick "$tmp" -resize "$7" png:- | tesseract - - -l "\${l:-eng}" 2>/dev/null)
                     [ -n "$(printf %s "$x" | tr -d '[:space:]')" ] || { echo none; exit; }
                     printf %s "$x" | wl-copy >/dev/null 2>&1; echo text;;
-            esac`, "sh", j.action, still, geo, dir, live ? "live" : "still", screen.name, j.w * j.h * k * k > 700000 ? "100%" : "200%"]
+            esac`, "sh", j.action, still, geo, dir, live ? "live" : "still", screen.name, j.w * j.h * k * k > 700000 ? "100%" : "200%", Dirs.pics]
         if (j.action === "text") tools.told("text", L.t("Читаю текст"), "…")
         landLate = live; maker.running = true
     }
@@ -151,7 +151,7 @@ Scope {
     function show() { waiting = false; card.d = made; card.open = true; card.again() }
     // малювати на знімку: satty сам копіює й зберігає
     function draw(from, to) {
-        const d = Quickshell.env("HOME") + "/Pictures/Screenshots"
+        const d = Dirs.pics + "/Screenshots"
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$2"; satty -f "$1" -o "${3:-$2/$(date +%F_%H-%M-%S).png}" --copy-command "wl-copy -t image/png" --early-exit', "sh", from, d, to])
     }
     // ── запис скінчився ──

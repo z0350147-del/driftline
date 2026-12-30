@@ -30,11 +30,11 @@ Scope {
             sleep 0.5; out=$1 fps=$2 sound=$3 where=$4 screen=$5
             if [ -n "$where" ]; then set -- -w region -region "$where"; else set -- -w "$screen"; fi
             [ -n "$sound" ] && set -- "$@" -a "$sound"
-            d=$HOME/Videos/Records; mkdir -p "$d"; f=$d/$(date +%F_%H-%M-%S).mp4
+            d=$6/Records; mkdir -p "$d"; f=$d/$(date +%F_%H-%M-%S).mp4
             setsid gpu-screen-recorder "$@" -f "$fps" -o "$f" >/dev/null 2>&1 &
             p=$!; echo "$p $(date +%s) $f" > "$out"; sleep 1.2
             kill -0 $p 2>/dev/null && echo ok || { rm -f "$out"; echo fail; }`,
-            "sh", recFile, String(cfg.recFps), sound, region, output || (Hyprland.focusedMonitor?.name ?? Quickshell.screens[0].name)]
+            "sh", recFile, String(cfg.recFps), sound, region, output || (Hyprland.focusedMonitor?.name ?? Quickshell.screens[0].name), Dirs.videos]
         starter.running = true
     }
     function stop() { if (recording && !stopper.running) stopper.running = true }
@@ -61,31 +61,36 @@ Scope {
     }
     Timer { interval: 1000; repeat: true; running: t.recording; onTriggered: { t.tick = Date.now(); if (t.recSec % 5 === 0 && !stopper.running) watch.running = true } }
 
-    // ── яскравість через DDC; -1: монітор не вміє ──
+    // ── яскравість: екран ноутбука (light.sh) або монітор через DDC; -1: не вміє ──
+    readonly property string light: Quickshell.shellPath("scripts/light.sh")
+    property string lamp: ""       // назва підсвітки ноутбука
     property real brightness: -1
     property int most: 100
     property int sent: -1
     function setBrightness(v) {
         if (brightness < 0) return
-        brightness = Math.max(0, Math.min(1, v)); pause.restart()
+        brightness = Math.max(lamp ? 0.01 : 0, Math.min(1, v)); pause.restart()   // ноутбук на нулі гасне зовсім
     }
     function push() {
-        const n = Math.round(brightness * most)
+        const n = Math.max(lamp ? 1 : 0, Math.round(brightness * most))
         if (setter.running || n === sent) return
         sent = n
-        setter.command = ["ddcutil", "setvcp", "10", String(n), "--noverify"]
+        setter.command = lamp ? ["bash", light, "set", lamp, String(n)] : ["ddcutil", "setvcp", "10", String(n), "--noverify"]
         setter.running = true
     }
     Timer { id: pause; interval: 120; onTriggered: t.push() }
     Process { id: setter; onExited: t.push() }
+    // яскравість ноутбука міняють і повз нас: звіряємось, коли відкривають меню
+    function reread() { if (lamp && !setter.running && !pause.running) probe.running = true }
     Process {
+        id: probe
         running: true
-        command: ["ddcutil", "getvcp", "10", "--terse"]
+        command: ["sh", "-c", 'bash "$1" get || exec ddcutil getvcp 10 --terse', "sh", t.light]
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = text.trim().split(/\s+/)
                 if (p[0] !== "VCP" || !(Number(p[4]) > 0)) return
-                t.most = Number(p[4]); t.sent = Number(p[3]); t.brightness = t.sent / t.most
+                t.lamp = p[5] ?? ""; t.most = Number(p[4]); t.sent = Number(p[3]); t.brightness = t.sent / t.most
             }
         }
     }

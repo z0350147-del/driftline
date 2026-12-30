@@ -18,11 +18,11 @@ Flickable {
 
     // id, клавіші, назва, команда ipc; той самий список у driftline.lua
     readonly property var builtin: [
-        ["launcher", "SUPER + SPACE", L.t("Пошук програм"), "launcher toggle"],
+        ["launcher", "SUPER + D", L.t("Пошук програм"), "launcher toggle"],
         ["settings", "SUPER + comma", L.t("Налаштування"), "settings toggle"],
         ["clipboard", "SUPER + SHIFT + V", L.t("Історія копіювання"), "clipboard toggle"],
         ["widgets", "SUPER + SHIFT + E", L.t("Редактор віджетів"), "widgets edit"],
-        ["wallpapers", "SUPER + SHIFT + W", L.t("Шпалери"), "wallpapers toggle"],
+        ["wallpapers", "SUPER + W", L.t("Шпалери"), "wallpapers toggle"],
         ["music", "SUPER + SHIFT + M", L.t("Музика"), "music toggle"],
         ["tray", "SUPER + T", L.t("Програми у фоні"), "tray toggle"],
         ["notes", "SUPER + SHIFT + N", L.t("Сповіщення"), "menu open 3"],
@@ -46,6 +46,9 @@ Flickable {
         id: keyStore; path: Quickshell.shellPath("keys.json"); blockLoading: true; printErrors: false
         onLoaded: try { b.over = JSON.parse(text()) } catch (e) {}
     }
+    // повний набір клавіш для вікон і програм; ставить driftline.lua
+    property bool full: false
+    FileView { id: baseLua; path: Quickshell.shellPath("base.lua"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload(); onLoaded: b.full = /true/.test(text()); onSaved: reload.restart() }
     FileView { id: lua; path: Quickshell.shellPath("userbinds.lua"); printErrors: false; onSaved: reload.restart() }
     FileView { id: keyLua; path: Quickshell.shellPath("keys.lua"); printErrors: false; onSaved: reload.restart() }
     Timer { id: reload; interval: 200; onTriggered: { Quickshell.execDetached(["hyprctl", "reload"]); look.restart() } }
@@ -221,6 +224,18 @@ Flickable {
                     Pill { label: "✕"; onClicked: { b.clear(); b.apply(b.items.filter((o, i) => i !== row.index)) } }
                 }
             }
+        }
+
+        Rectangle {
+            width: col.width; height: 66; radius: 18; color: Theme.fade(fm.containsMouse ? 0.1 : 0.055)
+            T { x: 18; y: 13; text: L.t("Клавіші для вікон від Driftline"); font { pixelSize: 15; bold: true } }
+            T { x: 18; y: 37; width: 690; opacity: 0.6; font.pixelSize: 12; text: L.t("SUPER + Q термінал, C закрити, E файли, F браузер, стрілки й цифри. Замінять ті, що вже є") }
+            Rectangle {
+                x: parent.width - 72; y: 17; width: 54; height: 32; radius: 16; color: b.full ? b.cfg.color1 : Theme.fade(0.16)
+                Behavior on color { ColorAnimation { duration: 220 } }
+                Rectangle { y: 4; x: b.full ? 26 : 4; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } width: 24; height: 24; radius: 12; color: b.full ? Theme.bg : Theme.text }
+            }
+            MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.play(b.full ? "off" : "on"); b.full = !b.full; baseLua.setText("return " + b.full + "\n") } }
         }
 
         T { topPadding: 6; text: L.t("Вбудовані"); font { pixelSize: 15; bold: true } }

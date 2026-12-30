@@ -2,6 +2,7 @@
 # Установник Driftline: меню, пакети, завантаження й один рядок у hyprland.lua.
 #   curl -fsSL https://raw.githubusercontent.com/z0350147-del/driftline/main/install.sh | bash
 # --update: оновити встановлене без меню. --dry-run: показати все й нічого не змінити. --yes [--terminal] [--no-autostart]: без меню.
+# Разом із --yes можна: --lang=uk --screen=DP-1 --others=all|bars|none --size=100 --own-keys
 # Усе в main(): так bash дочитує файл до кінця, перш ніж щось робити
 
 main() {
@@ -13,10 +14,19 @@ SLACK_REPO=${DRIFTLINE_SLACK_REPO:-https://github.com/z0350147-del/driftline-sla
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}; HYPR=$CONF/hypr; LUA=$HYPR/hyprland.lua; LINK=$HYPR/driftline.lua
 LOG=${XDG_STATE_HOME:-$HOME/.local/state}/driftline-install.log
 SAMPLE=/usr/share/hypr/hyprland.lua
-PKGS="quickshell hyprland cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils"
+PKGS="quickshell hyprland cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils xdg-user-dirs upower bluez pacman-contrib gsettings-desktop-schemas adwaita-icon-theme qt6-imageformats"
+# те, без чого голий Arch лишиться з мертвими клавішами або квадратиками замість літер
+any() { local c; for c in "$@"; do command -v "$c" > /dev/null && return; done; return 1; }
+any kitty foot ghostty alacritty wezterm konsole ptyxis gnome-terminal xfce4-terminal xterm || PKGS+=" kitty"
+any driftline-slack dolphin nautilus thunar nemo pcmanfm-qt pcmanfm || [ -e "$HOME/.local/bin/driftline-slack" ] || PKGS+=" thunar"
+[ -n "$(fc-list :lang=en family 2> /dev/null)" ] || PKGS+=" noto-fonts"
+[ -n "$(fc-list :lang=und-zsye family 2> /dev/null)" ] || PKGS+=" noto-fonts-emoji"
+case ${LANG:-} in uk*) PKGS+=" tesseract-data-ukr" ;; de*) PKGS+=" tesseract-data-deu" ;; es*) PKGS+=" tesseract-data-spa" ;; pl*) PKGS+=" tesseract-data-pol" ;; esac
 TERM_PKGS="kitty fish starship fastfetch ttf-jetbrains-mono-nerd"
 SLACK_PKGS="python-gobject libarchive udisks2 poppler qt6-multimedia xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk"
 
+# вибір на другому екрані; порожнє означає «вирішить сама оболонка»
+pick_lang= pick_screen= pick_others=all pick_size=100 pick_keys=1
 dry=0 yes=0 act=install want_term=0 want_slack=0 want_auto=1 force_auto=
 for a in "$@"; do case $a in
     --dry-run) dry=1 ;;
@@ -26,7 +36,12 @@ for a in "$@"; do case $a in
     --no-autostart) force_auto=0 ;;
     --terminal) want_term=1 ;;
     --no-terminal) want_term=0 ;;
-    *) printf 'Usage: install.sh [--dry-run] [--yes [--terminal] [--no-autostart]] [--update]\n'; [ "$a" = --help ]; exit ;;
+    --lang=en | --lang=uk | --lang=de | --lang=es | --lang=pl) pick_lang=${a#*=} ;;
+    --others=all | --others=bars | --others=none) pick_others=${a#*=} ;;
+    --size=70 | --size=80 | --size=90 | --size=100 | --size=110 | --size=125 | --size=150) pick_size=${a#*=} ;;
+    --screen=*) pick_screen=${a#*=}; [[ $pick_screen =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Unknown screen: $pick_screen"; exit 1; } ;;
+    --own-keys) pick_keys=0 ;;
+    *) printf 'Usage: install.sh [--dry-run] [--yes [--terminal] [--no-autostart] [--lang=en|uk|de|es|pl] [--screen=NAME] [--others=all|bars|none] [--size=100] [--own-keys]] [--update]\n'; [ "$a" = --help ]; exit ;;
 esac; done
 [ "$(id -u)" != 0 ] || { echo "Run this as your normal user, not as root. It asks for your password when packages need it."; exit 1; }
 [ $yes = 1 ] || { exec 3<> /dev/tty; } 2> /dev/null || { echo "This menu needs a terminal. Without one, use --yes."; exit 1; }
@@ -39,6 +54,8 @@ look() {
     if [ -f "$dir/shell.qml" ] && [ -f "$dir/driftline.lua" ]; then had=1
     elif [ -n "$(ls -A "$dir" 2> /dev/null)" ]; then blocked="${dir/#$HOME/\~} already has other files in it. Move them away, then start again."; fi
     grep -qsE '^[^-]*require *\(? *["'\'']driftline["'\'']' "$LUA" && [ -e "$LINK" ] && linked=1
+    # стоїть Hyprland, який ще не розуміє Lua: наш рядок у конфігу він би просто не прочитав
+    [ -z "$blocked" ] && command -v Hyprland > /dev/null && command -v pacman > /dev/null && [ ! -f "$SAMPLE" ] && [ ! -f "$LUA" ] && blocked="Your Hyprland is too old for Driftline. Update the system with sudo pacman -Syu, then start again."
     if [ ! -f "$LUA" ]; then lua=new; [ -f "$HYPR/hyprland.conf" ] && lua=conf; fi
     slack=$(dirname "$dir")/driftline-slack; has_slack=0; slack_blocked=0
     if [ -f "$slack/install.sh" ] && [ -f "$slack/Pane.qml" ]; then
@@ -127,7 +144,7 @@ size() { read -r LINES COLUMNS < <(stty size <&3 2> /dev/null); [ "${COLUMNS:-0}
 key() { # одна клавіша або порожньо, якщо за цей час нічого
     local k r; K=; IFS= read -rsn1 -t 0.06 k <&3; r=$?
     [ $r -gt 0 ] && { [ $r -gt 128 ] || quit; return; }
-    case "$k" in "") K=enter ;; " ") K=space ;; $'\e') IFS= read -rsn2 -t 0.02 k <&3; case "$k" in '[A' | OA) K=up ;; '[B' | OB) K=down ;; "") K=esc ;; esac ;; *) K=$k ;; esac
+    case "$k" in "") K=enter ;; " ") K=space ;; $'\e') IFS= read -rsn2 -t 0.02 k <&3; case "$k" in '[A' | OA) K=up ;; '[B' | OB) K=down ;; '[C' | OC) K=right ;; '[D' | OD) K=left ;; "") K=esc ;; esac ;; *) K=$k ;; esac
 }
 quit() { leave_ui; [ -n "${1:-}" ] && printf '%s\n' "$1"; exit "${2:-0}"; }
 
@@ -154,7 +171,7 @@ menu() {
         else row 2 $want_term "Driftline terminal" "Optional. Kitty that opens fish, with a gliding cursor, theme colours and a short prompt. Your own configs stay, and you can turn it on or off later in Settings, Animations."; fi
         if [ $linked = 1 ]; then row 3 done "Start with Hyprland" "Already in hyprland.lua"
         elif [ $lua = conf ]; then row 3 $want_auto "Start with Hyprland" "Creates hyprland.lua, and Hyprland will use it instead of your hyprland.conf. The old file stays, but its keys and rules stop working."
-        else row 3 $want_auto "Start with Hyprland" "Adds one line to hyprland.lua and sets the Driftline keys. Your current file is copied first."; fi
+        else row 3 $want_auto "Start with Hyprland" "Adds one line to hyprland.lua and sets the Driftline keys. They replace yours where they match. Your current file is copied first."; fi
         rows=4; if [ $had = 1 ]; then rows=5
             fresh && [ $moved = 0 ] && { pos=4 moved=1; }
             local at="  " face="$D[ Update ]"; fresh && face="$A$B[ Update ]"; [ $pos = 4 ] && at="$A> $N"
@@ -168,7 +185,7 @@ menu() {
         [ -n "$bars" ] && wrap "Running now: $bars. Turn it off later, or it will overlap with Driftline." "$A"
         put ""
         if fresh && [ $pos = 4 ]; then put "${D}Up and down move   Enter updates   Q quits"
-        elif todo; then put "${D}Up and down move   Space chooses   Enter installs   Q quits"; else put "${D}Everything is installed.   Q quits"; fi
+        elif todo; then put "${D}Up and down move   Space chooses   Enter goes on   Q quits"; else put "${D}Everything is installed.   Q quits"; fi
         flush; key
         case $K in
             up | k) pos=$(((pos + rows - 1) % rows)) moved=1; [ $no_slack$pos = 11 ] && pos=0 ;;
@@ -183,16 +200,70 @@ menu() {
     done
 }
 
+# ── другий екран: мова, монітори, розмір, клавіші ──
+screens() { # «назва роздільність» кожного під'єднаного монітора; ядро зве їх так само, як Hyprland
+    local d n m; for d in "${DRIFT_DRM:-/sys/class/drm}"/card*-*; do
+        [ "$(cat "$d/status" 2> /dev/null)" = connected ] || continue
+        n=${d##*/}; n=${n#*-}; m=; read -r m < "$d/modes" 2> /dev/null; echo "$n $m"
+    done
+}
+option() { # номер, назва, значення, пояснення
+    local at="  " l="$D " r="$D "; [ $pos = $1 ] && { at="$A> $N"; l="$A<"; r="$A>"; }
+    put "$at$B$(printf '%-20s' "$2")$N$l$N $3 $r"; wrap "$4" "  $D" 2; put ""
+}
+turn() { # змінна, крок, значення…: наступне значення по колу
+    local -n ref=$1; local n=$2 i; shift 2; local v=("$@")
+    for i in "${!v[@]}"; do [ "${v[i]}" = "$ref" ] && { ref=${v[(i + n + ${#v[@]}) % ${#v[@]}]}; return; }; done; ref=${v[0]}
+}
+setup() { # 0: далі; 1: назад у меню
+    local pos=0 mons=() names=("") m t n rows
+    mapfile -t mons < <(screens); for m in "${mons[@]}"; do names+=("${m%% *}"); done
+    [ -n "$pick_lang" ] || case ${LANG:-} in uk*) pick_lang=uk ;; de*) pick_lang=de ;; es*) pick_lang=es ;; pl*) pick_lang=pl ;; *) pick_lang=en ;; esac
+    while :; do
+        # з одним монітором питати про монітори нема чого
+        rows=(lang size keys); [ ${#mons[@]} -gt 1 ] && rows=(lang screen others size keys)
+        size; head_ -1; put "${B}A few choices"; put "${D}All of them can be changed later in Settings."; put ""
+        for n in "${!rows[@]}"; do case ${rows[n]} in
+            lang) case $pick_lang in uk) t="Українська" ;; de) t="Deutsch" ;; es) t="Español" ;; pl) t="Polski" ;; *) t="English" ;; esac
+                option $n "Language" "$t" "For menus, settings and the guide." ;;
+            screen) t="Automatic"; for m in "${mons[@]}"; do [ "${m%% *}" = "$pick_screen" ] && t="${m%% *}  $D${m#* }$N"; done
+                [[ $pick_screen == eDP* ]] && t+=" ${D}built-in$N"
+                option $n "Main monitor" "$t" "Widgets are edited here, and new notifications start here." ;;
+            others) case $pick_others in bars) t="Island and dock" ;; none) t="Wallpaper only" ;; *) t="Everything" ;; esac
+                option $n "Other monitors" "$t" "What Driftline shows on them." ;;
+            size) t="$pick_size%"; [ $pick_size = 100 ] && t="Normal"
+                option $n "Size" "$t" "Small screens already get a smaller island by themselves." ;;
+            keys) t="Driftline keys"; [ $pick_keys = 0 ] && t="Keep mine"
+                option $n "Window keys" "$t" "$([ $pick_keys = 1 ] && echo "Super + Q terminal, C close, E files, F browser, arrows, 1 to 0. They replace yours where they match." || echo "Your window and app keys stay. Driftline sets only its own.")" ;;
+        esac; done
+        put "${D}Up and down move   Left and right change   Enter installs   Esc goes back"; flush; key
+        n=1; case $K in
+            up | k) pos=$(((pos + ${#rows[@]} - 1) % ${#rows[@]})); continue ;; down | j) pos=$(((pos + 1) % ${#rows[@]})); continue ;;
+            enter) return 0 ;; esc) return 1 ;; q | Q) quit ;; left | h) n=-1 ;; right | l | space) ;; *) continue ;; esac
+        case ${rows[pos]} in
+            lang) turn pick_lang $n en uk de es pl ;; screen) turn pick_screen $n "${names[@]}" ;; others) turn pick_others $n all bars none ;;
+            size) turn pick_size $n 70 80 90 100 110 125 150 ;; keys) pick_keys=$((1 - pick_keys)) ;; esac
+    done
+}
+
 # ── кроки ──
 STEPS=() NAMES=() STATE=()
 step() { NAMES+=("$1"); STEPS+=("$2"); STATE+=(wait); }
-do_packages() { sudo -n pacman -S --needed --noconfirm $PLAN; }
+do_packages() {
+    sudo -n pacman -S --needed --noconfirm $PLAN || return
+    # щойно поставлений Bluetooth сам не вмикається; без адаптера служба просто не запуститься
+    [[ " $PLAN " != *" bluez "* ]] || sudo -n systemctl enable --now bluetooth.service || true
+}
 clone() { # у тимчасову теку поряд: обірване завантаження не лишає половини
     mkdir -p "$(dirname "$2")"; rm -rf "$2.part"
     git clone --progress "$1" "$2.part" && [ -f "$2.part/$3" ] && { [ ! -e "$2" ] || rmdir "$2"; } && mv -T "$2.part" "$2" && return
     rm -rf "$2.part"; return 1
 }
 do_shell() { clone "$SHELL_REPO" "$dir" shell.qml; }
+do_choices() { # shell.qml прочитає це при найпершому запуску, driftline.lua читає base.lua
+    printf '{%s"panelScreen": "%s", "others": "%s", "uiScale": %s}\n' "${pick_lang:+\"lang\": \"$pick_lang\", }" "$pick_screen" "$pick_others" "$pick_size" > "$dir/first.json" &&
+        { [ $pick_keys = 1 ] && echo "return true" || echo "return false"; } > "$dir/base.lua"
+}
 do_slack() { clone "$SLACK_REPO" "$slack" Pane.qml; }
 do_slack_setup() { bash "$slack/install.sh" && { hyprctl reload || true; }; }   # reload: з'являється Super + E
 pull() { git -C "$1" fetch --progress origin main && git -C "$1" merge --ff-only FETCH_HEAD; }
@@ -274,7 +345,7 @@ finish() {
         if [ $act = update ]; then put "${B}Updated. You have $(version)."; put ""; put "${D}Enter closes"; flush; key
             case $K in enter | q | Q | esc) quit "Driftline $(version)" ;; esac; continue; fi
         put "${B}Driftline is ready."; put ""
-        if [ $want_auto = 1 ] || [ $linked = 1 ]; then put "Super + Space      find and open apps"; put "Super + ,          settings"; put "Super + F1         guide to everything else"
+        if [ $want_auto = 1 ] || [ $linked = 1 ]; then put "Super + D          find and open apps"; { [ $had = 0 ] && [ $pick_keys = 1 ] && put "Super + Q          terminal"; }; put "Super + ,          settings"; put "Super + F1         guide to everything else"
         else put "Start it with      qs -p ${dir/#$HOME/\~}"; put "Settings           Settings in the island menu"; fi
         put ""; wrap "Change things in Settings. The settings.json file appears in ${dir/#$HOME/\~} after the first start." "$D"
         [ $want_slack = 1 ] && [ -z "$FAILED" ] && wrap "Log out and back in once, so every app starts using Slack." "$D"
@@ -307,7 +378,7 @@ while :; do
             [ $had = 1 ] || { echo "Driftline is not installed yet."; exit 1; }
             wait; fresh || { update_text; exit; }
         else todo || { echo "Everything is already installed."; exit; }; fi
-    else trap 'quit "" 130' INT TERM; menu; fi
+    else trap 'quit "" 130' INT TERM; while :; do menu; [ $act = install ] && [ $had = 0 ] || break; setup && break; done; fi
     STEPS=() NAMES=() STATE=(); PLAN=$(missing)
     [ -n "$PLAN" ] && step "Install packages" do_packages
     bad_slack="Slack is not installed."
@@ -316,7 +387,7 @@ while :; do
         is shell new && step "Update Driftline" do_update
         [ $has_slack = 1 ] && is slack new && step "Update Slack" do_slack_update
     else
-    [ $had = 0 ] && step "Download Driftline" do_shell
+    [ $had = 0 ] && step "Download Driftline" do_shell && step "Save your choices" do_choices
     [ $want_auto = 1 ] && [ $linked = 0 ] && step "Add it to Hyprland" do_config
     [ $want_term = 1 ] && [ $has_term = 0 ] && step "Set up the terminal" do_term
     if [ $want_slack = 1 ] && [ $has_slack = 0 ]; then [ -f "$slack/install.sh" ] || step "Download Slack" do_slack; step "Make Slack the file manager" do_slack_setup; fi

@@ -16,7 +16,7 @@ Singleton {
         ["note", L.t("Музика"), L.t("Візуалізатор під час відтворення")],
         ["calendar", L.t("Календар і погода"), L.t("Що показувати на цих вкладках")],
         ["bell", L.t("Сповіщення"), L.t("Де з’являються, як звучать і скільки висять")],
-        ["search", L.t("Пошук програм"), L.t("Відкривається клавішами SUPER + пробіл")],
+        ["search", L.t("Пошук програм"), L.t("Відкривається клавішами SUPER + D")],
         ["volume", L.t("Гучність і запис"), L.t("Знімки, відео й підказка гучності")],
         ["lock", L.t("Екран блокування"), L.t("Його вигляд, а ще коли екран гасне і комп’ютер засинає")],
         ["grid", L.t("Віджети"), L.t("Для робочого столу й екрана блокування")],
@@ -35,7 +35,7 @@ Singleton {
     ]]]
     readonly property var order: [14].concat(groups.reduce((a, g) => a.concat(g[1]), []), 16)
     // початкові значення: за ними пункт знає, що його змінили
-    readonly property var base: ({ uiScale: 100, panelScreen: "", widgetSkin: "glass", cursorSize: 24, cursorHide: 0, cursorTyping: false, wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
+    readonly property var base: ({ uiScale: 100, panelScreen: "", others: "all", widgetSkin: "glass", cursorSize: 24, cursorHide: 0, cursorTyping: false, wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
         vizStyle: "bars", vizSmooth: 0.6, notifTone: "notify", notifPos: "right", voiceLang: "auto", notifSec: 6, launcherGrid: false, launcherWidth: 520, lockBlur: 0.8, lockDim: 1, lockPass: "shapes", lockMin: 0, screenMin: 0, sleepMin: 0,
         dockPos: "bottom", dockAlways: false, dockDelay: 450, dockGap: 6, dockSpacing: 12, dockSize: 28, dockOpacity: 1, dockRadius: 18, updCheck: true, autoUpdate: false, lang: "en", uiSounds: true, uiKeys: true, uiVolume: 0.4 })
     readonly property var fx: [[L.t("Розчин"), "fade"], [L.t("Зум"), "zoom"], [L.t("Коло"), "circle"], [L.t("Штора"), "curtain"], [L.t("Зсув"), "slide"], [L.t("Підйом"), "rise"], [L.t("Приплив"), "tide"], [L.t("Крапля"), "ripple"], [L.t("Дим"), "smoke"], [L.t("Стрічки"), "blinds"], [L.t("Мозаїка"), "mosaic"], [L.t("Скло"), "glass"], [L.t("Вир"), "swirl"], [L.t("Світло"), "glow"], [L.t("Щоразу інший"), "random"]]
@@ -46,7 +46,7 @@ Singleton {
         { p: 1, type: "choice", key: "wallFrom", title: L.t("Звідки починається"), sub: L.t("Для кола, краплі та зуму"), choices: [[L.t("Від курсора"), "cursor"], [L.t("З центру"), "center"]] },
         { p: 1, type: "head", title: L.t("Сама змінюється") },
         { p: 1, type: "slider", key: "wallEvery", title: L.t("Випадкова шпалера кожні"), sub: L.t("Пауза, поки екран заблоковано"), min: 0, max: 120, dec: 0, unit: L.t("хв"), zero: L.t("Вимкнено") },
-        { p: 1, type: "button", key: "_wall", title: L.t("Вибір шпалер на весь екран"), sub: L.t("Відкривається й клавішами SUPER + SHIFT + W"), action: L.t("Відкрити") },
+        { p: 1, type: "button", key: "_wall", title: L.t("Вибір шпалер на весь екран"), sub: L.t("Відкривається й клавішами SUPER + W"), action: L.t("Відкрити") },
         { p: 2, type: "head", title: L.t("Острів") },
         { p: 2, type: "choice", key: "islandPos", title: L.t("Де острів"), sub: L.t("Місце вгорі екрана"), choices: [[L.t("Зліва"), "left"], [L.t("По центру"), "center"], [L.t("Справа"), "right"]] },
         { p: 2, type: "choice", key: "progressStyle", title: L.t("Завантаження"), sub: L.t("Як острів показує поступ"), choices: [[L.t("Смужка"), "bar"], [L.t("Кружечок"), "ring"]] },
@@ -82,7 +82,8 @@ Singleton {
         { p: 21, type: "head", title: L.t("Розмір") },
         { p: 21, type: "choice", key: "uiScale", title: L.t("Розмір панелі"), sub: L.t("Під малий екран підлаштується сама"), choices: [70, 80, 90, 100, 110, 125, 150].map(n => [n + "%", n]) },
         { p: 21, type: "head", title: L.t("Монітори") },
-        { p: 21, type: "choice", key: "panelScreen", title: L.t("Де стоїть панель"), sub: L.t("Острів, панель програм і віджети. Шпалера є на всіх"), choices: [[L.t("Сама вибере"), ""]].concat(Screens.all.map(o => [o.name, o.name])) },
+        { p: 21, type: "choice", key: "panelScreen", title: L.t("Основний монітор"), sub: L.t("Тут заставка, редактор віджетів і фонові програми"), choices: [[L.t("Сама вибере"), ""]].concat(Screens.all.map(o => [o.name, o.name])) },
+        { p: 21, type: "choice", key: "others", title: L.t("На решті моніторів"), sub: L.t("Меню відкривається там, де ти зараз"), choices: [[L.t("Усе"), "all"], [L.t("Без віджетів"), "bars"], [L.t("Лише шпалера"), "none"]] },
         { p: 20, type: "choice", key: "cursorSize", title: L.t("Розмір"), sub: L.t("Відкриті програми треба перезапустити"), choices: [[L.t("Малий"), 20], [L.t("Звичайний"), 24], [L.t("Більший"), 32], [L.t("Великий"), 40], [L.t("Величезний"), 48]] },
         { p: 20, type: "choice", key: "cursorHide", title: L.t("Ховати, коли не рухаєш"), sub: L.t("Поворухнеш мишкою, і він повернеться"), choices: [[L.t("Ніколи"), 0], ["3 " + L.t("с"), 3], ["10 " + L.t("с"), 10], ["30 " + L.t("с"), 30]] },
         { p: 20, type: "flag", key: "cursorTyping", title: L.t("Ховати, коли друкуєш"), sub: L.t("Щоб не затуляв текст") },
@@ -100,6 +101,7 @@ Singleton {
         { p: 6, type: "head", title: L.t("Інші календарі") },
         { p: 6, type: "calsync", key: "_cal", title: "" },
         { p: 6, type: "head", title: L.t("Погода") },
+        { p: 6, type: "city", key: "_place", title: L.t("Місто"), sub: "" },
         { p: 6, type: "flag", key: "weatherAnim", title: L.t("Анімований значок"), sub: L.t("Сонце, хмари, дощ, сніг") },
         { p: 7, type: "head", title: L.t("Поведінка") },
         { p: 7, type: "flag", key: "dnd", title: L.t("Не турбувати"), sub: L.t("Без спливних вікон") },
@@ -135,6 +137,7 @@ Singleton {
         { p: 10, type: "slider", key: "lockMin", title: L.t("Заблокувати через"), sub: L.t("Екран попросить пароль"), unit: L.t("хв"), zero: L.t("Ніколи"), min: 0, max: 60, dec: 0 },
         { p: 10, type: "slider", key: "screenMin", title: L.t("Вимкнути екран через"), sub: L.t("Комп’ютер працює далі"), unit: L.t("хв"), zero: L.t("Ніколи"), min: 0, max: 60, dec: 0 },
         { p: 10, type: "slider", key: "sleepMin", title: L.t("Заснути через"), sub: L.t("Комп’ютер призупиняється"), unit: L.t("хв"), zero: L.t("Ніколи"), min: 0, max: 120, dec: 0 },
+        { p: 10, type: "flag", key: "lockSleep", title: L.t("Блокувати перед сном"), sub: L.t("Коли закриваєш ноутбук або комп’ютер засинає") },
         { p: 11, type: "head", title: L.t("Розкладка") },
         { p: 11, type: "choice", key: "widgetSkin", title: L.t("Картки віджетів"), sub: L.t("Скло: крізь картку видно розмиту шпалеру"), choices: [[L.t("Скло"), "glass"], [L.t("Суцільні"), "solid"]] },
         { p: 11, type: "button", key: "_looks", index: 0, title: L.t("Готові вигляди"), sub: L.t("Усі віджети одним клацом"), action: L.t("Відкрити") },

@@ -29,7 +29,7 @@ anim("workspaces",  1.2, "drift", "slidefade 25%")
 anim("border",      2,   "drift")
 -- ── клавіші ──
 -- тека оболонки: де лежить цей файл, навіть якщо в конфігу на нього лише посилання
-local home = os.getenv("HOME") .. "/Projects/driftline/"
+local home = os.getenv("HOME") .. "/.config/driftline/"
 pcall(function()
     local p = io.popen("readlink -f '" .. debug.getinfo(1, "S").source:sub(2) .. "'")
     local dir = p:read("l"):match("^(/.*/)"); p:close()
@@ -43,13 +43,61 @@ local function own(key, action, opts)
     hl.bind(key, type(action) == "string" and hl.dsp.exec_cmd(action) or action, opts)
 end
 
+-- ── вікна, столи, програми, музика: повний набір клавіш ──
+-- На новому встановленні стоїть одразу. У кого оболонка вже була, у того лишаються свої клавіші,
+-- а ввімкнути набір можна в налаштуваннях, «Клавіші»; відповідь лежить у base.lua
+local function there(path) local f = io.open(path); if f then f:close() end; return f ~= nil end
+local known, full = pcall(dofile, home .. "base.lua")
+if not known then full = not there(home .. "settings.json") end
+if full == true then
+    local open = "bash " .. home .. "scripts/open.sh "
+    local move = hl.dsp.window
+    own("SUPER + Q", open .. "terminal")
+    own("SUPER + E", open .. "files")
+    own("SUPER + F", open .. "browser")
+    own("SUPER + R", ipc .. "launcher toggle")
+    own("SUPER + C", move.close())
+    own("SUPER + V", move.float({ action = "toggle" }))
+    own("SUPER + P", move.pseudo())
+    own("SUPER + J", hl.dsp.layout("togglesplit"))
+    own("SUPER + S", hl.dsp.workspace.toggle_special("magic"))
+    own("SUPER + M", "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'")
+    own("SUPER + SHIFT + S", 'area=$(slurp) && grim -g "$area" - | wl-copy -t image/png')
+    own("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+    own("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+    for i = 1, 10 do
+        own("SUPER + " .. i % 10, hl.dsp.focus({ workspace = i }))
+        own("SUPER + SHIFT + " .. i % 10, move.move({ workspace = i }))
+    end
+    for _, mod in ipairs({ "SUPER", "SUPER + ALT" }) do
+        own(mod .. " + mouse:272", move.drag(), { mouse = true })
+        own(mod .. " + mouse:273", move.resize(), { mouse = true })
+        for _, d in ipairs({ "Left", "Right", "Up", "Down" }) do own(mod .. " + " .. d, hl.dsp.focus({ direction = d:lower() })) end
+    end
+    for d, by in pairs({ Left = { -50, 0 }, Right = { 50, 0 }, Up = { 0, -50 }, Down = { 0, 50 } }) do
+        own("SUPER + ALT + SHIFT + " .. d, move.resize({ x = by[1], y = by[2], relative = true }), { repeating = true })
+        own("SUPER + ALT + CTRL + " .. d, move.move({ direction = d:sub(1, 1):lower() }))
+    end
+    own("SUPER + ALT + Q", move.close())
+    own("SUPER + ALT + CTRL + F", move.fullscreen({ mode = "maximized", action = "toggle" }))
+    own("SUPER + ALT + SHIFT + F", move.float({ action = "toggle" }))
+    own("SUPER + ALT + RETURN", open .. "terminal")
+    own("SUPER + ALT + E", open .. "files")
+    own("SUPER + ALT + F", open .. "browser")
+    own("SUPER + ALT + SPACE", ipc .. "player toggle", { locked = true })
+    own("XF86AudioPlay", ipc .. "player toggle", { locked = true })
+    own("XF86AudioPause", ipc .. "player toggle", { locked = true })
+    own("XF86AudioNext", ipc .. "player next", { locked = true })
+    own("XF86AudioPrev", ipc .. "player prev", { locked = true })
+end
+
 -- те саме на SUPER + ALT, якщо так звичніше
 for key, call in pairs({
     C = "clipboard toggle", D = "launcher toggle", M = "music toggle", W = "wallpapers toggle", H = "settings toggle",
     B = "menu open 0", V = "menu open 0", S = "menu open 1", N = "menu open 6", L = "lock lock",
 }) do own("SUPER + ALT + " .. key, ipc .. call) end
-own("SUPER + D", ipc .. "launcher toggle")
-own("SUPER + W", ipc .. "wallpapers toggle")
+own("SUPER + SPACE", ipc .. "launcher toggle")
+own("SUPER + SHIFT + W", ipc .. "wallpapers toggle")
 own("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", { repeating = true, locked = true })
 own("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", { repeating = true, locked = true })
 own("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", { locked = true })
@@ -67,12 +115,12 @@ end
 -- вбудовані; keys.lua пишуть налаштування. Той самий список у BindsView.qml
 local ok, keys = pcall(dofile, home .. "keys.lua")
 if not ok or type(keys) ~= "table" then keys = {} end
-for _, b in ipairs({
-    { "launcher", "SUPER + SPACE", "launcher toggle" },
+local built = {
+    { "launcher", "SUPER + D", "launcher toggle" },
     { "settings", "SUPER + comma", "settings toggle" },
     { "clipboard", "SUPER + SHIFT + V", "clipboard toggle" },
     { "widgets", "SUPER + SHIFT + E", "widgets edit" },
-    { "wallpapers", "SUPER + SHIFT + W", "wallpapers toggle" },
+    { "wallpapers", "SUPER + W", "wallpapers toggle" },
     { "music", "SUPER + SHIFT + M", "music toggle" },
     { "tray", "SUPER + T", "tray toggle" },
     { "notes", "SUPER + SHIFT + N", "menu open 3" },
@@ -85,7 +133,10 @@ for _, b in ipairs({
     { "lock", "SUPER + SHIFT + L", "lock lock" },
     { "power", "SUPER + Escape", "power toggle" },
     { "guide", "SUPER + F1", "settings page 16" },
-}) do own(keys[b[1]] or b[2], ipc .. b[3], b[4]) end
+}
+-- спершу типові, тоді змінені людиною: її вибір завжди сильніший
+for _, b in ipairs(built) do if not keys[b[1]] then own(b[2], ipc .. b[3], b[4]) end end
+for _, b in ipairs(built) do if keys[b[1]] then own(keys[b[1]], ipc .. b[3], b[4]) end end
 
 -- файловий менеджер, якщо його поставили разом з оболонкою
 local files = io.open(os.getenv("HOME") .. "/.local/bin/driftline-slack")

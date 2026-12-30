@@ -26,7 +26,7 @@ Scope {
     Process {
         id: watcher
         running: p.on
-        command: ["setpriv", "--pdeathsig", "TERM", "python", Quickshell.shellPath("scripts/camwatch.py")]
+        command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellPath("scripts/camwatch.py")]
         stdout: SplitParser { onRead: l => p.holders = l.trim() }
         onRunningChanged: if (!running) p.holders = ""
     }

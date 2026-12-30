@@ -13,16 +13,38 @@ done < /proc/net/route
 rx=0; tx=0
 [ -n "$i" ] && { read -r rx < "/sys/class/net/$i/statistics/rx_bytes"; read -r tx < "/sys/class/net/$i/statistics/tx_bytes"; } 2>/dev/null
 echo "${rx:-0} ${tx:-0} ${i:-none}"
-g=; for f in /sys/class/drm/card*/device/gpu_busy_percent; do { read -r g < "$f"; } 2>/dev/null; break; done; echo "${g:-0}"
-temp() {
+# відеокарти: на ноутах їх дві, показуємо зайнятішу. Сонну не чіпаємо, щоб не розбудити. -1: карта не каже
+g=-1; gt=0
+for d in /sys/class/drm/card*/device; do
+    [[ $d == *-*/device ]] && continue
+    st=; { read -r st < "$d/power/runtime_status"; } 2>/dev/null; [ "$st" = suspended ] && continue
+    v=; { read -r v < "$d/vendor"; } 2>/dev/null; b=; t=
+    if [ "$v" = 0x10de ]; then
+        # nvidia-smi не дав би їй заснути, тому питаємо, лише коли екран працює саме від неї
+        o=; { read -r o < "$d/boot_vga"; } 2>/dev/null
+        [ "$o" = 1 ] && command -v nvidia-smi >/dev/null && IFS=', ' read -r b t < <(timeout 1 nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null)
+        [[ $t =~ ^[0-9]+$ ]] && t=$((t * 1000))
+    else
+        { read -r b < "$d/gpu_busy_percent"; } 2>/dev/null
+        for f in "$d"/hwmon/hwmon*/temp1_input; do { read -r t < "$f"; } 2>/dev/null; break; done
+    fi
+    [[ $t =~ ^[0-9]+$ ]] || t=0
+    if [[ $b =~ ^[0-9]+$ ]]; then [ "$b" -gt "$g" ] && { g=$b; gt=$t; }; elif [ "$g" -lt 0 ] && [ "$gt" = 0 ]; then gt=$t; fi
+done
+echo "$g"
+heat() { # перший датчик процесора, який знайдеться
     local h n v
     for h in /sys/class/hwmon/hwmon*; do
         { read -r n < "$h/name"; } 2>/dev/null
-        [[ $n =~ $1 ]] && { v=; { read -r v < "$h/temp1_input"; } 2>/dev/null; echo "${v:-0}"; return; }
+        [[ $n =~ ^(k10temp|coretemp|zenpower|cpu_thermal)$ ]] && { v=; { read -r v < "$h/temp1_input"; } 2>/dev/null; [ -n "$v" ] && { echo "$v"; return; }; }
+    done
+    for h in /sys/class/thermal/thermal_zone*; do
+        { read -r n < "$h/type"; } 2>/dev/null
+        [[ $n =~ ^(x86_pkg_temp|cpu.*|acpitz)$ ]] && { v=; { read -r v < "$h/temp"; } 2>/dev/null; [ -n "$v" ] && { echo "$v"; return; }; }
     done
     echo 0
 }
-temp 'k10temp|coretemp|zenpower'
-temp amdgpu
-[ "$1" = layout ] && hyprctl -j devices | python -c 'import json,sys; k=json.load(sys.stdin)["keyboards"]; print(next((x["active_keymap"] for x in k if x.get("main")), "?"))'
+heat
+echo "$gt"
+[ "$1" = layout ] && hyprctl -j devices | python3 -c 'import json,sys; k=json.load(sys.stdin)["keyboards"]; print(next((x["active_keymap"] for x in k if x.get("main")), "?"))'
 exit 0

@@ -211,11 +211,11 @@ Column {
                 Box {
                     id: stat
                     required property int index
-                    readonly property var d: [[L.t("Процесор"), dash.s.cpu, dash.s.cpuTemp + "°C"], [L.t("Відеокарта"), dash.s.gpu, dash.s.gpuTemp + "°C"], [L.t("Памʼять"), dash.s.ram, dash.s.ramText], [L.t("Диск"), dash.s.disk, dash.s.diskText]][index]
+                    readonly property var d: [[L.t("Процесор"), dash.s.cpu, dash.s.deg(dash.s.cpuTemp)], [L.t("Відеокарта"), dash.s.gpu, dash.s.deg(dash.s.gpuTemp)], [L.t("Памʼять"), dash.s.ram, dash.s.ramText], [L.t("Диск"), dash.s.disk, dash.s.diskText]][index]
                     width: 211; height: 74; radius: 26
                     transform: Appear { key: dash.s.open; delay: 160 + stat.index * 70 }
                     T { x: 18; y: 12; text: stat.d[0]; opacity: 0.55; font.pixelSize: 12 }
-                    T { x: 18; y: 30; text: Math.round(stat.d[1] * 100) + "%"; font { pixelSize: 22; bold: true } }
+                    T { x: 18; y: 30; text: stat.index === 1 && !dash.s.gpuOn ? "—" : Math.round(stat.d[1] * 100) + "%"; font { pixelSize: 22; bold: true } }
                     T { anchors.right: parent.right; anchors.rightMargin: 18; y: 38; text: stat.d[2]; opacity: 0.55; font.pixelSize: 11 }
                     Rectangle { x: 18; y: 62; width: 175; height: 4; radius: 2; color: Theme.alt("#3a3a3c", Theme.fade(0.18))
                         Rectangle { width: parent.width * Math.max(0, Math.min(1, stat.d[1])); height: 4; radius: 2; color: dash.cfg.color1

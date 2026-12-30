@@ -16,7 +16,7 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 - **Widgets**: 111 looks for clocks, players, lyrics, system meters, weather, notes, a focus timer, the Moon and more, plus 11 ready-made desktops and 12 lock screens. Drag them, resize them, put them on the desktop or the lock screen. Right-click the desktop for a quick menu.
 - **Lock screen editor**: move, resize, recolour or hide any part of it, on both the first screen and the password screen.
 - **Light under load**: when a game or a render keeps the computer busy, moving widgets freeze and give the power back.
-- **Any screen**: smaller on a laptop, normal on a big monitor, with the size and the monitor for the island up to you.
+- **Any screen, any number of them**: smaller on a laptop, normal on a big monitor. Every monitor gets its own island, dock and widgets, and the menu opens where you are.
 - **Capture** on `Print`: area, window or screen, photo or video, drawing, text recognition.
 - **Music**: equalizer, synced lyrics, visualizers.
 - **94 themes**, or colours taken from your wallpaper. Animated wallpaper changes.
@@ -41,7 +41,7 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 
 Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2. It adapts to small laptop screens and several monitors. Hyprland must use the **Lua** config (`hyprland.lua`).
 
-The easy way: a menu that installs the packages, downloads Driftline and adds it to Hyprland. It shows what it will do, and you can choose whether to take the Driftline terminal too.
+The easy way: a menu that installs the packages, downloads Driftline and adds it to Hyprland. It shows what it will do, and you can pick the language, main monitor, size, window keys and whether to take the Driftline terminal too.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/z0350147-del/driftline/main/install.sh | bash
@@ -53,7 +53,8 @@ By hand:
 sudo pacman -S --needed quickshell hyprland cava grim slurp wl-clipboard cliphist \
   imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng tesseract-data-ukr \
   matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber \
-  python python-dateutil curl xdg-utils git
+  python python-dateutil curl xdg-utils xdg-user-dirs git upower bluez pacman-contrib \
+  gsettings-desktop-schemas adwaita-icon-theme qt6-imageformats noto-fonts noto-fonts-emoji kitty thunar
 git clone https://github.com/z0350147-del/driftline ~/.config/driftline
 ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua
 ```
@@ -76,20 +77,26 @@ To try the shell first without touching your Hyprland config, run `qs -p ~/.conf
 
 | Keys | Action |
 |---|---|
-| `SUPER + Space` | Launcher |
+| `SUPER + D` or `SUPER + Space` | Launcher |
+| `SUPER + Q` / `SUPER + E` / `SUPER + F` | Terminal / files / browser |
+| `SUPER + C` | Close the window |
+| `SUPER + arrows` | Go to the next window |
+| `SUPER + 1…0` | Go to a workspace, with `SHIFT` move the window there |
+| `SUPER + ALT + CTRL + F` | Maximize |
+| `SUPER + ALT + Space` | Pause or play |
 | `SUPER + ,` | Settings |
 | `SUPER + .` | Emoji |
 | `SUPER + SHIFT + C` | Colour picker |
 | `SUPER + F1` | Guide |
 | `SUPER + SHIFT + E` | Widget editor |
-| `SUPER + SHIFT + W` | Wallpapers |
+| `SUPER + W` | Wallpapers |
 | `SUPER + SHIFT + M` | Music |
 | `SUPER + SHIFT + V` | Clipboard |
 | `Print` / `SHIFT + Print` | Photo / video |
 | `SUPER + SHIFT + L` | Lock |
 | `SUPER + Escape` | Power |
 
-All of them can be changed in Settings.
+Full list: `SUPER + F1`. The Driftline ones can be changed in Settings, under Keys. A new install also sets the keys for windows, workspaces and apps; if you prefer your own, turn off **Driftline window keys** there. When you update from an older version, your keys stay as they are.
 
 ## Updating
 
@@ -103,7 +110,7 @@ The button works for a git clone without your own changes to the code. If you ha
 
 New versions: the shell asks GitHub every 6 hours. You can turn this off in Settings, under Updates.
 
-Weather comes from [Open-Meteo](https://open-meteo.com) for the city set in Settings (Kyiv by default). Lyrics come from [LRCLIB](https://lrclib.net): the track title and artist are sent only while lyrics are on screen.
+Weather comes from [Open-Meteo](https://open-meteo.com) for the city set in Settings (at first it is guessed from your time zone, without the internet). Lyrics come from [LRCLIB](https://lrclib.net): the track title and artist are sent only while lyrics are on screen.
 
 Calendars: if you connect one, the shell contacts only the address you gave, every 15 minutes. The address and app password are stored in a separate file only you can read, outside the project folder.
 

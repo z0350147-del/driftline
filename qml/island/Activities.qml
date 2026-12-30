@@ -54,7 +54,7 @@ Item {
     }
     Process {
         id: meter
-        command: ["python", Quickshell.shellPath("scripts/dl.py")]
+        command: ["python3", Quickshell.shellPath("scripts/dl.py")]
         stdout: StdioCollector { onStreamFinished: if (text) a.measure(JSON.parse(text)) }
     }
     Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: a.s.down > 1.5; onTriggered: meter.running = true }
@@ -156,7 +156,7 @@ Item {
 
     Process {
         id: poll
-        command: ["sh", "-c", "for f in \"$HOME\"/Downloads/*.part \"$HOME\"/Downloads/*.crdownload; do [ -s \"$f\" ] && stat -c 'F\t%n\t%s' -- \"$f\"; done; [ -e /var/lib/pacman/db.lck ] && echo P; pgrep -x 'wf-recorder|gpu-screen-reco' >/dev/null && echo R; true"]
+        command: ["sh", "-c", "for f in \"$1\"/*.part \"$1\"/*.crdownload; do [ -s \"$f\" ] && stat -c 'F\t%n\t%s' -- \"$f\"; done; [ -e /var/lib/pacman/db.lck ] && echo P; pgrep -x 'wf-recorder|gpu-screen-reco' >/dev/null && echo R; true", "sh", Dirs.downloads]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n")
