@@ -202,13 +202,6 @@ function tabs(box, names, pick, active, id) {
   box.onkeydown = e => { const i = [...box.children].indexOf(document.activeElement), n = names.length, j = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]; if (j !== undefined) { e.preventDefault(); go(j, true) } }
   go(active)
 }
-const pages = [['home', 'Home', 'Головна'], ['calendar', 'Calendar', 'Календар'], ['weather', 'Weather', 'Погода'], ['notifications', 'Notifications', 'Сповіщення'], ['music', 'Music', 'Музика']]
-let page = 0
-$('#isScreen').append(...pages.map(p => el('img', { src: `img/i-${p[0]}.webp`, width: 1120, height: 630, loading: 'lazy' })))
-redraw.push(() => {
-  [...$('#isScreen').children].forEach((m, i) => m.alt = L(`The island opened on ${pages[i][1]}`, `Острів, відкритий на сторінці «${pages[i][2]}»`))
-  tabs($('#isTabs'), pages.map(p => L(p[1], p[2])), i => { page = i; [...$('#isScreen').children].forEach((m, n) => { m.classList.toggle('on', n === i); m.setAttribute('aria-hidden', n !== i) }); $('#isScreen').setAttribute('aria-labelledby', 'ist' + i) }, page, 'ist')
-})
 
 /* ── шпалери ── */
 const fx = [['Dissolve', 'Розчин'], ['Zoom', 'Зум'], ['Circle', 'Коло'], ['Curtain', 'Штора'], ['Slide', 'Зсув'], ['Rise', 'Підйом'], ['Tide', 'Приплив'], ['Ripple', 'Крапля'], ['Smoke', 'Дим'], ['Blinds', 'Стрічки'], ['Mosaic', 'Мозаїка']]
@@ -285,16 +278,19 @@ setInterval(() => { if (!document.hidden) second() }, 1000)
 const freq = ['31', '63', '125', '250', '500', '1k', '2k', '4k', '8k', '16k']
 const presets = [['Flat', 'Рівно', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ['Bass', 'Бас', [7, 8, 6, 3, 0, 0, 0, 0, 0, 0]], ['Treble', 'Верхи', [0, 0, 0, 0, 0, 1, 2, 4, 5, 5]], ['Vocal', 'Вокал', [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]], ['Pop', 'Поп', [-1, 0, 2, 3, 4, 3, 1, 0, -1, -1]], ['Rock', 'Рок', [4, 3, 2, 0, -1, 0, 2, 3, 4, 4]], ['Jazz', 'Джаз', [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]], ['Classical', 'Класика', [3, 3, 2, 1, 0, 0, 0, 1, 2, 3]]]
 let gains = [...presets[5][2]], shownG = gains.map(() => 0), preset = 5
-const sliders = freq.map((f, i) => { const r = el('input', { type: 'range', min: -12, max: 12, step: .5, value: gains[i], name: 'eq' + f, autocomplete: 'off' }); r.setAttribute('aria-label', f + ' Hz'); r.setAttribute('aria-orientation', 'vertical'); r.oninput = () => { gains[i] = +r.value; shownG[i] = gains[i]; preset = -1; markPreset(); eqLoop.wake(); if (!moving) curve() }; $('#bands').append(el('label', {}, r, el('span', { textContent: f }))); return r })
+const sliders = freq.map((f, i) => { const r = el('input', { type: 'range', min: -12, max: 12, step: .5, value: gains[i], name: 'eq' + f, autocomplete: 'off' }); r.setAttribute('aria-label', f + ' Hz'); r.setAttribute('aria-orientation', 'vertical'); r.oninput = () => setGain(i, +r.value); $('#bands').append(el('label', {}, r, el('span', { textContent: f }))); return r })
+// лінія йде за пальцем одразу, а до набору пливе
+function setGain(i, v) { gains[i] = shownG[i] = v; preset = -1; markPreset(); curve(); eqLoop.wake() }
+function setPreset(i) { preset = i; gains = [...presets[i][2]]; markPreset(); if (!moving) { shownG = [...gains]; curve() } eqLoop.wake() }
 const markPreset = () => [...$('#presets').children].forEach((b, i) => b.setAttribute('aria-pressed', i === preset))
-redraw.push(() => { $('#presets').replaceChildren(...presets.map((p, i) => el('button', { textContent: L(p[0], p[1]), onclick: () => { preset = i; gains = [...p[2]]; markPreset(); play('tick'); if (!moving) { shownG = [...gains]; curve() } eqLoop.wake() } }))); markPreset() })
+redraw.push(() => { $('#presets').replaceChildren(...presets.map((p, i) => el('button', { textContent: L(p[0], p[1]), onclick: () => { setPreset(i); play('tick') } }))); markPreset() })
 // повзунок ходить від 12 до 278 з 290: лінія має йти точно через нього
 const yOf = g => (145 - g / 12 * 133) / 290 * 300
 function curve() {
   const p = shownG.map((g, i) => [50 + i * 100, yOf(g)]); let d = `M0 ${p[0][1]} L${p[0]}`
   for (let i = 1; i < 10; i++) { const m = (p[i - 1][0] + p[i][0]) / 2; d += ` C${m} ${p[i - 1][1]} ${m} ${p[i][1]} ${p[i]}` }
   d += ` L1000 ${p[9][1]}`; $('#curveLine').setAttribute('d', d); $('#curveFill').setAttribute('d', d + ' V300 H0 Z')
-  shownG.forEach((g, i) => { if (document.activeElement !== sliders[i] || preset >= 0) sliders[i].value = g })
+  shownG.forEach((g, i) => { if (+sliders[i].value !== g) sliders[i].value = g })
 }
 const viz = $('#viz'), vc = viz.getContext('2d')
 const eqLoop = loop($('.eq'), t => {
