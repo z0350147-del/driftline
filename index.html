@@ -53,7 +53,7 @@
       <a class="btn main" href="#install" data-i="install">Install Driftline</a>
       <button class="btn" id="watch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z"/></svg><span data-i="watch">Watch the video</span></button>
     </div>
-    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.3</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
+    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.4</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
   </div>
 </section>
 
@@ -156,19 +156,26 @@
     <div><dt data-i="m10">Auto theme</dt><dd data-i="m10d">Light by day, dark in the evening. Off until you turn it on.</dd></div>
     <div><dt data-i="m11">Emoji and colour picker</dt><dd data-i="m11d">SUPER + . finds an emoji. SUPER + SHIFT + C copies a colour from the screen.</dd></div>
     <div><dt data-i="m12">VPN and calendars</dt><dd data-i="m12d">WireGuard and OpenVPN next to Wi-Fi. Google (read-only) or CalDAV calendars.</dd></div>
+    <div><dt data-i="m13">Any screen</dt><dd data-i="m13d">Smaller on a laptop, normal on a big monitor. Pick the size and the monitor yourself.</dd></div>
+    <div><dt data-i="m14">Light under load</dt><dd data-i="m14d">When a game keeps the computer busy, moving widgets freeze and give the power back.</dd></div>
+    <div><dt data-i="m15">Ready-made looks</dt><dd data-i="m15d">11 desktops and 12 lock screens. One click, and the whole screen changes.</dd></div>
+    <div><dt data-i="m16">Cursors and terminal</dt><dd data-i="m16d">A choice of cursors, and kitty with fish in your theme colours, if you want them.</dd></div>
   </dl>
 </section>
 
 <section id="install" class="wrap" data-name="Install" data-iname="nInstall">
   <div class="head">
     <h2 class="float" data-i="inH">Install</h2>
-    <p data-i="inP">Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2, on one 1920×1080 monitor. Other setups are untested. Hyprland must use the Lua config, hyprland.lua.</p>
+    <p data-i="inP">Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2. It adapts to laptop screens and several monitors. Hyprland must use the Lua config, hyprland.lua.</p>
   </div>
   <ol class="steps">
-    <li><h3 data-i="s1">Install the packages</h3>
-      <div class="code"><pre tabindex="0"><code translate="no">sudo pacman -S --needed quickshell hyprland cava grim wl-clipboard cliphist \
+    <li><h3 data-i="s0">Run one command</h3><p data-i="s0p">A menu installs the packages, downloads Driftline and adds it to Hyprland. You see every step first and can leave parts out. The steps below do the same by hand.</p>
+      <div class="code"><pre tabindex="0"><code translate="no">curl -fsSL https://raw.githubusercontent.com/z0350147-del/driftline/main/install.sh | bash</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
+    <li><h3 data-i="s1">Or by hand: install the packages</h3>
+      <div class="code"><pre tabindex="0"><code translate="no">sudo pacman -S --needed quickshell hyprland cava grim slurp wl-clipboard cliphist \
   imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng tesseract-data-ukr \
-  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire wireplumber python curl</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
+  matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber \
+  python python-dateutil curl xdg-utils git</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
     <li><h3 data-i="s2">Download Driftline</h3>
       <div class="code"><pre tabindex="0"><code translate="no">git clone https://github.com/z0350147-del/driftline ~/.config/driftline
 ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
@@ -190,7 +197,7 @@ ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre
     <details name="faq"><summary data-i="q2">What does it send to the internet?</summary><p data-i="a2">It asks GitHub about new versions every 6 hours, and you can turn that off. Weather comes from Open-Meteo for the city you set. Lyrics come from LRCLIB: the title and artist are sent only while lyrics are on screen.</p></details>
     <details name="faq"><summary data-i="q3">Where are my settings?</summary><p data-i="a3">In settings.json and widgets.json next to the code. Git ignores both, so updates do not touch them.</p></details>
     <details name="faq"><summary data-i="q4">How do I change the language?</summary><p data-i="a4">Settings, then Language and sounds. English is first.</p></details>
-    <details name="faq"><summary data-i="q5">Will it work on another distro or with several monitors?</summary><p data-i="a5">Maybe, but nobody has tested it. If you try, tell us on Discord how it went.</p></details>
+    <details name="faq"><summary data-i="q5">Will it work on another distro?</summary><p data-i="a5">Maybe, but nobody has tested it. If you try, tell us on Discord how it went.</p></details>
     <details name="faq"><summary data-i="q6">How do I remove it?</summary><p data-i="a6">Delete the require("driftline") line, the file ~/.config/hypr/driftline.lua and the folder ~/.config/driftline. If you changed themes, also delete the include driftline.conf line from kitty.conf.</p></details>
   </div>
 </section>
