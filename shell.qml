@@ -580,21 +580,42 @@ ShellRoot {
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
-                color: "#0b1f4a"
-                opacity: island.aiK * 0.58
+                color: "transparent"
+                opacity: island.aiK
                 visible: opacity > 0
                 enabled: false
-                Rectangle {
+                clip: true
+                Canvas {
+                    id: aiFlow
                     anchors.fill: parent
-                    radius: parent.radius
-                    color: "#641c3a"
-                    opacity: 0.18
-                    SequentialAnimation on opacity {
-                        running: island.aiWorking
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.62; duration: 1300; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0.18; duration: 1300; easing.type: Easing.InOutSine }
+                    property real phase: 0
+                    readonly property color accent: cfg.color1
+                    readonly property real coolHue: ((accent.hslHue < 0 ? 0.62 : accent.hslHue) + 0.12) % 1
+                    readonly property real warmHue: ((accent.hslHue < 0 ? 0.92 : accent.hslHue) + 0.76) % 1
+                    readonly property real shade: Theme.light ? 0.55 : 0.27
+                    readonly property real strength: Theme.light ? 0.32 : 0.68
+                    onPhaseChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onAccentChanged: requestPaint()
+                    onShadeChanged: requestPaint()
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.clearRect(0, 0, width, height)
+                        function glow(x, y, radius, hue) {
+                            const g = ctx.createRadialGradient(x, y, 0, x, y, radius)
+                            const sat = Math.min(0.82, Math.max(0.5, accent.hslSaturation))
+                            g.addColorStop(0, Qt.hsla(hue, sat, shade, strength))
+                            g.addColorStop(0.44, Qt.hsla(hue, sat, shade, strength * 0.66))
+                            g.addColorStop(1, Qt.hsla(hue, sat, shade, 0))
+                            ctx.fillStyle = g
+                            ctx.fillRect(0, 0, width, height)
+                        }
+                        const t = phase * Math.PI * 2
+                        glow(width * (0.34 + Math.sin(t) * 0.24), height * (0.36 + Math.cos(t * 1.25) * 0.24), width * 0.46, coolHue)
+                        glow(width * (0.68 + Math.cos(t + 1.1) * 0.25), height * (0.66 + Math.sin(t * 0.8) * 0.2), width * 0.42, warmHue)
                     }
+                    NumberAnimation on phase { running: island.aiWorking; from: 0; to: 1; duration: 6500; loops: Animation.Infinite }
                 }
             }
 
