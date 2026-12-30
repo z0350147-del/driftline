@@ -385,10 +385,6 @@ function news() {
 redraw.push(news)
 new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); fetch('https://api.github.com/repos/z0350147-del/driftline/releases?per_page=10').then(r => r.ok ? r.json() : null).then(j => { if (Array.isArray(j) && j.length) { releases = j.filter(r => !r.draft && !r.prerelease); news() } }).catch(() => {}) } }, { rootMargin: '600px' }).observe($('#news'))
 
-/* ── відео ── */
-const dlg = $('#video'), vid = $('#video video')
-$('#watch').onclick = () => { if (!vid.src) vid.src = 'img/demo.mp4'; dlg.showModal(); vid.play().catch(() => {}) }
-$('#closeVideo').onclick = () => dlg.close(); dlg.onclick = e => { if (e.target === dlg) dlg.close() }; dlg.onclose = () => vid.pause()
 
 /* ── старт ── */
 for (const b of $$('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang, true); play('tick') }

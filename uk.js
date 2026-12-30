@@ -3,7 +3,7 @@ window.UK = {
 skip:'До змісту',menu:'Меню',sections:'Розділи',language:'Мова',motion:'Анімації',sounds:'Звуки',
 h1:'Стіл Hyprland, який пливе',
 lead:'Driftline — безкоштовна оболонка для Hyprland: острів, док, віджети, замок і лаунчер. Усе рухається плавно, і все можна змінити під себе.',
-install:'Встановити Driftline',watch:'Дивитись відео',verNote:'Для Arch Linux, ліцензія MIT',
+install:'Встановити Driftline',verNote:'Для Arch Linux, ліцензія MIT',
 nIsland:'Острів',nThemes:'Теми',nWalls:'Шпалери',nWidgets:'Віджети',nMusic:'Музика',nCapture:'Знімки',nKeys:'Клавіші',nMore:'А ще',nInstall:'Встановлення',nNews:'Версії',nOnline:'Ми в мережі',
 isH:'Один острів замість панелі',
 isP:'Він угорі, показує столи, час, погоду й музику. Клацни, і він розгорнеться в меню. Острів угорі цієї сторінки працює так само.',
@@ -64,5 +64,5 @@ q4:'Як змінити мову?',a4:'Settings, далі Language and sounds. �
 q5:'Чи працює на іншому дистрибутиві?',a5:'Можливо, але цього ніхто не перевіряв. Якщо спробуєш, розкажи в Discord, як пішло.',
 q6:'Як видалити?',a6:'Прибери рядок require("driftline"), файл ~/.config/hypr/driftline.lua і теку ~/.config/driftline. Якщо міняв теми, прибери ще рядок include driftline.conf з kitty.conf.',
 neH:'Що нового',onH:'Заходь привітатись',onP:'Покажи свій стіл, попроси допомоги або розкажи, що зламалось.',
-by:'Зробив Zhenya_top4k.',mit:'Ліцензія MIT',close:'Закрити'
+by:'Зробив Zhenya_top4k.',mit:'Ліцензія MIT'
 }
