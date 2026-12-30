@@ -25,7 +25,7 @@ PanelWindow {
     onAtChanged: if (at > 0) current = at
     Component.onCompleted: if (at > 0) current = at
     readonly property int count: Math.max(cfg.workspaces, current)
-    function go(n) { if (n >= 1 && n <= count) Hyprland.dispatch("hl.dsp.focus({ workspace = " + n + " })") }
+    function go(n) { if (n >= 1 && n <= count) Screens.go(n, w.screen) }
 
     Rectangle {
         id: island

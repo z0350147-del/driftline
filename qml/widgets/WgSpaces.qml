@@ -16,10 +16,15 @@ Item {
     readonly property color accent: cfg.color1
     readonly property var uk: L.loc
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
-    readonly property int now: Hyprland.focusedWorkspace?.id ?? 1
+    // кожен монітор показує свій стіл
+    readonly property var here: QsWindow.window?.screen ?? null
+    readonly property int at: (Screens.all.length > 1 && here ? Screens.spaceOf(here)?.id : Hyprland.focusedWorkspace?.id) ?? 0
+    property int now: 1
+    onAtChanged: if (at > 0) now = at
+    Component.onCompleted: if (at > 0) now = at
     readonly property int count: Math.max(3, Math.min(10, Math.max(cfg.workspaces, now)))
     function busy(n) { return Hyprland.workspaces.values.some(w => w.id === n && w.toplevels.values.length > 0) }
-    function go(n) { Hyprland.dispatch("hl.dsp.focus({ workspace = " + n + " })") }
+    function go(n) { Screens.go(n, here) }
     Row {
         visible: v.look === "dots"; anchors.centerIn: parent; spacing: 10
         Repeater { model: v.count; Rectangle {
