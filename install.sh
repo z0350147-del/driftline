@@ -253,7 +253,8 @@ setup() { # 0: далі; 1: назад у меню
 STEPS=() NAMES=() STATE=()
 step() { NAMES+=("$1"); STEPS+=("$2"); STATE+=(wait); }
 do_packages() {
-    sudo -n pacman -S --needed --noconfirm $PLAN || return
+    # система давно не оновлювалась, і людина погодилась оновити її разом із цим
+    if [ $upgrade = 1 ]; then sudo -n pacman -Syu --needed --noconfirm $PLAN || return; else sudo -n pacman -S --needed --noconfirm $PLAN || return; fi
     # щойно поставлений Bluetooth сам не вмикається; без адаптера служба просто не запуститься
     [[ " $PLAN " != *" bluez "* ]] || sudo -n systemctl enable --now bluetooth.service || true
 }
@@ -298,13 +299,15 @@ do_config() {
     # дописуємо, а не переписуємо: hyprland.lua може бути посиланням у теку з dotfiles
     printf '\n-- Driftline\nrequire("driftline")\n' >> "$LUA"
 }
+# пакетів, які знає ця система, на серверах уже нема: списки застарілі або їх ще не завантажували
+stale() { [ $upgrade = 0 ] && [[ $FAILED == *do_packages* ]] && grep -qE '404|failed retrieving file|target not found|database file for .* does not exist' "$LOG.failed" 2> /dev/null; }
 why() { # що пішло не так простими словами
     local t; t=$(tail -n 40 "$LOG" 2> /dev/null)
     case "$t" in
         *"Driftline is busy"*) echo "The screen is locked or being recorded. Finish that, then start again." ;;
         *"a password is required"*) echo "The password was not accepted in time. Start again." ;;
         *"unable to lock database"*) echo "Another package manager is running. Wait for it, then start again." ;;
-        *"404"* | *"failed retrieving file"*) echo "Some packages could not be downloaded. Update the system first with: sudo pacman -Syu" ;;
+        *"404"* | *"failed retrieving file"* | *"target not found"* | *"database file for"*) [ $upgrade = 1 ] && echo "Some packages could not be downloaded. Check the internet and start again." || echo "Your system is out of date, so some packages are no longer on the servers. It has to be updated first (sudo pacman -Syu)." ;;
         *"Not possible to fast-forward"* | *"iverging"* | *"would be overwritten"*) echo "Your copy differs from the one on GitHub, so it was left as it is." ;;
         *"are in conflict"* | *"conflicting"*) echo "One of the packages conflicts with something you have. Install it by hand to choose which one stays." ;;
         *"Could not resolve host"* | *"unable to access"*) echo "GitHub could not be reached. Check the internet and start again." ;;
@@ -351,7 +354,7 @@ run() {
 started() { [ -n "$(here)" ]; }
 finish() {
     local can=0; [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && ! started && can=1
-    [ $dry = 1 ] && can=0
+    [ $dry = 1 ] || [ $upgrade = 1 ] && can=0   # після оновлення системи спершу перезавантаження
     while :; do
         size; draw_steps 100
         if [ -n "$FAILED" ]; then wrap "$bad_slack $REASON Driftline works without it. Start this again to retry." "$BAD"; put ""; fi
@@ -360,6 +363,7 @@ finish() {
         put "${B}Driftline is ready."; put ""
         if [ $want_auto = 1 ] || [ $linked = 1 ]; then put "Super + D          find and open apps"; { [ $had = 0 ] && [ $pick_keys = 1 ] && put "Super + Q          terminal"; }; put "Super + ,          settings"; put "Super + F1         guide to everything else"
         else put "Start it with      qs -p ${dir/#$HOME/\~}"; put "Settings           Settings in the island menu"; fi
+        [ $upgrade = 1 ] && { put ""; wrap "The system was updated too, so restart the computer first." "$A"; }
         put ""; wrap "Change things in Settings. The settings.json file appears in ${dir/#$HOME/\~} after the first start." "$D"
         [ $want_slack = 1 ] && [ -z "$FAILED" ] && wrap "Log out and back in once, so every app starts using Slackwater." "$D"
         [ -n "$bars" ] && wrap "Turn off $bars, or it will overlap with Driftline." "$A"
@@ -374,7 +378,10 @@ failed() {
     while :; do
         size; draw_steps 0; wrap "$REASON" "$BAD"; put ""
         while IFS= read -r l; do put "$D${l:0:W}"; done < <(tr '\r' '\n' < "$LOG.failed" | grep -v '^ *$' | tail -n 6)
-        put ""; put "${D}Whole log: ${LOG/#$HOME/\~}.failed"; put ""; put "${D}Enter goes back to the menu   Q quits"; flush; key
+        put ""; put "${D}Whole log: ${LOG/#$HOME/\~}.failed"; put ""
+        if stale; then put "${B}Enter updates the whole system and goes on"; put "${D}Esc goes back to the menu   Q quits"; else put "${D}Enter goes back to the menu   Q quits"; fi
+        flush; key
+        if stale; then case $K in enter) upgrade=1 again=1; return ;; esc) return ;; esac; fi
         case $K in enter) return ;; q | Q | esc) quit "" 1 ;; esac
     done
 }
@@ -382,9 +389,11 @@ failed() {
 mkdir -p "$(dirname "$LOG")" || exit 1
 TMP=$(mktemp -d) || exit 1
 trap 'leave_ui; rm -rf "$TMP"' EXIT
+upgrade=0 again=0
 while :; do
-    look
-    if [ $yes = 1 ]; then
+    [ $again = 1 ] || { look; upgrade=0; }
+    if [ $again = 1 ]; then again=0   # те саме, що вибрали, але з оновленням системи
+    elif [ $yes = 1 ]; then
         [ -z "$blocked" ] || { echo "$blocked"; exit 1; }
         [ $arch = 1 ] || [ -z "$(missing)" ] || { echo "Install these first: $(missing)"; exit 1; }
         if [ $act = update ]; then

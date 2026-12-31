@@ -46,6 +46,7 @@ Singleton {
     readonly property var clean: ({ QT_SCALE_FACTOR: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCALE_FACTOR") : Quickshell.env("DRIFT_QT") || null,
         QT_SCREEN_SCALE_FACTORS: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCREEN_SCALE_FACTORS") : Quickshell.env("DRIFT_QTS") || null,
         DRIFT_SCALE: null, DRIFT_QT: null, DRIFT_QTS: null, DRIFT_QUIET: null, DRIFT_PAGE: null, DRIFT_FRESH: null, DRIFT_HOME: null })
+    function folder(path) { run(["bash", Quickshell.shellPath("scripts/open.sh"), "files", path]) }
     function run(command, dir) { const c = { command: command, environment: clean }; if (dir) c.workingDirectory = dir; Quickshell.execDetached(c) }
     function open(app) { if (app) { if (app.command) run(app.command, app.workingDirectory); else app.execute() } }
 

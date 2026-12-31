@@ -204,7 +204,7 @@ ShellRoot {
         else if (key === "_link") { prefs.open = false; Screens.run(["xdg-open", value]) }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
         else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), "--random"])
-        else if (key === "_wallFolder") { prefs.open = false; Screens.run(["xdg-open", cfg.wallpaperDir || Thumbs.walls]) }
+        else if (key === "_wallFolder") { prefs.open = false; Screens.folder(cfg.wallpaperDir || Thumbs.walls) }
         else if (key === "_widget") desk.toggle(value)
         else if (key === "_presetSave") {
             const data = {}
