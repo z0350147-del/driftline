@@ -173,7 +173,7 @@ ShellRoot {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event.name === "activelayout") root.layout = event.data.slice(event.data.indexOf(",") + 1)
+            if (event.name === "activelayout" && !event.data.startsWith("hl-virtual-keyboard")) root.layout = event.data.slice(event.data.indexOf(",") + 1)      // друк ШІ йде віртуальною клавіатурою
         }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }

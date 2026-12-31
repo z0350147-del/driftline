@@ -356,7 +356,9 @@ class Hands:
     def type_text(self, text):
         if not text or "\0" in text or len(text) > 4000: raise No("Give 1 to 4000 characters.")
         done = False
-        for w, term in self.into([["+" , 0, plain(l)] for l in text.split("\n")], "type"): paste(text, term); done = True
+        for w, term in self.into([["+" , 0, plain(l)] for l in text.split("\n")], "type"):
+            with keyboard() as k: k.type(text, 0 if term else vptr.Keyboard.MODS["SHIFT"])
+            done = True
         return (self.after("Typed."), {"kind": "type", "path": plain(text.split("\n")[0])[:80]}) if done else (NAY, None)
 
     def press_keys(self, keys):
@@ -365,7 +367,9 @@ class Hands:
         key = {"enter": "Return", "esc": "Escape", "backspace": "BackSpace", "del": "Delete", "pageup": "Prior", "pagedown": "Next", "space": "space"}.get(key.lower(), key if len(key) == 1 else key[:1].upper() + key[1:])
         if any(m not in ("CTRL", "SHIFT", "ALT", "SUPER") for m in mods) or not key.isascii() or not key.replace("_", "").isalnum(): raise No("Keys look like ctrl+s, alt+Left or Return.")
         done = False
-        for w, term in self.into([["→", 0, plain(keys)]], "keys"): shortcut(" ".join(mods), key); done = True
+        for w, term in self.into([["→", 0, plain(keys)]], "keys"):
+            with keyboard() as k: k.press(key, mods)
+            done = True
         return (self.after("Pressed."), {"kind": "keys", "path": plain(keys)[:80]}) if done else (NAY, None)
 
 
@@ -378,35 +382,52 @@ def dispatch(lua):
 
 def terminal(w): return any(t in w.get("class", "").lower() for t in ("kitty", "term", "foot", "alacritty", "konsole", "ghostty", "wezterm"))
 
-def shortcut(mods, key): dispatch('hl.dsp.send_shortcut({ mods = "%s", key = "%s" })' % (mods, key))
+@contextlib.contextmanager
+def keyboard():
+    try: k = vptr.Keyboard()
+    except OSError: raise No("The keyboard cannot be driven on this system. Tell the user.")
+    try: yield k
+    finally: k.close()
 
-def paste(text, term):
-    """Через буфер: так друкується будь-якою мовою й за будь-якої розкладки. Старий буфер повертаємо."""
-    kinds = subprocess.run(["wl-paste", "-l"], capture_output=True, timeout=5).stdout.decode(errors="replace").split()
-    kind = next((k for k in kinds if k.startswith("text/plain")), kinds[0] if kinds else None)
-    had = kind and subprocess.run(["wl-paste", "-n", "-t", kind], capture_output=True, timeout=5)
-    subprocess.run(["wl-copy"], input=text.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
-    try:
-        time.sleep(0.15); shortcut("CTRL SHIFT" if term else "CTRL", "V"); time.sleep(0.4)
-    finally:
-        # повертаємо й картинку, не лише текст; порожній буфер лишається порожнім
-        back = ["wl-copy", "-t", kind] if had and had.returncode == 0 else ["wl-copy", "--clear"]
-        subprocess.run(back, input=had.stdout if had else b"", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+def option(name, key="bool"):
+    v = hypr_json_option(name).get(key)
+    return v if v is not None else hypr_json_option(name).get("int")
+
+def hypr_json_option(name):
+    try: return json.loads(subprocess.run(["hyprctl", "-j", "getoption", name], capture_output=True, timeout=5).stdout) or {}
+    except ValueError: return {}
+
+def lua(code): subprocess.run(["hyprctl", "eval", code], capture_output=True, timeout=5)
 
 @contextlib.contextmanager
 def pointer(x, y):
-    """Мишка в точці екрана. Курсор людини стрибає туди на мить і вертається."""
-    was = hypr_json("cursorpos")
+    """Мишка в точці екрана так, щоб людина цього майже не побачила: її курсор на мить ховається й вертається на місце."""
     try: p = vptr.Pointer()
     except OSError: raise No("The mouse cannot be driven on this system. Tell the user.")
     move = lambda x, y: dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (x, y))
+    # не смикаємо курсор з-під руки: чекаємо, доки людина перестане ним водити
+    was = hypr_json("cursorpos")
+    for _ in range(20):
+        time.sleep(0.1); now = hypr_json("cursorpos")
+        if now == was: break
+        was = now
+    hidden, follow = option("cursor:invisible"), option("input:follow_mouse", "int")
+    back = "hl.config({ cursor = { invisible = %s }, input = { follow_mouse = %d } })" % ("true" if hidden else "false", follow if follow is not None else 1)
+    # запобіжник: хоч би що сталося, курсор не лишиться невидимим
+    subprocess.Popen(["sh", "-c", 'sleep 4; hyprctl eval "$1"', "sh", back], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        move(x, y); time.sleep(0.05); p.nudge(); time.sleep(0.12)      # вікно має встигнути помітити курсор
+        lua("hl.config({ cursor = { invisible = true } })")
+        move(x, y); time.sleep(0.03); p.nudge(); time.sleep(0.07)      # вікно має встигнути помітити курсор
         yield p
-        time.sleep(0.25)      # і обробити натиск, доки курсор ще над ним
+        time.sleep(0.08)      # і обробити натиск, доки курсор ще над ним
     finally:
-        if "x" in was: move(was["x"], was["y"]); p.nudge()
-        p.close()
+        # поки курсор вертається, фокус не ходить за ним: інакше набране піде у вікно під ним, а не в натиснуте
+        lua("hl.config({ input = { follow_mouse = 0 } })")
+        try:
+            if "x" in was: move(was["x"], was["y"])
+            time.sleep(0.05)
+        finally:
+            lua(back); p.close()
 
 def press(x, y, button, times):
     with pointer(x, y) as p:
