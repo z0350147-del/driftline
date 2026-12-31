@@ -236,8 +236,9 @@ def attachment_data(file):
             raise Stop("badfile", "The text file could not be read.")
     else:
         raise Stop("badfile", "This attachment type is not supported.")
-    if len(text) > 1_000_000:
-        text = text[:1_000_000] + "\n\n[attachment truncated at 1,000,000 characters]"
+    # вкладення їде з кожним запитом, а платить за це людина
+    if len(text) > 400_000:
+        text = text[:400_000] + "\n\n[attachment truncated at 400,000 characters]"
     return "text", mime, name, text
 
 
@@ -248,7 +249,10 @@ def message(who, item):
         return {"role": role, "content": text}
     images, notes = [], []
     for file in files[:10]:
-        kind, mime, name, data = attachment_data(file)
+        # файл міг зникнути (копії живуть тиждень): кажемо про це моделі, а розмова йде далі
+        try: kind, mime, name, data = attachment_data(file)
+        except Stop:
+            notes.append("\n\n[Attached file %s is no longer available.]" % json.dumps(str(file.get("name") if isinstance(file, dict) else ""), ensure_ascii=False)); continue
         if kind == "image":
             images.append((mime, data))
         else:

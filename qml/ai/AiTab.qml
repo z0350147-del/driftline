@@ -15,7 +15,7 @@ Item {
     property bool reading: false
     property bool sendAfterLoad: false
     property string uploadError: ""
-    readonly property int traySpace: attached.length > 0 || reading || uploadError !== "" ? 52 : 0
+    readonly property int traySpace: (attached.length > 0 || reading ? 46 : 0) + (uploadError !== "" ? 22 : 0)
     readonly property bool joining: setup || !Ai.ready
     readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
@@ -30,7 +30,7 @@ Item {
         readNext()
     }
     function readNext() {
-        if (reading || !loadJobs.length) return
+        if (reading || !loadJobs.length || prepareFile.running) return
         reading = true
         prepareFile.query = JSON.stringify(loadJobs[0]); prepareFile.running = true
     }
@@ -47,15 +47,15 @@ Item {
             bad_path: L.t("Цю адресу файла не можна додати"),
             clipboard_empty: L.t("Буфер обміну порожній"),
             too_many: L.t("За раз можна додати не більше 10 файлів"),
+            nopdf: L.t("Щоб читати PDF, встанови пакет poppler"),
+            pdfempty: L.t("У цьому PDF немає тексту, лише картинки"),
             read_failed: L.t("Не вдалося прочитати буфер або файл")
         })[d.error] ?? d.error
-        if (Array.isArray(d.files)) attached = attached.concat(d.files).slice(0, 10)
-        if (typeof d.text === "string") edit.insert(edit.cursorPosition, d.text)
-        Qt.callLater(() => {
-            if (loadJobs.length) readNext()
-            else if (sendAfterLoad) n.go()
-        })
+        if (Array.isArray(d.files)) { const all = attached.concat(d.files); if (all.length > 10) uploadError = L.t("За раз можна додати не більше 10 файлів"); attached = all.slice(0, 10) }
+        if (typeof d.text === "string" && d.text) { if (edit.selectionStart !== edit.selectionEnd) edit.remove(edit.selectionStart, edit.selectionEnd); edit.insert(edit.cursorPosition, d.text) }
+        if (uploadError) { sendAfterLoad = false; refused.restart() }      // файл не підійшов: без нього не надсилаємо
     }
+    Timer { id: refused; interval: 1200 }      // Enter, натиснутий ще до того, як людина побачила відмову, не рахуємо
     function paste() { prepare({ mode: "paste" }) }
     function addFiles(urls) {
         const list = Array.from(urls).map(String)
@@ -68,7 +68,8 @@ Item {
         stdinEnabled: true
         onStarted: { write(query + "\n"); query = "" }
         stdout: StdioCollector { onStreamFinished: n.loaded(text) }
-        onExited: if (n.reading && !stdout.text) n.loaded("")
+        // наступний файл беремо, лише коли попередня програма справді вийшла
+        onRunningChanged: if (!running) Qt.callLater(() => { if (n.loadJobs.length) n.readNext(); else if (n.sendAfterLoad && !n.reading) n.go() })
     }
 
     // ── розмови ──
@@ -116,6 +117,7 @@ Item {
         readonly property var msgs: Ai.chat?.msgs ?? []
         id: pane
         readonly property bool here: Ai.busy && Ai.busyIn === Ai.cur
+        readonly property int queued: msgs.filter(m => m.wait).length      // чекають, доки закінчиться відповідь
         DropArea {
             id: fileDrop
             anchors.fill: parent
@@ -146,7 +148,7 @@ Item {
             Column {
                 id: talk
                 width: 602; spacing: 10
-                Repeater { model: pane.msgs.length; AiSay { required property int index; cfg: n.cfg; msg: pane.msgs[index] ?? ({}); last: index === pane.msgs.length - 1 && !pane.here; onAgain: { foot.snap(); Ai.again() } onUndo: Ai.undo(index) } }
+                Repeater { model: pane.msgs.length - pane.queued; AiSay { required property int index; cfg: n.cfg; msg: pane.msgs[index] ?? ({}); last: index === pane.msgs.length - 1 && !pane.here; onAgain: { foot.snap(); Ai.again() } onUndo: Ai.undo(index) } }
                 AiSay { visible: pane.here && (Ai.live !== "" || Ai.did.length > 0); cfg: n.cfg; msg: ({ role: "assistant", content: Ai.live, did: Ai.did }); live: true; edge: Ai.edge }
                 AiAsk { visible: pane.here && !!Ai.asking; cfg: n.cfg; it: Ai.asking; onAnswer: (ok, always) => Ai.reply(ok, always) }
                 // думає: хвиля з трьох крапель
@@ -161,6 +163,7 @@ Item {
                     } }
                     T { visible: Ai.step !== ""; y: 6; leftPadding: 6; width: Math.min(implicitWidth, 540); text: Ai.step; opacity: 0.6; elide: Text.ElideMiddle }
                 }
+                Repeater { model: pane.queued; AiSay { required property int index; cfg: n.cfg; msg: pane.msgs[pane.msgs.length - pane.queued + index] ?? ({}); opacity: 0.55 } }
             }
         }
         Column {
@@ -183,9 +186,9 @@ Item {
             color: Theme.fade(edit.activeFocus ? 0.12 : 0.08); border { width: edit.activeFocus ? 2 : 0; color: n.cfg.color1 }
             Item {
                 visible: n.traySpace > 0
-                x: 10; y: 7; width: parent.width - 20; height: 42
+                x: 10; y: 7; width: parent.width - 20; height: n.traySpace
                 ListView {
-                    anchors.fill: parent; orientation: ListView.Horizontal; spacing: 6; clip: true; boundsBehavior: Flickable.StopAtBounds
+                    width: parent.width; height: 40; orientation: ListView.Horizontal; spacing: 6; clip: true; boundsBehavior: Flickable.StopAtBounds
                     model: n.attached.length + (n.reading ? 1 : 0)
                     delegate: Rectangle {
                         required property int index
@@ -195,7 +198,7 @@ Item {
                         Image {
                             visible: file?.kind === "image"; x: 5; y: 4; width: 32; height: 32
                             source: visible ? "file://" + file.path : ""; fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
+                            asynchronous: true; sourceSize { width: 128; height: 128 }
                         }
                         Icon {
                             visible: !file || file.kind !== "image"; x: 10; anchors.verticalCenter: parent.verticalCenter
@@ -221,7 +224,7 @@ Item {
                     }
                 }
                 T {
-                    visible: n.uploadError !== ""; anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    visible: n.uploadError !== ""; x: 8; y: n.traySpace - 22; width: parent.width - 16
                     height: 18; text: n.uploadError; color: "#ff8c86"; elide: Text.ElideRight; font.pixelSize: 11
                 }
             }
@@ -268,7 +271,8 @@ Item {
         }
     }
     function go() {
-        if (reading || loadJobs.length) { sendAfterLoad = true; return false }
+        if (reading || loadJobs.length || prepareFile.running) { sendAfterLoad = true; return false }
+        if (refused.running) return false
         if (!Ai.send(edit.text, attached)) return false
         edit.text = ""; attached = []; uploadError = ""; sendAfterLoad = false; foot.snap(); return true
     }

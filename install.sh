@@ -14,7 +14,7 @@ SLACK_REPO=${DRIFTLINE_SLACK_REPO:-https://github.com/z0350147-del/driftline-sla
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}; HYPR=$CONF/hypr; LUA=$HYPR/hyprland.lua; LINK=$HYPR/driftline.lua
 LOG=${XDG_STATE_HOME:-$HOME/.local/state}/driftline-install.log
 SAMPLE=/usr/share/hypr/hyprland.lua
-PKGS="quickshell hyprland cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils xdg-user-dirs upower bluez pacman-contrib gsettings-desktop-schemas adwaita-icon-theme qt6-imageformats"
+PKGS="quickshell hyprland poppler cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils xdg-user-dirs upower bluez pacman-contrib gsettings-desktop-schemas adwaita-icon-theme qt6-imageformats"
 # те, без чого голий Arch лишиться з мертвими клавішами або квадратиками замість літер
 any() { local c; for c in "$@"; do command -v "$c" > /dev/null && return; done; return 1; }
 any kitty foot ghostty alacritty wezterm konsole ptyxis gnome-terminal xfce4-terminal xterm || PKGS+=" kitty"
@@ -23,7 +23,7 @@ any driftline-slack dolphin nautilus thunar nemo pcmanfm-qt pcmanfm || [ -e "$HO
 [ -n "$(fc-list :lang=und-zsye family 2> /dev/null)" ] || PKGS+=" noto-fonts-emoji"
 case ${LANG:-} in uk*) PKGS+=" tesseract-data-ukr" ;; de*) PKGS+=" tesseract-data-deu" ;; es*) PKGS+=" tesseract-data-spa" ;; pl*) PKGS+=" tesseract-data-pol" ;; esac
 TERM_PKGS="kitty fish starship fastfetch ttf-jetbrains-mono-nerd"
-SLACK_PKGS="python-gobject libarchive udisks2 poppler qt6-multimedia xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk"
+SLACK_PKGS="python-gobject libarchive udisks2 qt6-multimedia xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk"
 
 # вибір на другому екрані; порожнє означає «вирішить сама оболонка»
 pick_lang= pick_screen= pick_others=all pick_size=100 pick_keys=1

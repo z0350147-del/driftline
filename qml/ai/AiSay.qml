@@ -76,15 +76,15 @@ Item {
                 required property var modelData
                 width: 144; height: 44; radius: 15; color: Theme.fade(0.08)
                 Image {
-                    visible: modelData.kind === "image"; x: 5; y: 5; width: 34; height: 34
-                    source: visible ? "file://" + modelData.path : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                    id: shot; visible: modelData.kind === "image" && status !== Image.Error; x: 5; y: 5; width: 34; height: 34; sourceSize { width: 136; height: 136 }
+                    source: modelData.kind === "image" ? "file://" + modelData.path : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true
                 }
                 Icon {
-                    visible: modelData.kind !== "image"; x: 12; anchors.verticalCenter: parent.verticalCenter
+                    visible: !shot.visible; x: 12; anchors.verticalCenter: parent.verticalCenter
                     width: 18; height: 18; name: "file"; tint: r.cfg.color1
                 }
                 T {
-                    x: modelData.kind === "image" ? 46 : 38; width: parent.width - x - 10
+                    x: shot.visible ? 46 : 38; width: parent.width - x - 10
                     anchors.verticalCenter: parent.verticalCenter; text: modelData.name ?? ""; elide: Text.ElideMiddle; font.pixelSize: 12
                 }
             }

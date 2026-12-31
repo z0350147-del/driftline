@@ -1422,5 +1422,7 @@
 "За раз можна додати не більше 10 файлів": "You can add at most 10 files at once",
 "Не вдалося прочитати буфер або файл": "Could not read the clipboard or file",
 "Вкладення": "Attachment",
-"Вкладення недоступне або його формат не підтримується": "The attachment is unavailable or its format is not supported"
+"Вкладення недоступне або його формат не підтримується": "The attachment is unavailable or its format is not supported",
+"Щоб читати PDF, встанови пакет poppler": "Install the poppler package to read PDFs",
+"У цьому PDF немає тексту, лише картинки": "This PDF has no text, only pictures"
 }

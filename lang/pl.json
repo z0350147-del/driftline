@@ -1422,5 +1422,7 @@
 "За раз можна додати не більше 10 файлів": "Można dodać najwyżej 10 plików naraz",
 "Не вдалося прочитати буфер або файл": "Nie udało się odczytać schowka ani pliku",
 "Вкладення": "Załącznik",
-"Вкладення недоступне або його формат не підтримується": "Załącznik jest niedostępny lub jego format nie jest obsługiwany"
+"Вкладення недоступне або його формат не підтримується": "Załącznik jest niedostępny lub jego format nie jest obsługiwany",
+"Щоб читати PDF, встанови пакет poppler": "Zainstaluj pakiet poppler, aby czytać PDF",
+"У цьому PDF немає тексту, лише картинки": "Ten PDF nie ma tekstu, tylko obrazy"
 }

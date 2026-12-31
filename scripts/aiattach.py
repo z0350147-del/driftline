@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+sys.dont_write_bytecode = True
 import time
 import uuid
 from pathlib import Path
@@ -31,29 +32,70 @@ def output(**data):
 
 
 def mime_of(path):
-    mime, _ = mimetypes.guess_type(path)
-    if mime:
-        return mime
+    # картинки впізнаємо за вмістом: на чужому типі сервер відмовить
     try:
-        return subprocess.run(
-            ["file", "--brief", "--mime-type", "--", path],
-            capture_output=True, text=True, timeout=3, check=True,
-        ).stdout.strip() or "application/octet-stream"
+        real = subprocess.run(["file", "--brief", "--mime-type", "--", path], capture_output=True, text=True, timeout=3, check=True).stdout.strip()
     except (OSError, subprocess.SubprocessError):
-        return "application/octet-stream"
+        real = ""
+    if real.startswith("image/") or real == "application/pdf":
+        return real
+    return mimetypes.guess_type(path)[0] or real or "application/octet-stream"
 
 
-def kind_of(mime):
-    if mime in ("image/png", "image/jpeg", "image/webp", "image/gif"):
-        return "image"
+def is_text(path):
+    try:
+        with open(path, "rb") as stream:
+            data = stream.read()
+        data.decode("utf-8")
+        return b"\0" not in data
+    except (OSError, UnicodeError):
+        return False
+
+
+def kind_of(mime, path):
     if mime == "application/pdf":
         return "pdf"
-    if mime.startswith("text/") or mime in {
-        "application/json", "application/xml", "application/javascript",
-        "application/x-sh", "application/x-yaml",
-    }:
+    # .svg, .sql, .ts та інше: якщо всередині текст, то це текст
+    if is_text(path):
         return "text"
-    return "file"
+    return "image" if mime.startswith("image/") else "file"
+
+
+def picture(source, mime):
+    """Копія картинки, яку візьме будь-яка модель: (адреса, тип). Великі зменшуємо, незвичні робимо JPEG."""
+    good = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
+    try:
+        size = subprocess.run(["magick", "identify", "-ping", "-format", "%w %h\n", source + "[0]"], capture_output=True, text=True, timeout=15, check=True).stdout.split()
+        big = max(int(size[0]), int(size[1])) > 2048
+    except FileNotFoundError:
+        big = False
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        raise Bad("unsupported")
+    stored = os.path.join(UPLOADS, uuid.uuid4().hex + good.get(mime, ".jpg"))
+    if mime in good and not big and os.path.getsize(source) <= 3_500_000:
+        shutil.copyfile(source, stored)
+        return stored, mime
+    stored = os.path.splitext(stored)[0] + ".jpg"
+    try:
+        subprocess.run(["magick", source + "[0]", "-auto-orient", "-resize", "2048x2048>", "-background", "white", "-flatten", "-quality", "88", stored], capture_output=True, timeout=40, check=True)
+    except (OSError, subprocess.SubprocessError):
+        raise Bad("unsupported")
+    return stored, "image/jpeg"
+
+
+def pdf_text(source):
+    try:
+        text = subprocess.run(["pdftotext", "-layout", "--", source, "-"], capture_output=True, timeout=40, check=True).stdout.decode("utf-8", "replace")
+    except FileNotFoundError:
+        raise Bad("nopdf")
+    except (OSError, subprocess.SubprocessError):
+        raise Bad("unsupported")
+    if not text.strip():
+        raise Bad("pdfempty")
+    stored = os.path.join(UPLOADS, uuid.uuid4().hex + ".txt")
+    with open(stored, "x", encoding="utf-8") as target:
+        target.write(text)
+    return stored
 
 
 def clean():
@@ -78,15 +120,17 @@ def store_file(path):
     if size > MAX_FILE:
         raise Bad("too_large")
     mime = mime_of(real)
-    kind = kind_of(mime)
+    kind = kind_of(mime, real)
     if kind == "file":
         raise Bad("unsupported")
     os.makedirs(UPLOADS, mode=0o700, exist_ok=True)
-    ext = Path(real).suffix.lower()[:12]
-    if len(ext) > 1 and not ext[1:].replace("_", "").isalnum():
-        ext = ""
-    stored = os.path.join(UPLOADS, uuid.uuid4().hex + ext)
-    shutil.copyfile(real, stored)
+    if kind == "image":
+        stored, mime = picture(real, mime)
+    elif kind == "pdf":
+        stored, kind = pdf_text(real), "text"
+    else:
+        stored = os.path.join(UPLOADS, uuid.uuid4().hex + ".txt")
+        shutil.copyfile(real, stored)
     os.chmod(stored, 0o600)
     return {
         "path": stored,
@@ -111,42 +155,46 @@ def paths_from(value):
     return value
 
 
-def clipboard():
-    types = subprocess.run(
-        ["wl-paste", "--list-types"], capture_output=True, text=True, timeout=3, check=True,
-    ).stdout.splitlines()
-    image_types = ("image/png", "image/jpeg", "image/webp")
-    image = next((mime for mime in image_types if mime in types), None)
-    if image:
-        data = subprocess.run(
-            ["wl-paste", "--no-newline", "--type", image],
-            capture_output=True, timeout=10, check=True,
-        ).stdout
-        if not data:
-            raise Bad("clipboard_empty")
-        if len(data) > MAX_FILE:
-            raise Bad("too_large")
-        os.makedirs(UPLOADS, mode=0o700, exist_ok=True)
-        ext = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}[image]
-        stored = os.path.join(UPLOADS, uuid.uuid4().hex + ext)
-        with open(stored, "xb") as target:
-            target.write(data)
-        os.chmod(stored, 0o600)
-        return {"files": [{
-            "path": stored,
-            "name": "clipboard" + ext,
-            "size": len(data),
-            "mime": image,
-            "kind": "image",
-        }]}
+def paste(*args, wait=5):
+    got = subprocess.run(["wl-paste", "--no-newline", *args], capture_output=True, timeout=wait)
+    return got.stdout if got.returncode == 0 else b""
 
-    text = subprocess.run(
-        ["wl-paste", "--no-newline"], capture_output=True, text=True, timeout=5, check=True,
-    ).stdout
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    if lines and all(line.startswith("file:") for line in lines):
-        return {"files": [store_file(paths_from(line)) for line in lines[:MAX_BATCH]]}
-    return {"text": text}
+
+def clipboard():
+    types = paste("--list-types", wait=3).decode("utf-8", "replace").split("\n")
+    # файли, скопійовані у файловому менеджері
+    raw = paste("--type", "text/uri-list").decode("utf-8", "replace") if "text/uri-list" in types else ""
+    plain = next((t for t in ("text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "TEXT", "STRING") if t in types), "")
+    text = paste("--type", plain).decode("utf-8", "replace") if plain and not raw else ""
+    lines = [x.strip() for x in (raw or text).splitlines() if x.strip() and not (raw and x.startswith("#"))]
+    if lines and all(x.startswith("file:") for x in lines):
+        if len(lines) > MAX_BATCH:
+            raise Bad("too_many")
+        return {"files": [store_file(paths_from(x)) for x in lines]}
+    if raw and plain:
+        text = paste("--type", plain).decode("utf-8", "replace")
+    # таблиці й редактори кладуть поруч і текст, і його картинку: людина чекає на текст
+    if text or raw:
+        return {"text": text or raw}
+    image = next((t for t in ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/tiff") if t in types), None)
+    if not image:
+        raise Bad("clipboard_empty")
+    data = paste("--type", image, wait=15)
+    if not data:
+        raise Bad("clipboard_empty")
+    if len(data) > MAX_FILE:
+        raise Bad("too_large")
+    os.makedirs(UPLOADS, mode=0o700, exist_ok=True)
+    source = os.path.join(UPLOADS, uuid.uuid4().hex + ".tmp")
+    try:
+        with open(source, "xb") as target:
+            target.write(data)
+        stored, mime = picture(source, image)
+    finally:
+        if os.path.exists(source):
+            os.unlink(source)
+    os.chmod(stored, 0o600)
+    return {"files": [{"path": stored, "name": "clipboard" + os.path.splitext(stored)[1], "size": os.path.getsize(stored), "mime": mime, "kind": "image"}]}
 
 
 def main():

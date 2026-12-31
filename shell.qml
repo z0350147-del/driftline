@@ -498,7 +498,12 @@ ShellRoot {
         screen: Screens.seat
         anchors { top: true; left: true; right: true }
         implicitHeight: 720
-        WlrLayershell.keyboardFocus: root.open && (!Ai.busy || Ai.asking) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        // поки ШІ відповідає, меню тримає клавіатуру лише до першого клацу повз нього: тоді людина працює в іншому вікні,
+        // а відповідь дописується. Назад силою не забираємо, вистачить клацнути в меню
+        property bool loose: false
+        HyprlandFocusGrab { windows: [bar]; active: root.open && Ai.busy && !bar.loose; onCleared: if (root.open && Ai.busy) bar.loose = true }
+        Connections { target: root; function onOpenChanged() { bar.loose = false } }
+        WlrLayershell.keyboardFocus: !root.open ? WlrKeyboardFocus.None : loose ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
         exclusiveZone: Screens.many ? Screens.over : 50
         // монітор, на якому стояв острів, від'єднали: вікно закрилось разом із ним, відкриваємо знову
         id: bar
@@ -585,36 +590,29 @@ ShellRoot {
                 opacity: island.aiK
                 visible: opacity > 0
                 enabled: false
-                Canvas {
+                // дві плями світла. Малюємо їх раз, а далі лише рухаємо: перемальовувати щокадру дорого
+                Item {
                     id: aiFlow
                     anchors.fill: parent
                     property real phase: 0
                     readonly property color accent: cfg.color1
                     readonly property real coolHue: ((accent.hslHue < 0 ? 0.62 : accent.hslHue) + 0.12) % 1
                     readonly property real warmHue: ((accent.hslHue < 0 ? 0.92 : accent.hslHue) + 0.76) % 1
-                    readonly property real shade: Theme.light ? 0.55 : 0.27
-                    readonly property real strength: Theme.light ? 0.32 : 0.68
-                    onPhaseChanged: requestPaint()
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
-                    onAccentChanged: requestPaint()
-                    onShadeChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-                        function glow(x, y, radius, hue) {
-                            const g = ctx.createRadialGradient(x, y, 0, x, y, radius)
-                            const sat = Math.min(0.82, Math.max(0.5, accent.hslSaturation))
-                            g.addColorStop(0, Qt.hsla(hue, sat, shade, strength))
-                            g.addColorStop(0.44, Qt.hsla(hue, sat, shade, strength * 0.66))
-                            g.addColorStop(1, Qt.hsla(hue, sat, shade, 0))
-                            ctx.fillStyle = g
-                            ctx.fillRect(0, 0, width, height)
+                    readonly property real t: phase * Math.PI * 2
+                    component Glow: Canvas {
+                        property real hue
+                        readonly property color tone: Qt.hsla(hue, Math.min(0.82, Math.max(0.5, aiFlow.accent.hslSaturation)), Theme.light ? 0.55 : 0.27, Theme.light ? 0.32 : 0.68)
+                        width: 260; height: 260
+                        onToneChanged: requestPaint()
+                        onPaint: {
+                            const c = getContext("2d"), g = c.createRadialGradient(130, 130, 0, 130, 130, 130)
+                            c.clearRect(0, 0, 260, 260)
+                            g.addColorStop(0, tone); g.addColorStop(0.44, Qt.alpha(tone, tone.a * 0.66)); g.addColorStop(1, Qt.alpha(tone, 0))
+                            c.fillStyle = g; c.fillRect(0, 0, 260, 260)
                         }
-                        const t = phase * Math.PI * 2
-                        glow(width * (0.34 + Math.sin(t) * 0.24), height * (0.36 + Math.cos(t * 1.25) * 0.24), width * 0.46, coolHue)
-                        glow(width * (0.68 + Math.cos(t + 1.1) * 0.25), height * (0.66 + Math.sin(t * 0.8) * 0.2), width * 0.42, warmHue)
                     }
+                    Glow { hue: aiFlow.coolHue; x: aiFlow.width * (0.34 + Math.sin(aiFlow.t) * 0.24) - 130; y: aiFlow.height * (0.36 + Math.cos(aiFlow.t) * 0.24) - 130 }
+                    Glow { hue: aiFlow.warmHue; x: aiFlow.width * (0.68 + Math.cos(aiFlow.t + 1.1) * 0.25) - 130; y: aiFlow.height * (0.66 + Math.sin(aiFlow.t) * 0.2) - 130 }
                     NumberAnimation on phase { running: island.aiWorking; from: 0; to: 1; duration: 6500; loops: Animation.Infinite }
                 }
             }

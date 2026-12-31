@@ -90,16 +90,20 @@ Singleton {
         if ((!text && !files.length) || !ready) return false
         if (!chat) fresh()
         const id = cur; sending = true; Qt.callLater(() => sending = false)
+        // попередня відповідь ще йде: репліка чекає своєї черги (wait)
+        const wait = busy || talk.running
         const title = text ? text.split("\n")[0].slice(0, 60) : files[0]?.name || L.t("Вкладення")
-        chats = chats.map(c => c.id === id ? Object.assign({}, c, { title: c.title || title, msgs: c.msgs.concat({ role: "user", content: text, files: files }) }) : c)
+        chats = chats.map(c => c.id === id ? Object.assign({}, c, { title: c.title || title, msgs: c.msgs.concat(Object.assign({ role: "user", content: text }, files.length ? { files: files } : {}, wait ? { wait: true } : {})) }) : c)
         // розмова, у якій щойно писали, стає першою
         chats = [chat].concat(chats.filter(c => c.id !== id)); saver.restart()
-        if (busy) pending = pending.concat(id)
-        else start(id)
+        if (wait) line(id); else start(id)
         return true
     }
-    function again() { if (busy || !ready || !chat) return; edit(cur, m => m.filter((x, i) => !(i === m.length - 1 && x.role === "assistant"))); start(cur) }
+    function line(id) { pending = pending.filter(x => x !== id).concat(id); if (!busy) next.restart() }
+    function again() { if (busy || !ready || !chat) return; edit(cur, m => m.filter((x, i) => !(i === m.length - 1 && x.role === "assistant"))); if (talk.running) line(cur); else start(cur) }
     function start(id) {
+        pending = pending.filter(x => x !== id)
+        if (chats.find(c => c.id === id)?.msgs.some(m => m.wait)) edit(id, l => l.map(m => { if (!m.wait) return m; const x = Object.assign({}, m); delete x.wait; return x }))
         live = pile = step = ""; asking = null; did = []; edge = 0; over = false; busyIn = id; busy = true; talk.ended = false
         // порожні й невдалі відповіді не посилаємо; двоє «user» поспіль зливаємо
         const l = []
@@ -121,7 +125,7 @@ Singleton {
         const m = { role: "assistant", content: live.trim() }; if (bad) m.bad = bad
         if (did.length) m.did = did
         asking = null; step = ""; did = []; unveil()
-        if (m.content || bad || m.did) edit(busyIn, l => l.concat(m))
+        if (m.content || bad || m.did) edit(busyIn, l => { const i = l.findIndex(x => x.wait); return i < 0 ? l.concat(m) : l.slice(0, i).concat(m, l.slice(i)) })   // відповідь стає перед репліками, що чекають
         live = ""; answered()
         if (pending.length) next.restart()
     }
@@ -155,9 +159,8 @@ Singleton {
             if (!a.pending.length || a.busy) { next.stop(); return }
             if (talk.running) return
             const id = a.pending[0]
-            a.pending = a.pending.filter(x => x !== id)
-            if (a.chats.some(c => c.id === id)) a.start(id)
-            next.stop()
+            if (a.ready && a.chats.some(c => c.id === id)) { next.stop(); a.start(id) }
+            else a.pending = a.pending.filter(x => x !== id)
         }
     }
     // модель шле шматками, а друкуємо рівно: що більше назбиралось, то швидше. Довгу відповідь оновлюємо рідше, бо її щоразу верстати наново
