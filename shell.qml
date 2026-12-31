@@ -690,67 +690,27 @@ ShellRoot {
     PanelWindow {
         id: aiEdge
         screen: Screens.seat
-        anchors { top: true; right: true; bottom: true; left: true }
-        property bool open: false
-        property real reveal: 0
-        readonly property real panelWidth: 908
-        readonly property real travel: panelWidth + 32
-        readonly property real hiddenX: width + 12
-        readonly property real openX: Math.max(20, width - panelWidth - 20)
-        onOpenChanged: {
-            if (edgeDrag.pressed) return
-            reveal = open ? 1 : 0
-            if (open) Qt.callLater(aiTabEdge.land)
-            else aiTabEdge.editFocus = false
-        }
+        anchors { right: true }
+        implicitWidth: 180; implicitHeight: 800
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: open && (!Ai.busy || Ai.asking) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        mask: Region { item: edgePanel; Region { item: edgeHandle } }
+        mask: Region { item: edgeHandle }
         exclusiveZone: 0
-
-        Behavior on reveal { enabled: !edgeDrag.pressed; NumberAnimation { duration: 440; easing.type: Easing.OutCubic } }
-        NumberAnimation { id: finishEdge; target: aiEdge; property: "reveal"; duration: 440; easing.type: Easing.OutCubic }
-        onScreenChanged: { reveal = open ? 1 : 0; edgeDrag.at = height / 2 }
-
-        ClippingRectangle {
-            id: edgePanel
-            x: aiEdge.openX + (aiEdge.hiddenX - aiEdge.openX) * (1 - aiEdge.reveal)
-            y: 18
-            width: aiEdge.panelWidth; height: 408; radius: 32
-            color: root.skin
-            border { width: 1; color: Qt.alpha(cfg.color1, 0.28) }
-            visible: aiEdge.reveal > 0.001
-            opacity: Math.min(1, aiEdge.reveal * 1.4)
-            Behavior on opacity { NumberAnimation { duration: 140 } }
-            AiTab {
-                id: aiTabEdge
-                x: 14; y: 14
-                cfg: root.theme; s: root
-                visible: aiEdge.open || aiEdge.reveal > 0.02
-            }
-            MouseArea {
-                anchors { top: parent.top; right: parent.right } width: 32; height: 32
-                visible: aiEdge.open
-                onClicked: aiEdge.open = false
-                T { anchors.centerIn: parent; text: "×"; font.pixelSize: 18; opacity: 0.6 }
-            }
-        }
 
         ClippingRectangle {
             id: edgeHandle
-            x: edgePanel.x - width
-            y: Math.max(22, Math.min(aiEdge.height - height - 22, edgeDrag.at - height / 2))
+            x: edgeDrag.pressed ? -edgeDrag.pull * 0.18 : 180 - width
+            y: 112
             width: edgeDrag.pressed ? 46 : edgeDrag.containsMouse ? 36 : 24
             height: edgeDrag.pressed ? 112 : 84
             radius: 18
             color: root.skin
-            opacity: !root.booting && !root.locked ? (edgeDrag.containsMouse || edgeDrag.pressed || aiEdge.open ? 0.98 : 0.42) : 0
+            opacity: !root.booting && !root.locked && !root.open ? (edgeDrag.containsMouse || edgeDrag.pressed ? 0.98 : 0.42) : 0
             visible: opacity > 0
             border { width: 1; color: Qt.alpha(cfg.color1, 0.6) }
+            Behavior on x { enabled: !edgeDrag.pressed; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: edgeDrag.pressed ? 0 : 100; easing.type: Easing.OutCubic } }
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Icon {
                 anchors.centerIn: parent; width: edgeDrag.pressed ? 23 : 18; height: width
@@ -771,36 +731,22 @@ ShellRoot {
                 enabled: !root.booting && !root.locked
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 property real startX: 0
-                property real at: aiEdge.height / 2
-                property real startReveal: 0
-                property bool settled: false
+                property real pull: 0
                 onPositionChanged: e => {
-                    at = Math.max(56, Math.min(aiEdge.height - 56, mapToItem(aiEdge, e.x, e.y).y))
-                    if (!pressed || settled) return
-                    const pull = startX - mapToItem(aiEdge, e.x, e.y).x
-                    aiEdge.reveal = Math.max(0, Math.min(1, startReveal + pull / Math.max(1, aiEdge.hiddenX - aiEdge.openX)))
-                    if (pull >= 64) {
-                        settled = true
-                        aiEdge.open = true
-                        finishEdge.to = 1
-                        finishEdge.restart()
-                        Qt.callLater(aiTabEdge.land)
-                    }
+                    if (!pressed) return
+                    pull = Math.max(0, startX - mapToItem(aiEdge, e.x, e.y).x)
+                    if (pull < 64) return
+                    pull = 0
+                    Screens.sit(aiEdge.screen.name)
+                    dash.tab = 9
+                    root.open = true
                 }
                 onPressed: e => {
-                    finishEdge.stop()
-                    settled = aiEdge.open
-                    startReveal = aiEdge.reveal
+                    pull = 0
                     startX = mapToItem(aiEdge, e.x, e.y).x
-                    aiEdge.reveal = startReveal
                 }
-                onReleased: {
-                    if (settled) return
-                    aiEdge.open = false
-                    finishEdge.to = 0
-                    finishEdge.restart()
-                }
-                onCanceled: { if (!settled) { aiEdge.open = false; finishEdge.to = 0; finishEdge.restart() } }
+                onReleased: pull = 0
+                onCanceled: pull = 0
             }
         }
     }
