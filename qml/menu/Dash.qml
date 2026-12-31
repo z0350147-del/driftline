@@ -10,6 +10,7 @@ Column {
     id: dash
     property var cfg
     property var s
+    property var h
     property int tab: 0
     function openVpn() { link.start = 3; tab = 6 }
     signal timerRequested(int min)
@@ -224,21 +225,25 @@ Column {
         visible: dash.tab === 0 && dash.has("system")
         order: 3; height: 74
         Row {
+            id: stats
             spacing: 12
+            // з батареєю ноутбука блоків п'ять, тож вони вужчі
+            readonly property int count: dash.s.battery >= 0 ? 5 : 4
             Repeater {
-                model: 4
+                model: stats.count
                 Box {
                     id: stat
                     required property int index
-                    readonly property var d: [[L.t("Процесор"), dash.s.cpu, dash.s.deg(dash.s.cpuTemp)], [L.t("Відеокарта"), dash.s.gpu, dash.s.deg(dash.s.gpuTemp)], [L.t("Памʼять"), dash.s.ram, dash.s.ramText], [L.t("Диск"), dash.s.disk, dash.s.diskText]][index]
-                    width: 211; height: 74; radius: 26
+                    readonly property var d: index === 4 ? [L.t("Батарея"), dash.s.battery, dash.s.batteryText]
+                        : [[L.t("Процесор"), dash.s.cpu, dash.s.deg(dash.s.cpuTemp)], [L.t("Відеокарта"), dash.s.gpu, dash.s.deg(dash.s.gpuTemp)], [L.t("Памʼять"), dash.s.ram, dash.s.ramText], [L.t("Диск"), dash.s.disk, dash.s.diskText]][index]
+                    width: (880 - 12 * (stats.count - 1)) / stats.count; height: 74; radius: 26
                     transform: Appear { key: dash.s.open; delay: 160 + stat.index * 70 }
                     T { x: 18; y: 12; text: stat.d[0]; opacity: 0.55; font.pixelSize: 12 }
-                    T { x: 18; y: 30; text: stat.index === 1 && !dash.s.gpuOn ? "—" : Math.round(stat.d[1] * 100) + "%"; font { pixelSize: 22; bold: true } }
-                    T { anchors.right: parent.right; anchors.rightMargin: 18; y: 38; text: stat.d[2]; opacity: 0.55; font.pixelSize: 11 }
-                    Rectangle { x: 18; y: 62; width: 175; height: 4; radius: 2; color: Theme.alt("#3a3a3c", Theme.fade(0.18))
+                    T { id: big; x: 18; y: 30; text: stat.index === 1 && !dash.s.gpuOn ? "—" : Math.round(stat.d[1] * 100) + "%"; font { pixelSize: 22; bold: true } }
+                    T { anchors.right: parent.right; anchors.rightMargin: 18; y: 38; text: stat.d[2]; width: Math.min(implicitWidth, stat.width - 42 - big.width); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; opacity: 0.55; font.pixelSize: 11 }
+                    Rectangle { x: 18; y: 62; width: stat.width - 36; height: 4; radius: 2; color: Theme.alt("#3a3a3c", Theme.fade(0.18))
                         Rectangle { width: parent.width * Math.max(0, Math.min(1, stat.d[1])); height: 4; radius: 2; color: dash.cfg.color1
-                            Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } } } }
+                            Behavior on width { NumberAnimation { duration: 300 } } } }
                 }
             }
         }
@@ -264,7 +269,7 @@ Column {
         NotesTab { id: notesTab; cfg: dash.cfg; visible: dash.tab === 8 }
         AiTab { id: aiTab; cfg: dash.cfg; s: dash.s; visible: dash.tab === 9 }
         MusicStage { cfg: dash.cfg; s: dash.s; visible: dash.tab === 5; onBack: dash.tab = 0 }
-        LinkStage { id: link; vpn: dash.s.vpn; cfg: dash.cfg; mode: "wifi"; visible: dash.tab === 6; onBack: dash.tab = 0 }
-        LinkStage { vpn: dash.s.vpn; cfg: dash.cfg; mode: "bt"; visible: dash.tab === 7; onBack: dash.tab = 0 }
+        LinkStage { id: link; vpn: dash.s.vpn; cfg: dash.cfg; s: dash.s; h: dash.h; mode: "wifi"; visible: dash.tab === 6; onBack: dash.tab = 0 }
+        LinkStage { vpn: dash.s.vpn; cfg: dash.cfg; s: dash.s; h: dash.h; mode: "bt"; visible: dash.tab === 7; onBack: dash.tab = 0 }
     }
 }

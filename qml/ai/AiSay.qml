@@ -32,6 +32,8 @@ Item {
         const l = [], part = (name, k) => { const x = done.filter(d => k.indexOf(d.kind) >= 0); if (x.length) l.push(name + names(x)) }
         if (did.some(d => d.kind === "screen")) l.push(L.t("Дивився на екран"))
         const ran = did.filter(d => d.kind === "run"); if (ran.length) l.push(L.t("Виконано: ") + names(ran))
+        for (const [name, k] of [[L.t("Клацав: "), "click"], [L.t("Друкував: "), "type"], [L.t("Натискав клавіші: "), "key"]]) { const x = did.filter(d => d.kind === k); if (x.length) l.push(name + names(x)) }
+        const set = did.filter(d => d.kind === "setting"); if (set.length) l.push(L.t("Налаштував: ") + names(set))
         if (undone) l.push(L.t("Повернуто, як було: ") + names(done))
         else { part(L.t("Змінено: "), ["edit", "new"]); part(L.t("Перенесено: "), ["move"]); part(L.t("Видалено: "), ["delete"]) }
         if (msg.stuck) l.push(L.t("Не все вдалось повернути: ці файли вже міняли після ШІ"))

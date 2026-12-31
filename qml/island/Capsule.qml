@@ -362,7 +362,11 @@ Item {
                     onClicked: if (c.s.sink?.audio) c.s.sink.audio.muted = !c.s.muted }
                 Chip { icon: "keys"; label: c.s.layout.startsWith("Uk") ? L.t("УКР") : c.s.layout.startsWith("En") ? "ENG" : c.s.layout.slice(0, 3); sub: L.t("Мова")
                     onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) }
-                Chip { icon: "bell"; label: c.s.unread; sub: c.s.net
+                // на ноутбуці замість сповіщень заряд
+                Chip { visible: c.s.battery < 0; icon: "bell"; label: c.s.unread; sub: c.s.net
+                    onClicked: { c.s.open = true } }
+                Chip { visible: c.s.battery >= 0; icon: c.s.charging ? "bolt" : "battery"; value: c.s.battery; percent: true; sub: L.t("Батарея")
+                    tint: c.s.battery <= 0.2 && !c.s.charging ? "#ff6b61" : c.cfg.color1
                     onClicked: { c.s.open = true } }
             }
         }

@@ -13,9 +13,16 @@ Rectangle {
         "delete": ["trash", L.t("Видалити"), L.t("Повернути можна буде під відповіддю."), L.t("усі видалення")], move: ["folder", L.t("Перенести"), "", L.t("усі перенесення")],
         run: ["bolt", L.t("Виконати команду"), L.t("Команда може все, що можеш ти, і кнопка «Повернути» її не скасує."), L.t("усі команди")],
         screen: ["eye", L.t("Подивитись на екран"), L.t("Меню на мить сховається.") + " " + to, L.t("екран")],
+        click: ["spark", L.t("Клацнути мишею"), L.t("Меню сховається, а курсор на мить переміститься."), L.t("керування мишею і клавіатурою")],
+        type: ["pen", L.t("Надрукувати текст"), L.t("Меню сховається на час введення."), L.t("керування мишею і клавіатурою")],
+        key: ["bolt", L.t("Натиснути клавіші"), L.t("Меню сховається на час введення."), L.t("керування мишею і клавіатурою")],
+        settings: ["desk", L.t("Змінити налаштування"), "", L.t("зміни налаштувань")],
         open: ["folder", L.t("Відкрити"), (it?.grant?.key ? L.t("Там можуть бути ключі або паролі.") + " " : Ai.dir ? L.t("Це поза вибраною текою.") + " " : "") + to, it?.scope ?? ""]
     })[kind] ?? ["help", "", "", ""]
     readonly property var lines: it?.lines ?? []
+    // критичне дозволяється лише раз: «Не питати знову» тут нема
+    readonly property bool once: !!it && Object.keys(it.grant ?? {}).length === 0
+    readonly property bool plainLines: kind === "run" || kind === "settings" || kind === "click" || kind === "type" || kind === "key"
     readonly property int plus: lines.filter(l => l[0] === "+").length
     readonly property int minus: lines.filter(l => l[0] === "-").length
     signal answer(bool ok, bool always)
@@ -48,19 +55,19 @@ Rectangle {
             color: k === "+" ? Qt.alpha(c.cfg.color1, 0.24) : k === "-" ? Theme.fade(0.1) : "transparent"
             T { visible: row.k !== "~"; width: 34; y: 2; horizontalAlignment: Text.AlignRight; text: row.modelData[1] || ""; font { family: "monospace"; pixelSize: 11 } opacity: 0.4 }
             T { x: 42; y: 2; text: row.k === "-" ? "−" : row.k === "~" ? "⋯" : row.k; font { family: "monospace"; pixelSize: 12; bold: true } }
-            Text { id: body; x: 56; y: 2; width: row.width - 62; text: row.modelData[2]; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; color: Theme.text; opacity: row.k === "+" || c.kind === "run" ? 1 : row.k === "-" ? 0.7 : 0.5; font { family: "monospace"; pixelSize: 12; strikeout: row.k === "-" } }
+            Text { id: body; x: 56; y: 2; width: row.width - 62; text: row.modelData[2]; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; color: Theme.text; opacity: row.k === "+" || c.plainLines ? 1 : row.k === "-" ? 0.7 : 0.5; font { family: "monospace"; pixelSize: 12; strikeout: row.k === "-" } }
         }
     }
     T {
         id: note
         x: 16; y: 42 + (list.visible ? list.height + 6 : 0); width: c.width - 32; wrapMode: Text.Wrap; elide: Text.ElideNone; opacity: 0.65; font.pixelSize: 12
-        text: (list.visible && list.contentHeight > list.height + 2 ? L.t("Гортай, щоб побачити все.") + " " : "") + (c.about[2] ? c.about[2] + " " : "") + L.t("«Не питати знову» в цій розмові дозволить: ") + c.about[3] + "."
+        text: (list.visible && list.contentHeight > list.height + 2 ? L.t("Гортай, щоб побачити все.") + " " : "") + (c.about[2] ? c.about[2] + " " : "") + (c.once ? L.t("Це критична дія: дозвіл потрібен щоразу.") : L.t("«Не питати знову» в цій розмові дозволить: ") + c.about[3] + ".")
     }
     Row {
         id: btns
         anchors { right: parent.right; rightMargin: 12; bottom: parent.bottom; bottomMargin: 10 } spacing: 8; enabled: !calm.running
         Btn { cfg: c.cfg; label: L.t("Не треба"); onClicked: c.answer(false, false) }
-        Btn { cfg: c.cfg; label: L.t("Не питати знову"); onClicked: c.answer(true, true) }
+        Btn { visible: !c.once; cfg: c.cfg; label: L.t("Не питати знову"); onClicked: c.answer(true, true) }
         Btn { cfg: c.cfg; on: true; icon: "check"; label: L.t("Дозволити"); onClicked: c.answer(true, false) }
     }
 }

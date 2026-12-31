@@ -7,6 +7,8 @@ import qs.qml.core
 Item {
     id: m
     property var cfg
+    property var s
+    property var h
     property string mode
     property var vpn
     property int start: -1      // з якої вкладки відкрити
@@ -19,38 +21,39 @@ Item {
     property string status: ""
     // справжнє з’єднання: раз на секунду, поки меню відкрите
     property bool hasWifi: false
-    property var net: ({ iface: "", ip: "", gw: "", link: "", dns: "", ping: "", rx: 0, tx: 0 })
+    property var net: ({ iface: "", ip: "", gw: "", link: "", dns: "", ping: "" })
     property real down: 0
     property real up: 0
     property var hist: new Array(60).fill(0)
-    property var last: null
     readonly property bool cable: wifi && !hasWifi
     function rate(b) { return b >= 1e6 ? (b / 1e6).toFixed(1) + L.t(" МБ/с") : Math.round(b / 1e3) + L.t(" КБ/с") }
     function size(b) { return b >= 1e9 ? (b / 1e9).toFixed(2) + L.t(" ГБ") : (b / 1e6).toFixed(1) + L.t(" МБ") }
+    function syncRates() {
+        if (!m.s || !m.h) return
+        m.down = m.s.down * 1e6
+        m.up = m.s.up * 1e6
+        m.hist = m.h.history("down").slice(-60).map(v => v * 1e6)
+    }
+    Connections {
+        target: m.s
+        ignoreUnknownSignals: true
+        function onMeasured() { m.syncRates() }
+    }
     Process {
         id: probe
         command: ["sh", "-c", "export LC_ALL=C; r=$(ip route show default | head -n1); i=$(echo \"$r\" | awk '{print $5}'); g=$(echo \"$r\" | awk '{print $3}'); "
             + "if ls -d /sys/class/net/*/wireless >/dev/null 2>&1; then echo 1; else echo 0; fi; printf '%s\\n' \"$i\" \"$g\"; "
-            + "[ -n \"$i\" ] || exit 0; cat /sys/class/net/$i/statistics/rx_bytes /sys/class/net/$i/statistics/tx_bytes; "
+            + "[ -n \"$i\" ] || exit 0; "
             + "printf '%s\\n' \"$(ip -4 -o addr show dev $i | awk '{print $4; exit}')\" \"$(cat /sys/class/net/$i/speed 2>/dev/null)\" \"$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf)\" \"$(ping -c1 -W1 $g | sed -n 's/.*time=\\([0-9.]*\\).*/\\1/p')\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n")
                 m.hasWifi = l[0] === "1"
-                const n = { iface: l[1] || "", gw: l[2] || "", rx: Number(l[3] || 0), tx: Number(l[4] || 0), ip: l[5] || "", link: l[6] || "", dns: l[7] || "", ping: l[8] || "" }
-                const now = Date.now(), p = m.last
-                if (p && p.iface === n.iface) {
-                    const sec = Math.max(0.2, (now - p.at) / 1000)
-                    m.down = Math.max(0, (n.rx - p.rx) / sec)
-                    m.up = Math.max(0, (n.tx - p.tx) / sec)
-                    m.hist = m.hist.slice(1).concat(m.down)
-                }
-                m.last = { iface: n.iface, rx: n.rx, tx: n.tx, at: now }
-                m.net = n
+                m.net = { iface: l[1] || "", gw: l[2] || "", ip: l[3] || "", link: l[4] || "", dns: l[5] || "", ping: l[6] || "" }
             }
         }
     }
-    Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: m.visible && m.wifi; onRunningChanged: if (running) m.last = null; onTriggered: probe.running = true }
+    Timer { interval: 5000; repeat: true; triggeredOnStart: true; running: m.visible && m.wifi; onTriggered: { m.syncRates(); probe.running = true } }
     readonly property bool powered: wifi ? radio : !!bt?.enabled
     readonly property var items: wifi ? nets : Bluetooth.devices.values.slice().sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired))
     readonly property var active: items.find(i => i.connected) ?? null

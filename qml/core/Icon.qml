@@ -41,6 +41,7 @@ Item {
         timer: "M12 5 A8 8 0 1 0 12.01 5 M12 9 V13 L15 15 M9 2 H15",
         down: "M12 3 V16 M6 11 L12 17 L18 11 M5 21 H19",
         bolt: "M13 2 L5 14 H11 L10 22 L19 10 H13 Z",
+        battery: "M3 7 H18 V17 H3 Z M21 10.5 V13.5 M7 10.5 V13.5 M10.5 10.5 V13.5",
         rec: "M12 6 A6 6 0 1 0 12.01 6 Z",
         bell: "M6 17 V11 A6 6 0 0 1 18 11 V17 L20 19 H4 Z M10 21 H14",
         calendar: "M4 6 H20 V20 H4 Z M4 10 H20 M8 3 V7 M16 3 V7",

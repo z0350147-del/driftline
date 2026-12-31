@@ -36,7 +36,7 @@ Singleton {
     ]]]
     readonly property var order: [14].concat(groups.reduce((a, g) => a.concat(g[1]), []), 16)
     // початкові значення: за ними пункт знає, що його змінили
-    readonly property var base: ({ uiScale: 100, panelScreen: "", others: "all", widgetSkin: "glass", cursorSize: 24, cursorHide: 0, cursorTyping: false, wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
+    readonly property var base: ({ uiScale: 100, aiGrip: true, panelScreen: "", others: "all", widgetSkin: "glass", cursorSize: 24, cursorHide: 0, cursorTyping: false, wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
         vizStyle: "bars", vizSmooth: 0.6, notifTone: "notify", notifPos: "right", voiceLang: "auto", notifSec: 6, launcherGrid: false, launcherWidth: 520, lockBlur: 0.8, lockDim: 1, lockPass: "shapes", lockMin: 0, screenMin: 0, sleepMin: 0,
         dockPos: "bottom", dockAlways: false, dockDelay: 450, dockGap: 6, dockSpacing: 12, dockSize: 28, dockOpacity: 1, dockRadius: 18, updCheck: true, autoUpdate: false, lang: "en", uiSounds: true, uiKeys: true, uiVolume: 0.4 })
     readonly property var fx: [[L.t("Розчин"), "fade"], [L.t("Зум"), "zoom"], [L.t("Коло"), "circle"], [L.t("Штора"), "curtain"], [L.t("Зсув"), "slide"], [L.t("Підйом"), "rise"], [L.t("Приплив"), "tide"], [L.t("Крапля"), "ripple"], [L.t("Дим"), "smoke"], [L.t("Стрічки"), "blinds"], [L.t("Мозаїка"), "mosaic"], [L.t("Скло"), "glass"], [L.t("Вир"), "swirl"], [L.t("Світло"), "glow"], [L.t("Щоразу інший"), "random"]]
@@ -89,6 +89,7 @@ Singleton {
         { p: 20, type: "choice", key: "cursorHide", title: L.t("Ховати, коли не рухаєш"), sub: L.t("Поворухнеш мишкою, і він повернеться"), choices: [[L.t("Ніколи"), 0], ["3 " + L.t("с"), 3], ["10 " + L.t("с"), 10], ["30 " + L.t("с"), 30]] },
         { p: 20, type: "flag", key: "cursorTyping", title: L.t("Ховати, коли друкуєш"), sub: L.t("Щоб не затуляв текст") },
         { p: 4, type: "menutabs", title: L.t("Вкладки меню"), sub: L.t("Перетягни, щоб поміняти місцями, або сховай зайві") },
+        { p: 4, type: "flag", key: "aiGrip", title: L.t("Зачіпка ШІ збоку"), sub: L.t("Крапля біля лівого краю, за яку витягується чат") },
         { p: 4, type: "head", title: L.t("Блоки на головній") },
         { p: 4, type: "toggle", key: "media", title: L.t("Музика"), sub: L.t("Платівка, керування, візуалізатор") },
         { p: 4, type: "toggle", key: "controls", title: L.t("Кнопки та гучність"), sub: L.t("Мережа, Bluetooth, нічне світло") },

@@ -21,9 +21,9 @@ Item {
     readonly property string name: WidgetKit.type(key)?.name ?? ""
     readonly property color tint: val > 0.9 || (key === "temp" && val > 0.75) ? "#ff6b6b" : accent
     WgChip { visible: v.look === "chip"; title: v.name; sub: v.h.detail(v.key)
-        WgRing { anchors.fill: parent; thick: 5; tint: v.tint; value: v.val; calm: 0.015 }
+        WgRing { anchors.fill: parent; thick: 5; tint: v.tint; value: v.val; calm: 0.015; live: v.live }
         T { anchors.centerIn: parent; text: v.txt; font { pixelSize: 13; bold: true } } }
-    Loader { active: v.look === "ring"; anchors.fill: parent; sourceComponent: Gauge { tint: v.tint; value: v.val; text: v.txt; label: v.name } }
+    Loader { active: v.look === "ring"; anchors.fill: parent; sourceComponent: Gauge { tint: v.tint; value: v.val; text: v.txt; label: v.name; live: v.live } }
     ClippingRectangle {
         visible: v.look === "wave"; anchors.fill: parent; radius: width / 2; color: "transparent"
         Waves { id: tide; anchors.fill: parent; level: v.look === "wave" ? Math.max(0, Math.min(1, v.val)) : 0; tint: v.tint; running: v.live && visible && level > 0; Behavior on level { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } } }
@@ -34,7 +34,7 @@ Item {
     }
     ClippingRectangle {
         visible: v.look === "graph"; anchors.fill: parent; color: "transparent"; radius: Math.max(20, Math.min(32, v.cfg.cardRadius))
-        WgLine { x: 0; y: 56; width: 270; height: 74; tint: v.tint; values: v.look === "graph" ? v.h.hist[v.key] ?? [] : [] }
+        WgLine { x: 0; y: 56; width: 270; height: 74; tint: v.tint; values: v.look === "graph" ? v.h.history(v.key) : []; scrolling: true; revision: v.h.revision; period: v.h.period; live: v.live }
         T { x: 20; y: 14; text: v.name; font.bold: true } T { x: 20; y: 33; text: v.h.detail(v.key); opacity: 0.6; font.pixelSize: 12 }
         T { anchors.right: parent.right; anchors.rightMargin: 20; y: 12; text: v.txt; color: v.tint; font { pixelSize: 26; bold: true } }
     }

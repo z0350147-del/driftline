@@ -14,7 +14,7 @@ SLACK_REPO=${DRIFTLINE_SLACK_REPO:-https://github.com/z0350147-del/driftline-sla
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}; HYPR=$CONF/hypr; LUA=$HYPR/hyprland.lua; LINK=$HYPR/driftline.lua
 LOG=${XDG_STATE_HOME:-$HOME/.local/state}/driftline-install.log
 SAMPLE=/usr/share/hypr/hyprland.lua
-PKGS="quickshell hyprland cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils xdg-user-dirs upower bluez pacman-contrib gsettings-desktop-schemas adwaita-icon-theme qt6-imageformats"
+PKGS="quickshell hyprland cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils xdg-user-dirs upower bluez pacman-contrib gsettings-desktop-schemas adwaita-icon-theme qt6-imageformats ydotool wtype"
 # те, без чого голий Arch лишиться з мертвими клавішами або квадратиками замість літер
 any() { local c; for c in "$@"; do command -v "$c" > /dev/null && return; done; return 1; }
 any kitty foot ghostty alacritty wezterm konsole ptyxis gnome-terminal xfce4-terminal xterm || PKGS+=" kitty"

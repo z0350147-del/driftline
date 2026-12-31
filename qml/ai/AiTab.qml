@@ -8,6 +8,8 @@ Item {
     id: n
     property var cfg
     property var s
+    property int corner: 0      // місце вгорі праворуч під хрестик бічного вікна
+    signal gripRemoved()
     width: 880; height: 380
     property bool setup: false
     property var attached: []
@@ -19,8 +21,10 @@ Item {
     readonly property bool joining: setup || !Ai.ready
     readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
+    // є щось недороблене: вікно не ховаємо саме
+    readonly property bool draft: edit.text !== "" || attached.length > 0 || reading || keys.typing || warn.visible
     function land() { if (visible && !joining && !choosing) edit.forceActiveFocus() }
-    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() }
+    onVisibleChanged: { warn.visible = false; if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() } }
     Connections { target: n.s; function onOpenChanged() { if (n.s.open) Qt.callLater(n.land) } }
     onJoiningChanged: Qt.callLater(land)
 
@@ -79,7 +83,7 @@ Item {
         Btn { x: 12; y: 12; width: 206; cfg: n.cfg; on: true; label: L.t("+  Нова розмова"); onClicked: { n.setup = false; pick.visible = false; Ai.fresh(); n.land() } }
         T { visible: Ai.chats.length === 0; x: 14; width: 202; y: 66; text: L.t("Тут будуть твої розмови"); opacity: 0.45; wrapMode: Text.Wrap }
         ListView {
-            x: 12; y: 56; width: 206; height: n.height - 116; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
+            x: 12; y: 56; width: 206; height: n.height - (n.corner ? 204 : 160); clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
             model: Ai.chats.length
             delegate: Rectangle {
                 id: row
@@ -95,6 +99,37 @@ Item {
                     MouseArea { id: dm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.drop(row.it.id) } } }
             }
         }
+        // лише в бічному вікні: прибрати зачіпку біля краю екрана
+        Rectangle {
+            readonly property bool off: !n.cfg.aiGrip
+            visible: n.corner > 0
+            x: 12; y: n.height - 140; width: 206; height: 38; radius: 19
+            color: off ? Qt.alpha(n.cfg.color1, 0.28) : grm.containsMouse ? Theme.fade(0.14) : Theme.fade(0.07)
+            Behavior on color { ColorAnimation { duration: 160 } }
+            T { x: 14; width: 138; anchors.verticalCenter: parent.verticalCenter; text: L.t("Прибрати зачіпку"); font.pixelSize: 12 }
+            Rectangle {
+                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                width: 36; height: 20; radius: 10; color: parent.off ? n.cfg.color1 : Theme.fade(0.2)
+                Behavior on color { ColorAnimation { duration: 180 } }
+                Rectangle { y: 3; x: parent.parent.off ? 19 : 3; width: 14; height: 14; radius: 7; color: parent.parent.off ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }
+            }
+            MouseArea { id: grm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: { const off = !parent.off; Sfx.play(off ? "off" : "on"); n.s.save("aiGrip", !off); if (off) n.gripRemoved() } }
+        }
+        // автопілот: вмикається лише після попередження; поки ШІ працює, не чіпається, щоб він сам його не перемкнув
+        Rectangle {
+            x: 12; y: n.height - 96; width: 206; height: 38; radius: 19; opacity: Ai.busy ? 0.5 : 1
+            color: Ai.auto ? Qt.alpha(n.cfg.color1, 0.28) : am.containsMouse ? Theme.fade(0.14) : Theme.fade(0.07)
+            Behavior on color { ColorAnimation { duration: 160 } }
+            Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "bolt"; tint: n.cfg.color1 }
+            T { x: 40; width: 112; anchors.verticalCenter: parent.verticalCenter; text: L.t("Автопілот"); font.bold: Ai.auto }
+            Rectangle {
+                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                width: 36; height: 20; radius: 10; color: Ai.auto ? n.cfg.color1 : Theme.fade(0.2)
+                Rectangle { y: 3; x: Ai.auto ? 19 : 3; width: 14; height: 14; radius: 7; color: Ai.auto ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }
+            }
+            MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: { if (Ai.busy) return; Sfx.pick(); if (Ai.auto) Ai.auto = false; else warn.visible = true } }
+        }
         // хто відповідає; клац відкриває вибір
         Rectangle {
             x: 12; y: n.height - 52; width: 206; height: 40; radius: 20; color: n.setup ? Qt.alpha(n.cfg.color1, 0.28) : wm.containsMouse ? Theme.fade(0.14) : Theme.fade(0.07)
@@ -105,9 +140,9 @@ Item {
         }
     }
 
-    AiSetup { id: keys; x: 242; visible: n.joining; cfg: n.cfg; canLeave: Ai.ready; onLeave: n.setup = false; onOpened: url => { n.s.open = false; n.s.save("_link", url) } }
+    AiSetup { id: keys; x: 242; corner: n.corner; visible: n.joining; cfg: n.cfg; canLeave: Ai.ready; onLeave: n.setup = false; onOpened: url => { n.s.open = false; n.s.save("_link", url) } }
 
-    AiFolder { id: pick; x: 242; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() } onPicked: d => { Ai.give(d); visible = false; n.land() } }
+    AiFolder { id: pick; x: 242; corner: n.corner; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() } onPicked: d => { Ai.give(d); visible = false; n.land() } }
 
     // ── чат ──
     Rectangle {
@@ -135,7 +170,7 @@ Item {
         }
         Flickable {
             id: flick
-            x: 18; y: 12; width: 602; height: parent.height - 24 - box.height - (free.visible ? 26 : 0); clip: true; boundsBehavior: Flickable.StopAtBounds
+            x: 18; y: n.corner ? 52 : 12; width: 602; height: parent.height - y - 12 - box.height - (free.visible ? 26 : 0); clip: true; boundsBehavior: Flickable.StopAtBounds
             contentHeight: talk.height + 12
             Item { id: foot; property bool stick: true; function snap() { stick = true; flick.contentY = Math.max(0, flick.contentHeight - flick.height) } }
             // нижній край тримаємо на виду, доки людина сама не прокрутила вгору
@@ -264,6 +299,36 @@ Item {
                 Icon { visible: !Ai.busy || parent.hasDraft; anchors.centerIn: parent; width: 17; height: 17; name: "send"; tint: parent.can ? Theme.bg : Theme.text }
                 Rectangle { visible: Ai.busy && !parent.hasDraft; anchors.centerIn: parent; width: 11; height: 11; radius: 3; color: Theme.bg }
                 MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (Ai.busy && !parent.hasDraft) Ai.stop(); else n.go() } }
+            }
+        }
+    }
+    // ── попередження перед автопілотом ──
+    Rectangle {
+        id: warn
+        visible: false; z: 40; anchors.fill: parent; radius: 24; color: Qt.alpha(Theme.bg, 0.86)
+        onVisibleChanged: if (visible) edit.focus = false
+        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: e => e.accepted = true }
+        Rectangle {
+            anchors.centerIn: parent; width: 560; height: words.height + 40; radius: 26; color: Qt.tint(Theme.bg, Theme.fade(0.08)); border { width: 2; color: "#ffb454" }
+            Column {
+                id: words
+                x: 24; y: 20; width: parent.width - 48; spacing: 10
+                Row {
+                    spacing: 10
+                    Icon { width: 22; height: 22; name: "bolt"; tint: "#ffb454" }
+                    T { text: L.t("Увага: увімкнути Автопілот?"); font { pixelSize: 17; bold: true } }
+                }
+                Repeater {
+                    model: [L.t("ШІ без запитань дивитиметься на екран, клацатиме мишею, друкуватиме, а ще створюватиме файли й мінятиме чи видалятиме ті, що створив сам."),
+                        L.t("Він може помилитись або послухати чужий текст із сайту чи файлу: щось надіслати, купити чи змінити в налаштуваннях."),
+                        L.t("Сам він відкриває лише відомі програми й сайти. Команди, завантаження, чужі файли й критичні дії потребують дозволу, а ризик клацання він оцінює сам. Зупинити його можна кнопкою «Зупинити ШІ».")]
+                    T { required property string modelData; width: words.width; text: modelData; wrapMode: Text.Wrap; elide: Text.ElideNone; opacity: 0.85 }
+                }
+                Row {
+                    anchors.right: parent.right; spacing: 8
+                    Btn { cfg: n.cfg; label: L.t("Скасувати"); onClicked: warn.visible = false }
+                    Btn { cfg: n.cfg; on: true; icon: "check"; label: L.t("Увімкнути"); onClicked: { Ai.auto = true; warn.visible = false; n.land() } }
+                }
             }
         }
     }

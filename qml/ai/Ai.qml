@@ -36,6 +36,10 @@ Singleton {
     // тека належить розмові: у ній він читає без запитань. Про решту питає; дозволене «Не питати знову» лежить у may
     readonly property string dir: chat?.dir ?? ""
     property var asking: null       // зміна, яка чекає на дозвіл
+    // автопілот: сам дозволяє екран, мишу, клавіатуру й власні файли. Після перезапуску завжди вимкнений
+    property bool auto: false
+    property var pointer: null      // куди ШІ веде свій курсор: { mon, x, y, press, n }
+    property bool looking: false    // саме робить знімок: курсор на нього не потрапляє
     property string step: ""        // що робить зараз
     property var did: []            // що вже змінено в цій відповіді
     property var undoing: null
@@ -47,7 +51,7 @@ Singleton {
     readonly property var may: chat?.may ?? ({})
     readonly property var free: {
         const l = []
-        if (may.screen) l.push(L.t("екран")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення"))
+        if (may.screen) l.push(L.t("екран")); if (may.input) l.push(L.t("керування мишею і клавіатурою")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення")); if (may.settings) l.push(L.t("зміни налаштувань"))
         return l.concat((may.out ?? []).concat(may.key ?? []).filter((x, i, all) => all.indexOf(x) === i).map(near))
     }
     signal joined()                 // ключ підійшов
@@ -75,6 +79,7 @@ Singleton {
         }
         talk.write(JSON.stringify({ ask: asking.ask, ok: ok, always: ok && !!always }) + "\n"); asking = null
     }
+    // меню вже сховане — чекати, доки воно зникне, не треба
     Timer { id: veil; interval: 650; onTriggered: talk.write(JSON.stringify({ ask: "shoot" }) + "\n") }
     function unveil() { veil.stop(); if (hid) { hid = false; show() } }
     // ── розмови ──
@@ -113,14 +118,14 @@ Singleton {
                 l[l.length - 1].content += "\n\n" + t
             else l.push({ role: m.role, content: t, files: m.files ?? [] })
         }
-        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may }); talk.running = true
+        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may, auto: auto }); talk.running = true
     }
     function finish(bad) {
         if (!busy) return
         flow.stop(); live += pile; pile = ""; over = false; edge = 0; busy = false; talk.ended = true
         const m = { role: "assistant", content: live.trim() }; if (bad) m.bad = bad
         if (did.length) m.did = did
-        asking = null; step = ""; did = []; unveil()
+        asking = null; step = ""; did = []; pointer = null; looking = false; unveil()
         if (m.content || bad || m.did) edit(busyIn, l => l.concat(m))
         live = ""; answered()
         if (pending.length) next.restart()
@@ -136,9 +141,11 @@ Singleton {
         stdout: SplitParser { onRead: line => {
             if (talk.ended) return
             let d; try { d = JSON.parse(line) } catch (e) { return }
-            if (d.ask) { a.asking = d; a.step = ""; a.asked() }
-            else if (d.shoot === true) { a.step = L.t("Дивиться на екран"); a.hide(); veil.restart() }
+            if (d.ask) { a.unveil(); a.asking = d; a.step = ""; a.asked() }
+            else if (d.shoot === true) { if (!a.step) a.step = L.t("Дивиться на екран"); veil.interval = a.hid ? 150 : 650; a.hide(); veil.restart() }
             else if (d.shoot === false) a.unveil()
+            else if (d.point === false) a.looking = true
+            else if (d.point) { a.looking = false; a.pointer = Object.assign({ n: (a.pointer?.n ?? 0) + 1 }, d.point) }
             else if (d.step) a.step = a.doing(d.step, d.path)
             else if (d.did) a.did = a.did.concat(d.did)
             else if (d.turn) { a.step = ""; if (a.live + a.pile && !/\n\n$/.test(a.live + a.pile)) a.pile += "\n\n" }
@@ -177,7 +184,7 @@ Singleton {
     }
 
     function doing(what, path) {
-        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
+        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, open_app: L.t("Виконує ") + path, run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран"), screen_click: L.t("Клацає мишею"), screen_scroll: L.t("Гортає"), screen_type: L.t("Друкує: ") + path.split("\n")[0], screen_key: L.t("Натискає клавіші") })[what] ?? ""
     }
     // повернути файли, як були до відповіді номер at
     function undo(at) {

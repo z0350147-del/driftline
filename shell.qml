@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
+import Quickshell.Services.UPower
 import QtQuick
 import qs.qml.core
 import qs.qml.ai
@@ -91,7 +92,7 @@ ShellRoot {
     property var wx: null       // повний прогноз для віджетів
     readonly property bool locked: locker.locked
     // гра чи відео на весь екран: острова й стола не видно
-    readonly property bool covered: Screens.many ? Screens.spaceOf(Screens.seat)?.hasFullscreen ?? false : Screens.covered
+    readonly property bool covered: Screens.covered || Screens.all.some(o => Screens.spaceOf(o)?.hasFullscreen ?? false)
     signal measured()           // прийшли свіжі дані про систему
     function say(icon, text) { capsule.flash(icon, text, "✓") }
     WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
@@ -107,6 +108,14 @@ ShellRoot {
     function received(n) { n.at = Math.max(n.at, (notes[0]?.at ?? 0) + 1); lastNote = n.text; unread++; keepNotes([n].concat(notes).slice(0, 100)) }
     property string updates: "…"
     property string temp: "--°C"
+    // -1 там, де батареї ноутбука немає
+    readonly property real battery: UPower.displayDevice?.isLaptopBattery ? UPower.displayDevice.percentage : -1
+    readonly property bool charging: UPower.displayDevice?.state === UPowerDeviceState.Charging
+    // заряджається: так і пишемо; від батареї: скільки лишилось (год:хв)
+    readonly property string batteryText: {
+        const m = Math.round((UPower.displayDevice?.timeToEmpty ?? 0) / 60)
+        return charging ? L.t("Заряджається") : m > 0 ? L.t("Залишилось") + " " + Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : ""
+    }
     readonly property string sky: { const k = wx?.current?.weather_code ?? -1; return k < 0 ? L.t("Погода") : k === 0 ? L.t("Ясно") : k < 4 ? L.t("Хмарно") : k < 50 ? L.t("Туман") : k < 70 ? L.t("Дощ") : k < 80 ? L.t("Сніг") : k < 85 ? L.t("Злива") : k < 95 ? L.t("Снігопад") : L.t("Гроза") }
 
     property string net: "…"
@@ -123,8 +132,8 @@ ShellRoot {
     property int gpuTemp: 0
     property string ramText: ""
     property string diskText: ""
-    property var history: []
-    property var prev: null
+    property var trail: []       // останні заміри для усереднення
+    property real loadFed: 0
     readonly property var now: clock.date
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property real volume: sink?.audio?.volume ?? 0
@@ -142,7 +151,7 @@ ShellRoot {
     Lyrics { id: lyricsKit; p: root.player }
     property var levels: []
     Process {
-        running: !!root.player?.isPlaying && (!Load.heavy || root.open)
+        running: !!root.player?.isPlaying && !root.covered && (!Load.heavy || root.open)
         command: ["cava", "-p", Quickshell.shellPath("assets/cava.conf")]
         stdout: SplitParser { onRead: line => root.levels = line.split(";").map(Number) }
         onRunningChanged: if (!running) root.levels = []
@@ -194,7 +203,7 @@ ShellRoot {
         else if (key === "_looks") prefs.openLooks(value)
         else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
         else if (key === "_away") prefs.open = false
-        else if (key === "_link") { prefs.open = false; Screens.run(["xdg-open", value]) }
+        else if (key === "_link") { prefs.open = false; aiSide = ""; Screens.run(["xdg-open", value]) }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
         else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), "--random"])
         else if (key === "_wallFolder") { prefs.open = false; Screens.run(["xdg-open", cfg.wallpaperDir || Thumbs.walls]) }
@@ -231,7 +240,7 @@ ShellRoot {
     Binding { target: Favs; property: "cfg"; value: root.theme }
     Connections { target: Favs; function onSaved(list) { root.save("wallFavs", list) } }
     // ── звуки: відкрилось, закрилось, знімок, замок ──
-    onOpenChanged: { Sfx.panel(open); if (open) toolsKit.reread() }
+    onOpenChanged: { Sfx.panel(open); if (open) { aiSide = ""; aiBack = ""; toolsKit.reread() } }
     Connections { target: prefs; function onOpenChanged() { Sfx.panel(prefs.open) } }
     Connections { target: launcher; function onOpenChanged() { Sfx.panel(launcher.open) } }
     Connections { target: clips; function onOpenChanged() { Sfx.panel(clips.open) } }
@@ -243,7 +252,21 @@ ShellRoot {
     Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock") } }
     Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
     // відповідь дописалась, поки меню закрите
-    Connections { target: Ai; function onHide() { if (root.open) { Ai.hid = true; root.open = false } } function onShow() { dash.tab = 9; root.open = true } function onAsked() { if (!root.open) capsule.flash("spark", L.t("ШІ чекає на твій дозвіл"), "") } function onAnswered() { if (!root.open) capsule.flash("spark", L.t("ШІ відповів"), "") } }
+    // на якому моніторі витягнуто бічне вікно ШІ; aiBack — куди його вернути після знімка екрана
+    property string aiSide: ""
+    property string aiBack: ""
+    onAiSideChanged: if (aiSide) aiBack = ""
+    IpcHandler { target: "aiside"; function toggle(): void { const m = Hyprland.focusedMonitor?.name ?? ""; root.aiSide = root.aiSide || !cfg.aiTab ? "" : (Screens.many ? m : Screens.home.name); if (root.aiSide) root.open = false } }
+    Connections {
+        target: Ai
+        function onHide() {
+            if (root.aiSide) { const m = root.aiSide; Ai.hid = true; root.aiSide = ""; root.aiBack = m }
+            else if (root.open) { Ai.hid = true; root.open = false }
+        }
+        function onShow() { if (root.aiBack) root.aiSide = root.aiBack; else { dash.tab = 9; root.open = true } }
+        function onAsked() { if (!root.open && !root.aiSide) capsule.flash("spark", L.t("ШІ чекає на твій дозвіл"), "") }
+        function onAnswered() { if (!root.open && !root.aiSide) capsule.flash("spark", L.t("ШІ відповів"), "") }
+    }
     // оновлення перезапускає панель, тож має знати, коли не заважає
     Binding { target: Updates; property: "cfg"; value: root.theme }
     UpdateCard { id: updCard; cfg: root.theme; may: Updates.quiet && !root.booting }
@@ -420,6 +443,7 @@ ShellRoot {
             property bool cursorTyping: false
             property bool driftTerm: false
             property bool aiTab: true           // вкладка «ШІ» в меню
+            property bool aiGrip: true          // зачіпка ШІ біля лівого краю
             property var menuOrder: [0, 1, 2, 3, 8, 9, 4]   // порядок вкладок меню, див. MenuKit
             property var menuHide: []
         }
@@ -429,43 +453,59 @@ ShellRoot {
     Process {
         id: stats
         // розкладку питаємо лише спершу, далі її каже Hyprland
-        command: ["bash", Quickshell.shellPath("scripts/stats.sh")].concat(root.layout === "?" ? ["layout"] : [])
+        command: ["bash", Quickshell.shellPath("scripts/stats.sh"), "quick"].concat(root.layout === "?" ? ["layout"] : [])
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n")
+                if (l.length < 7) return
                 const num = s => s.trim().split(/\s+/).map(Number)
                 const c = num(l[0].slice(3)).slice(0, 8), mem = num(l[1]), df = num(l[2]), n = l[3].split(" ")
                 const total = c.reduce((a, b) => a + b, 0), idle = c[3] + c[4]
-                const p = root.prev, t = Date.now()
-                if (p) {
-                    root.cpu = 1 - (idle - p.idle) / Math.max(1, total - p.total)
-                    const sec = (t - p.t) / 1000
-                    root.down = Math.max(0, (n[0] - p.rx) / sec / 1e6)
-                    root.up = Math.max(0, (n[1] - p.tx) / sec / 1e6)
-                    root.history = root.history.concat(root.down).slice(-40)
+                const t = Date.now(), rawGpu = Number(l[4])
+                const now = { total: total, idle: idle, rx: Number(n[0]), tx: Number(n[1]), gpu: rawGpu, t: t, iface: n[2] }
+                // заміри часті, а показуємо середнє приблизно за секунду: живо, але без тремтіння
+                const last = root.trail[root.trail.length - 1]
+                const trail = last?.iface === now.iface ? root.trail.concat(now) : [now]
+                while (trail.length > 2 && t - trail[1].t >= 900) trail.shift()
+                root.trail = trail
+                const p = trail[0]
+                if (p !== now) {
+                    root.cpu = Math.max(0, Math.min(1, 1 - (idle - p.idle) / Math.max(1, total - p.total)))
+                    const sec = Math.max(0.05, (t - p.t) / 1000)
+                    root.down = Math.max(0, (now.rx - p.rx) / sec / 1e6)
+                    root.up = Math.max(0, (now.tx - p.tx) / sec / 1e6)
+                } else {
+                    root.down = 0
+                    root.up = 0
                 }
-                root.prev = { total: total, idle: idle, rx: +n[0], tx: +n[1], t: t }
                 root.net = n[2] === "none" ? L.t("офлайн") : n[2].startsWith("w") ? "Wi-Fi" : "LAN"
-                root.ram = 1 - mem[1] / mem[0]
+                root.ram = Math.max(0, Math.min(1, 1 - mem[1] / Math.max(1, mem[0])))
                 root.ramText = ((mem[0] - mem[1]) / 1048576).toFixed(1) + L.t(" ГБ")
-                root.disk = df[0] / df[1]
+                root.disk = Math.max(0, Math.min(1, df[0] / Math.max(1, df[1])))
                 root.diskText = Math.round(df[0] / 1048576) + L.t(" ГБ")
-                root.gpuOn = Number(l[4]) >= 0; root.gpu = p ? root.gpu * 0.5 + Math.max(0, Number(l[4])) / 200 : Math.max(0, Number(l[4])) / 100
+                const gpus = trail.filter(o => o.gpu >= 0)
+                root.gpuOn = rawGpu >= 0
+                root.gpu = root.gpuOn ? Math.max(0, Math.min(1, gpus.reduce((a, o) => a + o.gpu, 0) / gpus.length / 100)) : 0
                 root.cpuTemp = Number(l[5]) / 1000
                 root.gpuTemp = Number(l[6]) / 1000
                 if (root.layout === "?") root.layout = l[7] || "?"
                 root.measured()
-                if (!root.booting) Load.feed(root.cpu, root.gpu)
+                // Load чекає три заміри поспіль, тож годуємо його раз на дві секунди, а не щоразу
+                if (!root.booting && t - root.loadFed >= 2000) { root.loadFed = t; Load.feed(root.cpu, root.gpu) }
             }
         }
     }
-    Timer { interval: Load.heavy && !root.open ? 5000 : 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: stats.running = true }
+    readonly property bool metricWidgets: !root.covered && (root.theme.widgets.concat(root.theme.lockWidgets).some(o => ["cpu", "gpu", "ram", "disk", "temp", "net", "system"].indexOf(o.type) >= 0))
+    readonly property int statsInterval: root.booting ? 1000 : root.covered ? 8000 : root.locked ? 1000
+        : Load.heavy && !root.open ? 1500 : root.open || root.metricWidgets ? 250 : 2500
+    Timer { interval: root.statsInterval; running: true; repeat: true; triggeredOnStart: true; onTriggered: stats.running = true }
     Binding { target: Load; property: "on"; value: cfg.calmLoad }
     Binding { target: Screens; property: "cfg"; value: root.theme }
     Binding { target: Screens; property: "loaded"; value: file.loaded }
     // після оновлення update.sh ще має побачити, що панель жива
     Binding { target: Screens; property: "may"; value: file.loaded && once.seen && !root.locked && !toolsKit.recording && !Updates.busy && !writer.running && !desk.edit }
     IpcHandler { target: "load"; function heavy(): bool { return Load.heavy } }
+    Api { s: root; cfg: root.theme }
     Timer { interval: 1000; repeat: true; running: root.open && !!root.player?.isPlaying; onTriggered: root.player.positionChanged() }
 
     Process {
@@ -677,6 +717,7 @@ ShellRoot {
                     Component.onCompleted: if (dash.timerRequested) dash.timerRequested.connect(m => capsule.startTimer(m))
                     cfg: root.theme
                     s: root
+                    h: widgetData
                     x: 14; y: 14
                     opacity: root.open ? 1 : 0
                     visible: opacity > 0
@@ -707,6 +748,11 @@ ShellRoot {
     }
 
     Pipette { id: pipette; cfg: root.theme; tools: toolsKit }
+    Variants { model: Screens.all; AiCursor { cfg: root.theme } }
+    Variants {
+        model: cfg.aiTab ? (Screens.many ? Screens.all : [Screens.home]) : []
+        AiDrawer { required property var modelData; screen: modelData; cfg: root.theme; s: root; may: !root.booting && !desk.edit && !(Screens.spaceOf(modelData)?.hasFullscreen ?? false) }
+    }
     Settings { id: prefs; cfg: root.theme; onPicked: t => root.applyTheme(t); onChanged: (k, v) => root.save(k, v) }
     Wallpaper { id: wall; place: Screens.home; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme; wait: root.booting }
     Variants { model: Screens.others; Wallpaper { required property var modelData; place: modelData; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme } }

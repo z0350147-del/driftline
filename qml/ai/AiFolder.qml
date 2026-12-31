@@ -9,6 +9,7 @@ Rectangle {
     property var cfg
     property string at: home
     property bool dots: false
+    property int corner: 0
     readonly property string home: Quickshell.env("HOME")
     // те, що вище за дім, не віддаємо
     readonly property bool wide: at === "/" || home.startsWith(at + "/")
@@ -19,7 +20,7 @@ Rectangle {
     width: 638; height: 380; radius: 24; color: Theme.fade(0.055)
     MouseArea { anchors.fill: parent }
     T { x: 22; y: 20; text: L.t("Яку теку показати ШІ"); font { pixelSize: 18; bold: true } }
-    Btn { anchors.right: parent.right; anchors.rightMargin: 16; y: 14; cfg: p.cfg; icon: "back"; label: L.t("До розмови"); onClicked: p.leave() }
+    Btn { anchors.right: parent.right; anchors.rightMargin: 16 + p.corner; y: 14; cfg: p.cfg; icon: "back"; label: L.t("До розмови"); onClicked: p.leave() }
     T { x: 22; y: 52; width: 594; wrapMode: Text.Wrap; elide: Text.ElideNone; opacity: 0.6
         text: L.t("У ній він читатиме без запитань, прочитане йде до ") + (Ai.by === "ollama" ? "Ollama" : Ai.who[Ai.by]?.name ?? "") + L.t(". Про зміни, інші теки й файли з ключами чи паролями спершу спитає.") }
     Row {

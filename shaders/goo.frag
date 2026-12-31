@@ -24,7 +24,12 @@ void main() {
     float s = max(k, 0.001);
     float h = clamp(0.5 + 0.5 * (db - da) / s, 0.0, 1.0);
     float d = mix(db, da, h) - s * h * (1.0 - h);
-    // усередині острова не малюємо, щоб не закрити його вміст
-    float cover = da < -1.0 ? 0.0 : clamp(0.5 - d, 0.0, 1.0);
+    // м'який край завширшки півтора фізичні пікселі за будь-якого масштабу
+    float aa = 0.75 * fwidth(p.x);
+    float all = 1.0 - smoothstep(-aa, aa, d);
+    float own = 1.0 - smoothstep(-aa, aa, da);
+    // острів уже намальований сам: додаємо лише те, чого бракує, щоб край не
+    // накладався двічі (і щоб не закрити його вміст)
+    float cover = own > 0.999 ? 0.0 : clamp((all - own) / (1.0 - own), 0.0, 1.0);
     fragColor = tint * cover * qt_Opacity;
 }
