@@ -20,6 +20,11 @@ HOLD = (".config", "share", "state", ".cache")
 WAIT = 120           # довше команда не працює
 NAY = "The user looked at this and declined it. Nothing was done. Do not send the same thing again or try another way around; ask what they want instead."
 SKIP = ("node_modules", "__pycache__", ".cache", ".venv", "venv")
+# команди, після яких зникає сеанс, дані чи програми: про них питаємо щоразу
+DANGER = re.compile(r"""(^|[\s;&|(`'"/])(poweroff|shutdown|reboot|halt|suspend|hibernate|kexec|mkfs[.\w]*|wipefs|shred|dd|fdisk|parted)\b
+    |\bsystemctl\b[^;&|\n]*\b(poweroff|reboot|halt|suspend|hibernate|hybrid-sleep|soft-reboot|isolate|emergency|rescue)\b
+    |\bloginctl\b[^;&|\n]*\b(terminate|kill|poweroff|reboot|suspend)|\bhyprctl\b[^;&|\n]*\bexit\b|hl\.dsp\.exit
+    |\brm\s+(-\S+\s+)*-(-recursive|[a-zA-Z]*[rR])|\bfind\b[^;&|\n]*-delete|\b(pacman|yay|paru)\s+-R|\b(pkill|killall)\b|\bkill\s+-""", re.X)
 
 
 class No(Exception):
@@ -54,7 +59,8 @@ class Hands:
         self.point, self.view = point, None
         self.grid = None      # Gemini дає координати не пікселями, а в шкалі 0–1000
         self.fresh = False      # чи бачив екран, відколи людина щось попросила
-        self.shot = self.find = None      # останній знімок і «де на ньому ось це» (сильніше, ніж вгадати координати)
+        self.shot = self.seek = None      # останній знімок і «де на ньому ось це» (сильніше, ніж вгадати координати)
+        self.dropped = lambda: False      # людина перебила й попросила інше
         self.root, self.base, self.ask, self.shoot = root, root or home(), ask, shoot
         may = may if isinstance(may, dict) else {}
         self.may = {k: True for k in ("edit", "delete", "move", "run", "screen", "input") if may.get(k) is True}
@@ -243,8 +249,12 @@ class Hands:
 
     def run_command(self, command):
         if not command.strip() or "\0" in command: raise No("The command is empty.")
-        if not self.gate("run", self.show(self.base), [["$" if not i else " ", 0, plain(l)] for i, l in enumerate(command.split("\n"))], {"run": True}): return NAY, None
-        env = dict(os.environ, TERM="dumb", PAGER="cat", GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
+        lines = [["$" if not i else " ", 0, plain(l)] for i, l in enumerate(command.split("\n"))]
+        # небезпечне питає щоразу: grant порожній, тож «Не питати знову» на нього не діє
+        risky = bool(DANGER.search(command))
+        if not self.gate("run", self.show(self.base), lines, {} if risky else {"run": True}, **({"show": "run", "danger": True} if risky else {})): return NAY, None
+        self.still_wanted()
+        env =dict(os.environ, TERM="dumb", PAGER="cat", GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
         with tempfile.TemporaryFile() as f:
             # окрема група: «Стоп» і довге чекання прибирають команду разом з усім, що вона запустила
             p = subprocess.Popen(["bash", "-c", command], cwd=self.base, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
@@ -290,7 +300,7 @@ class Hands:
     def after(self, text):
         """Якщо дивитись уже дозволено, одразу показуємо, що вийшло: так модель не губиться."""
         if not self.may.get("screen"): return text + " Call see_screen to check what happened."
-        time.sleep(0.8)
+        time.sleep(0.4)
         try: return Picture(text + " This is the screen now: check that it did what you meant.", self.snap(self.monitor(self.view[0] if self.view else "")[0]))
         except No: return text + " Call see_screen to check what happened."
 
@@ -302,7 +312,11 @@ class Hands:
         one = self.monitor()[0]
         return Picture("Nothing was done yet: the user may have moved since you last looked. This is the screen right now. Check that the right window and chat are open, then call the tool again, or click the right place first.", self.snap(one)), {"kind": "screen", "path": one["name"]}
 
+    def still_wanted(self):
+        if self.dropped(): raise No("The user interrupted and asked for something else. This was not done.")
+
     def screen_ready(self):
+        self.still_wanted()
         if subprocess.run(["hyprctl", "locked"], capture_output=True, timeout=10).stdout.strip() == b"true": raise No("The screen is locked.")
 
     def window(self):
@@ -317,14 +331,16 @@ class Hands:
         if self.may.get("screen"): self.snap(self.monitor(self.view[0] if self.view else "")[0])
         if not self.view: raise No("Call see_screen first: coordinates are pixels of that screenshot.")
         name, mx, my, k, w, h = self.view
-        spot = self.find(self.shot, what) if self.find else None
+        t = time.monotonic()
+        spot = self.seek(self.shot, what) if self.seek else None
+        took = time.monotonic() - t
         if spot is False: raise No("That is not visible on the screen right now. Look again with see_screen; scroll or open the right place first.")
         px, py = (spot[0] / 1000 * w, spot[1] / 1000 * h) if spot else (x / self.grid * w, y / self.grid * h) if self.grid else (x / k, y / k)
         if not (0 <= px < w and 0 <= py < h): raise No("That point is outside the screenshot.")
         self.screen_ready()
         # курсор ШІ стає на місце ще до питання: видно, куди саме він хоче клацнути
         self.point({"mon": name, "x": round(px), "y": round(py)})
-        trace("click", what, round(px), round(py), "found" if spot else "guess")
+        trace("click", what, round(px), round(py), "found" if spot else "guess", "%.1fs" % took)
         if not self.gate("input", name, [["→", 0, plain(what)[:200]], [" ", 0, f"{button} · {round(px)}, {round(py)}"]], {"input": True}, show="click"):
             self.point(False); return NAY, None
         self.shoot(True)
@@ -350,12 +366,13 @@ class Hands:
         finally: self.shoot(False)
         return self.after("Scrolled."), {"kind": "scroll", "path": way}
 
-    def into(self, lines, show):
-        """Дозвіл на клавіші в активному вікні. Термінал виконує все набране, тому там питаємо щоразу."""
+    def into(self, lines, show, text=""):
+        """Дозвіл на клавіші в активному вікні. Термінал виконує все набране, тому там потрібен і дозвіл на команди."""
         self.screen_ready()
         w = self.window(); term = terminal(w)
-        grant = {"input": True, "run": True} if term else {"input": True}
-        if not self.gate("input", plain(w.get("title") or w.get("class", ""))[:80], lines, grant, show=show): return None
+        risky = term and bool(DANGER.search(text))
+        grant = {} if risky else {"input": True, "run": True} if term else {"input": True}
+        if not self.gate("input", plain(w.get("title") or w.get("class", ""))[:80], lines, grant, show=show, **({"danger": True} if risky else {})): return None
         self.shoot(True)
         try:
             self.screen_ready()
@@ -368,7 +385,7 @@ class Hands:
         first = self.look_first()
         if first: return first
         done = False
-        for w, term in self.into([["+" , 0, plain(l)] for l in text.split("\n")], "type"):
+        for w, term in self.into([["+" , 0, plain(l)] for l in text.split("\n")], "type", text):
             with keyboard() as k: k.type(text, 0 if term else vptr.Keyboard.MODS["SHIFT"])
             done = True
         return (self.after("Typed."), {"kind": "type", "path": plain(text.split("\n")[0])[:80]}) if done else (NAY, None)

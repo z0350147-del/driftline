@@ -1474,5 +1474,6 @@
 "Розмір і підпис": "Tamaño y nombre",
 "Показувати ім’я": "Mostrar nombre",
 "Твій курсор": "Tu cursor",
-"Курсор ШІ": "Cursor de IA"
+"Курсор ШІ": "Cursor de IA",
+"Це небезпечна команда: після неї комп’ютер може вимкнутись або щось стертись. Про такі питаю щоразу.": "Este comando es peligroso: puede apagar el equipo o borrar cosas. Siempre pregunto antes."
 }

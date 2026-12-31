@@ -46,6 +46,7 @@ Singleton {
     signal asked()
     signal hide()                   // меню має сховатись, бо він дивиться на екран
     signal show()
+    property bool menuOpen: false
     property bool hid: false
     readonly property var may: chat?.may ?? ({})
     readonly property var free: {
@@ -190,7 +191,9 @@ Singleton {
     // запит дозволу, знімок, курсор і кроки: однаково для чату й живого голосу
     function work(d) {
         if (d.ask) { asking = d; step = ""; asked() }
-        else if (d.shoot === true) { step = L.t("Працює з екраном"); hide(); veil.restart() }
+        // меню закрите: чекати, доки воно сховається, нема чого
+        else if (d.shoot === true) { step = L.t("Працює з екраном"); veil.interval = menuOpen ? 600 : 180; hide(); veil.restart() }
+        else if (d.cancel) { if (asking) reply(false, false); step = "" }
         else if (d.shoot === false) unveil()
         else if (d.point !== undefined) point(d.point)
         else if (d.step) step = doing(d.step, d.path)

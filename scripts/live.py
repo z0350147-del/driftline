@@ -30,6 +30,7 @@ plock = threading.Lock()
 mute = False          # перебили: решту цієї відповіді не граємо
 generating = False    # модель ще шле відповідь
 busy = 0              # скільки інструментів зараз у роботі
+cancelled = set()     # виклики, які людина перебила
 alive = True
 last = time.time()    # коли востаннє хтось говорив
 state = ""
@@ -111,26 +112,30 @@ def mic(rec):
     """Шле мікрофон. Поки модель говорить, її голос із динаміків не пускаємо назад: перебити можна, лише помітно гучніше."""
     global mute, last
     echo, run, kept, n, heard = 0.0, 0, [], 0, 0
+    opened = 0.0     # доки голос іде в модель, хоч вона ще зайнята
     try:
         while alive:
             b = rec.stdout.read(STEP * 2)
             if len(b) < STEP * 2: break
             v = loudness(b); n += 1
             if n % 2 == 0: say(level=round(min(1.0, v / 6000), 2))
-            if busy: send_audio(bytes(len(b))); continue          # чекаємо дозволу: розмова нагорі не повинна його збивати
-            if time.time() < until + 0.25:
+            talking = time.time() < until + 0.25
+            # поки говорить або щось робить, пропускаємо лише виразний голос: шум і чужа розмова не мають його збивати
+            if (talking or busy) and time.time() >= opened:
                 kept = (kept + [b])[-10:]; heard += 1
                 # перші пів секунди лише міряємо, як гучно динаміки чути в мікрофоні
-                if heard <= 12: echo = max(echo, v)
+                if talking and heard <= 12: echo = max(echo, v)
                 elif v > (max(450, echo * 1.6) if aec else max(900, echo * 1.7)): run += 1
-                else: run = max(0, run - 1); echo = max(v, echo * 0.98)
+                else: run = max(0, run - 1); echo = max(v, echo * 0.98) if talking else echo
                 if run >= (3 if aec else 4):
-                    mute = generating; silence_player(); say(cut=True); mood("listen")
+                    if talking: mute = generating; silence_player(); say(cut=True); mood("listen")
+                    opened = time.time() + 1.5
                     for x in kept: send_audio(x)
                     kept, run, last = [], 0, time.time()
                 else: send_audio(bytes(len(b)))
                 continue
             echo, run, kept, heard = 0.0, 0, [], 0
+            if time.time() < opened and v > 500: opened = time.time() + 1.5
             send_audio(b)
     except (OSError, ws.Closed): pass
 
@@ -139,14 +144,22 @@ def hands_on(hands):
     global busy, last
     while alive:
         c = work.get()
-        name, args = c.get("name"), c.get("args") or {}
+        name, args, cid = c.get("name"), c.get("args") or {}, c.get("id")
+        if cid in cancelled:
+            busy -= 1
+            if not busy: mood("listen")
+            continue
+        if name == "end_conversation": say(idle=True); stop()
+        hands.dropped = lambda: cid in cancelled
         say(step=name, path=str(args.get("command") or args.get("path") or args.get("text") or "")[:200])
         text, bad, did = aifiles.run(hands, name, args)
         if did: say(did=did)
-        r = {"id": c.get("id"), "name": name, "response": {"error" if bad else "result": str(text)}}
+        r = {"id": cid, "name": name, "response": {"error" if bad else "result": str(text)}}
         if hasattr(text, "data"): r["parts"] = [{"inlineData": {"mimeType": "image/jpeg", "data": text.data}}]   # інакше знімка модель не бачить
-        try: sock.send({"toolResponse": {"functionResponses": [r]}})
-        except (OSError, ws.Closed): return
+        # на перебитий виклик відповіді вже не чекають
+        if cid not in cancelled:
+            try: sock.send({"toolResponse": {"functionResponses": [r]}})
+            except (OSError, ws.Closed): return
         busy -= 1; last = time.time()
         if not busy: mood("wait")
 
@@ -180,6 +193,8 @@ def history(talk):
         else: out.append({"role": role, "parts": [{"text": text}]})
     return out
 
+END = {"name": "end_conversation", "behavior": "BLOCKING", "description": "Stop listening and end this voice conversation. Use it when the user tells you to switch off, be quiet, go away or says bye (вирубись, вимкнись, відключись, замовкни назовсім, бувай)."}
+
 def setup(model, system, turns, lang="uk"):
     # з підказкою мови слова розпізнаються помітно точніше (на перевірці 92% проти 80%)
     hint = {"languageCodes": [{"uk": "uk-UA", "de": "de-DE", "es": "es-ES", "pl": "pl-PL", "en": "en-US"}[lang]]} if lang in ("uk", "de", "es", "pl", "en") else {}
@@ -189,7 +204,7 @@ def setup(model, system, turns, lang="uk"):
          "realtimeInputConfig": {"automaticActivityDetection": {"prefixPaddingMs": 200, "silenceDurationMs": 500}},
          "inputAudioTranscription": hint, "outputAudioTranscription": {},
          "contextWindowCompression": {"slidingWindow": {}},
-         "tools": [{"functionDeclarations": [declare(t) for t in aifiles.tools(1000)]}]}
+         "tools": [{"functionDeclarations": [declare(t) for t in aifiles.tools(1000)] + [END]}]}
     if turns: s["historyConfig"] = {"initialHistoryInClientContent": True}
     return {"setup": s}
 
@@ -224,8 +239,10 @@ def main():
     system = (ai.SYSTEM + ai.HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.")
               + f" This is a live voice conversation. Speak {lang} unless the user clearly speaks or asks for another language. Answer at once, in one to three short spoken sentences, like a friend: no lists, markdown or code. "
               "The user may mix in English or Russian words and names of programs (Telegram, Discord, Steam, Spotify, Driftline, Hyprland). If you are not sure what was said, ask briefly instead of guessing, above all before acting. "
+              "When the user tells you to switch off, call end_conversation. "
+              "If they interrupt with a new request, drop the old one and do the new one at once. To find something on the screen, click it right away after one look; do not narrate steps between tools. "
               "Before sending a message to someone, check on the screen that the right chat is open. It is now " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
-    hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); hands.grid, hands.find = 1000, ai.finder(key)
+    hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); hands.grid, hands.seek = 1000, ai.finder(key)
     try: sock = connect(key, system, history(q.get("talk") or []), q.get("lang"))
     except ws.Closed as e: return say(error="server", text=e.why[:200])
     except OSError: return say(error="net")
@@ -254,6 +271,10 @@ def main():
             if "toolCall" in r:
                 for f in r["toolCall"].get("functionCalls", []): busy += 1; work.put(f)
                 mood("work")
+            if "toolCallCancellation" in r:
+                cancelled.update(r["toolCallCancellation"].get("ids") or [])
+                aifiles.halt()
+                say(cancel=True); mood("listen")
             if "goAway" in r: break
     except ws.Closed as e:
         if alive: say(error="lost" if e.code in (1000, 1006, 1008) else "server", text=e.why[:200])

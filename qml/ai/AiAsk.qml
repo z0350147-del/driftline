@@ -58,13 +58,13 @@ Rectangle {
     T {
         id: note
         x: 16; y: 42 + (list.visible ? list.height + 6 : 0); width: c.width - 32; wrapMode: Text.Wrap; elide: Text.ElideNone; opacity: 0.65; font.pixelSize: 12
-        text: (list.visible && list.contentHeight > list.height + 2 ? L.t("Гортай, щоб побачити все.") + " " : "") + (c.about[2] ? c.about[2] + " " : "") + L.t("«Не питати знову» в цій розмові дозволить: ") + c.about[3] + "."
+        text: (list.visible && list.contentHeight > list.height + 2 ? L.t("Гортай, щоб побачити все.") + " " : "") + (c.it?.danger ? L.t("Це небезпечна команда: після неї комп’ютер може вимкнутись або щось стертись. Про такі питаю щоразу.") : (c.about[2] ? c.about[2] + " " : "") + L.t("«Не питати знову» в цій розмові дозволить: ") + c.about[3] + ".")
     }
     Row {
         id: btns
         anchors { right: parent.right; rightMargin: 12; bottom: parent.bottom; bottomMargin: 10 } spacing: 8; enabled: !calm.running
         Btn { cfg: c.cfg; label: L.t("Не треба"); onClicked: c.answer(false, false) }
-        Btn { cfg: c.cfg; label: L.t("Не питати знову"); onClicked: c.answer(true, true) }
+        Btn { visible: !c.it?.danger; cfg: c.cfg; label: L.t("Не питати знову"); onClicked: c.answer(true, true) }
         Btn { cfg: c.cfg; on: true; icon: "check"; label: L.t("Дозволити"); onClicked: c.answer(true, false) }
     }
 }
