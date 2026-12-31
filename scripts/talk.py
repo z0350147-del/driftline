@@ -290,7 +290,7 @@ def main(by, q):
     L.aec = L.echo_cancel()
     # OpenAI чує сам, тож whisper йому не обов'язковий
     if not brain() and who != "openai": return L.say(error="ears")
-    L.rec = subprocess.Popen(["pw-record", "-P", L.NAME, *(["--target", "driftline_aec_source"] if L.aec else []), "--rate", str(RATE), "--channels", "1", "--format", "s16", "--latency", "32ms", "--raw", "-"], stdout=subprocess.PIPE)
+    L.rec = subprocess.Popen(["pw-record", "-P", L.NAME, *(["--target", "driftline_aec_source"] if L.aec else []), "--rate", str(RATE), "--channels", "1", "--format", "s16", "--latency", "64ms", "--raw", "-"], stdout=subprocess.PIPE)
     L.say(ready=True); L.mood("listen"); L.last = time.time()
     for f, a in ((reader, ()), (L.speaker, ()), (speak, ()), (thinking, (q,)), (L.watch, ())): threading.Thread(target=f, args=a, daemon=True).start()
     threading.Thread(target=lambda: list(piper("так." if lang == "uk" else "ok.")) if who != "openai" else None, daemon=True).start()      # голос теж прогріваємо

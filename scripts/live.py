@@ -66,6 +66,7 @@ context.modules = [
   { name = libpipewire-module-adapter }
   { name = libpipewire-module-echo-cancel args = {
       library.name = aec/libspa-aec-webrtc
+      node.latency = 2048/48000
       aec.args = { webrtc.noise_suppression = true webrtc.gain_control = true webrtc.high_pass_filter = true }
       capture.props = { node.name = driftline_aec_capture node.passive = true }
       source.props = { node.name = driftline_aec_source node.description = "Driftline" }
@@ -105,7 +106,7 @@ def speaker():
                 player.stdin.close(); player.wait(); player = None
             if not player or player.poll() is not None:
                 now = rate
-                player = subprocess.Popen(["pw-play", "-P", NAME, *(["--target", "driftline_aec_sink"] if aec else []), "--raw", "--rate", str(rate), "--channels", "1", "--format", "s16", "--latency", "60ms", "-"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                player = subprocess.Popen(["pw-play", "-P", NAME, *(["--target", "driftline_aec_sink"] if aec else []), "--raw", "--rate", str(rate), "--channels", "1", "--format", "s16", "--latency", "64ms", "-"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
             until = max(time.time(), until) + len(d) / 2 / rate
             p = player
         try: p.stdin.write(d); p.stdin.flush()
@@ -270,7 +271,7 @@ def main(q):
     except ws.Closed as e: return say(error="server", text=e.why[:200])
     except OSError: return say(error="net")
     aec = echo_cancel()
-    rec = subprocess.Popen(["pw-record", "-P", NAME, *(["--target", "driftline_aec_source"] if aec else []), "--rate", "16000", "--channels", "1", "--format", "s16", "--latency", "40ms", "--raw", "-"], stdout=subprocess.PIPE)
+    rec = subprocess.Popen(["pw-record", "-P", NAME, *(["--target", "driftline_aec_source"] if aec else []), "--rate", "16000", "--channels", "1", "--format", "s16", "--latency", "64ms", "--raw", "-"], stdout=subprocess.PIPE)
     say(ready=True); mood("listen"); last = time.time()
     for f, a in ((speaker, ()), (mic, (rec,)), (hands_on, (hands,)), (watch, ())): threading.Thread(target=f, args=a, daemon=True).start()
     try:
