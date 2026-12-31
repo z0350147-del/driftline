@@ -1431,5 +1431,6 @@
 "Сірі": "Gray",
 "NetworkManager вимкнено": "NetworkManager is off",
 "Мережею керує iwd": "The network is run by iwd",
-"Натисни кнопку, щоб увімкнути": "Press the button to turn it on"
+"Натисни кнопку, щоб увімкнути": "Press the button to turn it on",
+"Адаптер з’явився. Натисни кнопку, щоб підключити його до панелі": "Adapter found. Press the button to connect it to the panel"
 }

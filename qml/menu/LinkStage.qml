@@ -13,6 +13,7 @@ Item {
     signal back()
     readonly property bool wifi: mode === "wifi"
     readonly property var bt: Bluetooth.defaultAdapter
+    property bool late: false       // адаптер вставили вже після запуску панелі: Quickshell його не бачить, доки не запустити її наново
     property bool radio: false
     property bool managed: true     // NetworkManager запущений; без нього nmcli нічого не може
     property bool iwd: false        // мережею вже керує iwd: другого поруч не вмикаємо
@@ -34,7 +35,7 @@ Item {
         command: ["sh", "-c", "export LC_ALL=C; r=$(ip route show default | head -n1); i=$(echo \"$r\" | awk '{print $5}'); g=$(echo \"$r\" | awk '{print $3}'); "
             + "if ls -d /sys/class/net/*/wireless >/dev/null 2>&1; then echo 1; else echo 0; fi; printf '%s\\n' \"$i\" \"$g\"; "
             + "[ -n \"$i\" ] || exit 0; cat /sys/class/net/$i/statistics/rx_bytes /sys/class/net/$i/statistics/tx_bytes; "
-            + "printf '%s\\n' \"$(ip -4 -o addr show dev $i | awk '{print $4; exit}')\" \"$(cat /sys/class/net/$i/speed 2>/dev/null)\" \"$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf)\" \"$(ping -c1 -W1 $g | sed -n 's/.*time=\\([0-9.]*\\).*/\\1/p')\""]
+            + "printf '%s\\n' \"$(ip -4 -o addr show dev $i | awk '{print $4; exit}')\" \"$(sed -n /^[1-9]/p /sys/class/net/$i/speed 2>/dev/null)\" \"$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf)\" \"$(ping -c1 -W1 $g | sed -n 's/.*time=\\([0-9.]*\\).*/\\1/p')\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n")
@@ -95,8 +96,9 @@ Item {
         property string ssid
         property bool secure
         onExited: code => {
-            m.status = code === 0 ? "" : L.t("Не вдалося")
-            if (code !== 0 && secure) m.asking = ssid
+            const ask = code !== 0 && secure
+            m.status = code === 0 || (ask && !command.includes("password")) ? "" : L.t("Не вдалося")   // пароля ще не питали: це не помилка
+            if (ask) m.asking = ssid
             scan.running = true
         }
     }
@@ -105,11 +107,18 @@ Item {
         nm.ssid = ssid; nm.secure = secure; nm.command = args[0] === "pkexec" ? args : ["nmcli"].concat(args)
         status = L.t("Зачекай…"); nm.running = true
     }
+    Process {
+        id: plug
+        command: ["sh", "-c", "ls /sys/class/bluetooth 2>/dev/null | grep -q hci && systemctl is-active -q bluetooth"]
+        onExited: code => m.late = code === 0 && !m.bt
+    }
+    Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: m.visible && !m.wifi && !m.bt; onTriggered: plug.running = true }
     function rescan() { scan.running = true }
     function power() {
         if (wifi && !managed) { if (!iwd) run(["pkexec", "systemctl", "enable", "--now", "NetworkManager"], "", false) }
         else if (wifi) run(["radio", "wifi", radio ? "off" : "on"], "", false)
         else if (bt) bt.enabled = !bt.enabled
+        else if (late) Screens.lost = true      // запустить наново, щойно можна: не під час запису й не на блокуванні
     }
     function pick(i) {
         if (wifi) {

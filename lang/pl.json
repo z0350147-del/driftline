@@ -1431,5 +1431,6 @@
 "Сірі": "Szare",
 "NetworkManager вимкнено": "NetworkManager jest wyłączony",
 "Мережею керує iwd": "Siecią zarządza iwd",
-"Натисни кнопку, щоб увімкнути": "Naciśnij przycisk, aby włączyć"
+"Натисни кнопку, щоб увімкнути": "Naciśnij przycisk, aby włączyć",
+"Адаптер з’явився. Натисни кнопку, щоб підключити його до панелі": "Wykryto adapter. Naciśnij przycisk, aby podłączyć go do panelu"
 }

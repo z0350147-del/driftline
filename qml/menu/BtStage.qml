@@ -216,7 +216,7 @@ Item {
                 Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
             }
             Behavior on opacity { NumberAnimation { duration: 220 } }
-        T { anchors.centerIn: parent; visible: w.cable; opacity: 0.6; horizontalAlignment: Text.AlignHCenter; text: L.t("Bluetooth-адаптера не знайдено.") }
+        T { anchors.centerIn: parent; visible: w.cable; opacity: 0.6; horizontalAlignment: Text.AlignHCenter; text: w.stage.late ? L.t("Адаптер з’явився. Натисни кнопку, щоб підключити його до панелі") : L.t("Bluetooth-адаптера не знайдено.") }
         ListView {
             visible: !w.cable
             width: parent.width; height: 388; clip: true; spacing: 8
@@ -282,7 +282,7 @@ Item {
                 T { x: 62; y: 11; width: 380; text: row.modelData.name; font { pixelSize: 14; bold: true } color: row.hold > 0.6 ? Theme.bg : Theme.text }
                 T { x: 62; y: 32; font.pixelSize: 11; color: row.hold > 0.3 ? Theme.bg : Theme.text; opacity: row.hold > 0.3 ? 1 : 0.55
                     text: row.hold > 0 ? L.t("Тримай…") : row.on ? L.t("Під’єднано · затисни, щоб відключити") : row.modelData.paired ? L.t("Спарений") : L.t("Новий · затисни, щоб спарити") }
-                T { anchors.right: parent.right; anchors.rightMargin: 18; y: 20; visible: row.modelData.batteryAvailable
+                T { anchors.right: parent.right; anchors.rightMargin: 18; y: 20; visible: !!row.modelData.batteryAvailable
                     text: Math.round(row.modelData.battery * 100) + "%"; color: row.hold > 0.55 ? Theme.bg : Theme.text }
             }
         }

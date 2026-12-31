@@ -30,8 +30,12 @@ except ValueError: l = []
 for i in l:
     if os.path.realpath(i["config_path"]) == os.path.realpath(sys.argv[1] + "/shell.qml"): print(i["pid"])' "$dir" 2> /dev/null
 }
-# зупинити зовсім: просто вбита панель може впасти на виході й піднятись знову
-halt() { kill "$1" 2>/dev/null; for _ in {1..20}; do kill -0 "$1" 2>/dev/null || return; sleep 0.1; done; kill -KILL "$1" 2>/dev/null; }
+# зупинити панель і те, що вона тримала запущеним. Чемно (qs kill) не можна: див. run.sh
+halt() {
+    local kids; kids=$(pgrep -P "$1"); kill -KILL "$1" 2>/dev/null
+    [ -z "$kids" ] || kill $kids 2>/dev/null
+    for _ in {1..40}; do kill -0 "$1" 2>/dev/null || break; sleep 0.05; done
+}
 # панель відповіла своєю версією: отже, завантажилась
 alive() {
     local want; want=$(cat "$dir/VERSION")
@@ -101,9 +105,7 @@ run() {
     [ "$(mode)" = ok ] || aside || fail dirty
 
     tell restart "$tag"
-    qs kill --pid "$pid" > /dev/null 2>&1
-    for _ in {1..40}; do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
-    kill -KILL "$pid" 2>/dev/null   # впала на виході й піднімає себе сама: див. run.sh
+    halt "$pid"
     [ -z "$patch" ] || g reset -q --hard
     if ! g merge -q --ff-only "$next" > /dev/null 2>&1; then
         [ -z "$patch" ] || back
