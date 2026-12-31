@@ -272,14 +272,17 @@ def message(who, item):
     return {"role": role, "content": parts}
 
 
-def chat(who, key, model, talk, where, may):
+SPOKEN = " The user is talking to you by voice and your reply is read aloud: answer in the same language, in a few short sentences of plain speech, with no lists, markdown, code or links unless asked."
+
+
+def chat(who, key, model, talk, where, may, spoken=False):
     talk = [message(who, m) for m in talk]
     root = None
     if where:
         root = aifiles.folder(where)
         if not root: return say(error="nodir")
     hands = aifiles.Hands(root, may, ask, shoot); T = aifiles.TOOLS
-    system = SYSTEM + HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.")
+    system = SYSTEM + HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.") + (SPOKEN if spoken else "")
     if who == "claude":
         body = {"model": model, "max_tokens": 64000, "stream": True, "system": system, "cache_control": {"type": "ephemeral"}, "messages": talk}
         if model in FALLBACK: body["fallbacks"] = "default"
@@ -374,7 +377,7 @@ def main():
         elif what == "chat":
             # «Стоп» зупиняє й запущену команду
             signal.signal(signal.SIGTERM, lambda *a: (aifiles.halt(), sys.exit(0)))
-            chat(who, key, q["model"], q["talk"], q.get("dir"), q.get("may"))
+            chat(who, key, q["model"], q["talk"], q.get("dir"), q.get("may"), q.get("voice"))
     except Stop as e: say(error=e.args[0], text=(e.args[1] if len(e.args) > 1 else "")[:300])
     except urllib.error.HTTPError as e: trouble(who, e)
     except (TimeoutError, socket.timeout): say(error="slow")

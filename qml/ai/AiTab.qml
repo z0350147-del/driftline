@@ -20,7 +20,7 @@ Item {
     readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
     function land() { if (visible && !joining && !choosing) edit.forceActiveFocus() }
-    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() } else hush()
+    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() } else if (!Ai.hid) hush()
     Connections { target: n.s; function onOpenChanged() { if (n.s.open) Qt.callLater(n.land) } }
     onJoiningChanged: Qt.callLater(land)
 
@@ -58,34 +58,49 @@ Item {
     Timer { id: refused; interval: 1200 }      // Enter, натиснутий ще до того, як людина побачила відмову, не рахуємо
     function paste() { prepare({ mode: "paste" }) }
 
-    // ── голос: записали, розпізнали на цьому ПК і одразу відправили ──
+    // ── розмова голосом: слухає до паузи, відправляє, читає відповідь уголос і слухає знову ──
     readonly property string wav: Quickshell.env("XDG_RUNTIME_DIR") + "/driftline-ask.wav"
-    property string voice: ""       // "rec" слухає, "work" розпізнає
-    function mic() {
-        if (voice === "rec") { voice = "work"; rec.signal(2) }
-        else if (voice === "") { voice = "rec"; rec.running = true }
+    property string voice: ""       // "listen" слухає, "work" розпізнає, "wait" чекає відповідь, "speak" говорить
+    property bool loud: false       // є чим говорити; без цього це просто диктування
+    Process { running: true; command: ["python3", Quickshell.shellPath("scripts/say.py"), "--check"]; onExited: code => n.loud = code === 0 }
+    function mic() { if (voice === "") listen(); else hush() }
+    function listen() { voice = "listen"; ear.running = true }
+    function hush() {
+        voice = ""; Ai.spoken = false
+        ear.running = false; stt.running = false; mouth.running = false
     }
-    function hush() { if (voice === "rec") { voice = ""; rec.signal(2) } }
     function heard(t) {
         t = t.replace(/\[[^\]]*\]|\([^)]*\)/g, "").trim()
-        voice = ""
-        if (!t) { Quickshell.execDetached(["notify-send", "Driftline", L.t("Голос не розпізнано. Перевір модель і мікрофон.")]); return }
+        if (!t) { hush(); Quickshell.execDetached(["notify-send", "Driftline", L.t("Голос не розпізнано. Перевір модель і мікрофон.")]); return }
         edit.text = (edit.text.trim() ? edit.text.trim() + " " : "") + t
-        go()
+        Ai.spoken = loud; voice = loud ? "wait" : ""
+        if (!go()) hush()
     }
+    function answer() {
+        if (voice !== "wait" || Ai.busy || Ai.pending.length) return
+        const m = Ai.chat?.msgs[Ai.chat.msgs.length - 1]
+        if (m?.role !== "assistant" || !m.content || m.bad) { hush(); return }
+        voice = "speak"; mouth.words = m.content; mouth.stdinEnabled = true; mouth.running = true
+    }
+    Connections { target: Ai; function onAnswered() { Qt.callLater(n.answer) } }
     Process {
-        id: rec
-        command: ["pw-record", "--rate", "16000", "--channels", "1", "--format", "s16", n.wav]
-        onExited: { if (n.voice === "work") stt.running = true; else { n.voice = ""; drop.running = true } }
+        id: ear
+        command: ["python3", Quickshell.shellPath("scripts/listen.py"), n.wav]
+        onExited: code => { if (n.voice !== "listen") return; if (code === 0) { n.voice = "work"; stt.running = true } else n.voice = "" }
     }
-    Process { id: drop; command: ["rm", "-f", "--", n.wav] }
     Process {
         id: stt
-        command: ["sh", "-c", "whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f -- \"$1\"", "stt", n.wav, n.cfg.voiceLang || "auto"]
-        stdout: StdioCollector { onStreamFinished: n.heard(text) }
+        command: ["sh", "-c", "whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f -- \"$1\"", "stt", n.wav,
+            n.cfg.voiceLang && n.cfg.voiceLang !== "auto" ? n.cfg.voiceLang : n.cfg.lang || "auto"]
+        stdout: StdioCollector { onStreamFinished: if (n.voice === "work") n.heard(text) }
     }
-    // забутий мікрофон сам вимикається
-    Timer { interval: 120000; running: n.voice === "rec"; onTriggered: n.mic() }
+    Process {
+        id: mouth
+        property string words
+        command: ["python3", Quickshell.shellPath("scripts/say.py")]; stdinEnabled: true
+        onStarted: { write(JSON.stringify(words) + "\n"); stdinEnabled = false }
+        onExited: if (n.voice === "speak") n.listen()
+    }
     function addFiles(urls) {
         const list = Array.from(urls).map(String)
         if (list.length) prepare({ mode: "files", files: list })
@@ -271,7 +286,7 @@ Item {
                         if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { e.accepted = true; n.go() }
                     }
                     onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < ef.contentY) ef.contentY = r.y; else if (r.y + r.height > ef.contentY + ef.height) ef.contentY = r.y + r.height - ef.height }
-                    T { visible: edit.text === ""; text: n.voice === "rec" ? L.t("Говори… тисни 🎙, щоб закінчити") : n.voice === "work" ? L.t("Розпізнаю…") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
+                    T { visible: edit.text === ""; text: n.voice === "listen" ? L.t("Слухаю… зроби паузу, і я відповім") : n.voice === "work" ? L.t("Розпізнаю…") : n.voice === "wait" ? L.t("Думаю…") : n.voice === "speak" ? L.t("Відповідаю… 🎙 завершує розмову") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
                 }
             }
             MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.IBeamCursor; onClicked: edit.forceActiveFocus() }
@@ -291,14 +306,14 @@ Item {
             // мікрофон
             Rectangle {
                 anchors { right: parent.right; rightMargin: 44; bottom: parent.bottom; bottomMargin: 6 } width: 32; height: 32; radius: 16
-                color: n.voice === "rec" ? "#ff453a" : mm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
+                color: n.voice === "listen" ? "#ff453a" : n.voice !== "" ? n.cfg.color1 : mm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
                 scale: mm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
                 Rectangle {
-                    anchors.fill: parent; radius: 16; z: -1; color: "#ff453a"; visible: n.voice === "rec"
-                    NumberAnimation on scale { running: n.voice === "rec" && n.visible; loops: Animation.Infinite; from: 1; to: 1.6; duration: 900 }
-                    NumberAnimation on opacity { running: n.voice === "rec" && n.visible; loops: Animation.Infinite; from: 0.8; to: 0; duration: 900 }
+                    anchors.fill: parent; radius: 16; z: -1; color: n.voice === "listen" ? "#ff453a" : n.cfg.color1; visible: n.voice === "listen" || n.voice === "speak"
+                    NumberAnimation on scale { running: (n.voice === "listen" || n.voice === "speak") && n.visible; loops: Animation.Infinite; from: 1; to: 1.6; duration: 900 }
+                    NumberAnimation on opacity { running: (n.voice === "listen" || n.voice === "speak") && n.visible; loops: Animation.Infinite; from: 0.8; to: 0; duration: 900 }
                 }
-                Icon { anchors.centerIn: parent; width: 17; height: 17; name: "mic"; tint: n.voice === "rec" ? "#ffffff" : Theme.text; opacity: n.voice === "work" ? 0.35 : 1 }
+                Icon { anchors.centerIn: parent; width: 17; height: 17; name: "mic"; tint: n.voice === "listen" ? "#ffffff" : n.voice !== "" ? Theme.bg : Theme.text }
                 MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.mic() } }
             }
             Rectangle {

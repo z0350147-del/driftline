@@ -29,6 +29,7 @@ Singleton {
     property string pile: ""
     property int edge: 0            // скільки щаблів ще проступає на краю
     property bool over: false       // модель закінчила, лишилось додрукувати
+    property bool spoken: false      // говоримо голосом: відповідь коротка, бо її читають уголос
     property bool sending: false    // щойно надіслали: репліка вистрибує
     property var pending: []        // розмови з наступними повідомленнями; після відповіді запускаємо їх самі
     property bool checking: false   // перевіряємо ключ або питаємо моделі
@@ -117,7 +118,7 @@ Singleton {
                 l[l.length - 1].content += "\n\n" + t
             else l.push({ role: m.role, content: t, files: m.files ?? [] })
         }
-        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may }); talk.running = true
+        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may, voice: spoken || undefined }); talk.running = true
     }
     function finish(bad) {
         if (!busy) return
