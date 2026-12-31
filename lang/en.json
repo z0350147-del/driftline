@@ -613,7 +613,6 @@
 "Рожеві": "Pink",
 "Знайдені": "Found",
 "Зі шпалери": "From the wallpaper",
-"Увімкнено: кольори беруться зі шпалери": "On: colours come from the wallpaper",
 "Клацни, щоб узяти кольори зі шпалери": "Click to take colours from the wallpaper",
 "Запис не почався": "Recording did not start",
 "Запис не зберігся": "Recording was not saved",
@@ -1424,5 +1423,10 @@
 "Вкладення": "Attachment",
 "Вкладення недоступне або його формат не підтримується": "The attachment is unavailable or its format is not supported",
 "Щоб читати PDF, встанови пакет poppler": "Install the poppler package to read PDFs",
-"У цьому PDF немає тексту, лише картинки": "This PDF has no text, only pictures"
+"У цьому PDF немає тексту, лише картинки": "This PDF has no text, only pictures",
+"Клацни колір, щоб зробити його головним": "Click a colour to make it the main one",
+"Соковиті": "Vivid",
+"М’які": "Soft",
+"Як на фото": "Like the photo",
+"Сірі": "Gray"
 }

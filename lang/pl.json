@@ -613,7 +613,6 @@
 "Рожеві": "Różowe",
 "Знайдені": "Znalezione",
 "Зі шпалери": "Z tapety",
-"Увімкнено: кольори беруться зі шпалери": "Włączone: kolory z tapety",
 "Клацни, щоб узяти кольори зі шпалери": "Kliknij, by wziąć kolory z tapety",
 "Запис не почався": "Nagrywanie nie ruszyło",
 "Запис не зберігся": "Nagranie się nie zapisało",
@@ -1424,5 +1423,10 @@
 "Вкладення": "Załącznik",
 "Вкладення недоступне або його формат не підтримується": "Załącznik jest niedostępny lub jego format nie jest obsługiwany",
 "Щоб читати PDF, встанови пакет poppler": "Zainstaluj pakiet poppler, aby czytać PDF",
-"У цьому PDF немає тексту, лише картинки": "Ten PDF nie ma tekstu, tylko obrazy"
+"У цьому PDF немає тексту, лише картинки": "Ten PDF nie ma tekstu, tylko obrazy",
+"Клацни колір, щоб зробити його головним": "Kliknij kolor, aby był główny",
+"Соковиті": "Żywe",
+"М’які": "Miękkie",
+"Як на фото": "Jak na zdjęciu",
+"Сірі": "Szare"
 }

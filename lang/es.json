@@ -613,7 +613,6 @@
 "Рожеві": "Rosas",
 "Знайдені": "Encontrados",
 "Зі шпалери": "Del fondo",
-"Увімкнено: кольори беруться зі шпалери": "Activado: los colores salen del fondo",
 "Клацни, щоб узяти кольори зі шпалери": "Haz clic para tomar los colores del fondo",
 "Запис не почався": "La grabación no empezó",
 "Запис не зберігся": "La grabación no se guardó",
@@ -1424,5 +1423,10 @@
 "Вкладення": "Adjunto",
 "Вкладення недоступне або його формат не підтримується": "El adjunto no está disponible o su formato no es compatible",
 "Щоб читати PDF, встанови пакет poppler": "Instala el paquete poppler para leer PDF",
-"У цьому PDF немає тексту, лише картинки": "Este PDF no tiene texto, solo imágenes"
+"У цьому PDF немає тексту, лише картинки": "Este PDF no tiene texto, solo imágenes",
+"Клацни колір, щоб зробити його головним": "Haz clic en un color para que sea el principal",
+"Соковиті": "Vivos",
+"М’які": "Suaves",
+"Як на фото": "Como la foto",
+"Сірі": "Grises"
 }

@@ -69,7 +69,7 @@ ShellRoot {
         writer.stop(); file.writeAdapter(); paint.restart()
     }
     // matugen.sh читає налаштування з файла: даємо йому записатись
-    Timer { id: paint; interval: 400; onTriggered: Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/matugen.sh")]) }
+    Timer { id: paint; interval: 200; onTriggered: Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/matugen.sh")]) }
     function autoTheme(on) {
         cfg.autoTheme = on; cfg.autoPhase = ""
         // теперішня тема стає денною або вечірньою, як їй личить
@@ -176,13 +176,20 @@ ShellRoot {
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    readonly property var presetKeys: ["color1", "color2", "background", "cardColor", "textColor", "radius", "cardRadius", "animationMs", "overshoot", "columns", "workspaces", "vizStyle", "wallpaper", "matugen", "wallAnim", "widgets", "lockWidgets", "lockLook"]
+    readonly property var presetKeys: ["color1", "color2", "background", "cardColor", "textColor", "radius", "cardRadius", "animationMs", "overshoot", "columns", "workspaces", "vizStyle", "wallpaper", "matugen", "matugenStyle", "matugenPick", "matugenFor", "wallAnim", "widgets", "lockWidgets", "lockLook"]
     function settingsOpen() { open = false; prefs.open = true }
     function save(key, value) {
         if (key.startsWith("_") && writer.running) { writer.stop(); file.writeAdapter() }
         if (key === "_place") { cfg.city = value.city; cfg.lat = value.lat; cfg.lon = value.lon; writer.restart(); return }
         if (key === "_setwall") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), value])
         else if (key === "_autoTheme") autoTheme(value)
+        else if (key === "_tint") {
+            if (value.pick) { cfg.matugenPick = value.pick; cfg.matugenFor = cfg.wallpaper }
+            if (value.style) cfg.matugenStyle = value.style
+            if (value.mode) cfg.matugenMode = value.mode
+            if (cfg.autoTheme && !cfg.matugen) { save("_matugen", true); return }
+            writer.stop(); file.writeAdapter(); paint.restart()
+        }
         else if (key === "_matugen" && cfg.autoTheme) {
             // разом з автотемою: зі шпалери беремо і денні, і вечірні кольори
             cfg.themeDay = cfg.themeNight = "matugen"; cfg.autoPhase = ""; turnTheme()
@@ -327,6 +334,9 @@ ShellRoot {
             property string wallpaper: ""
             property bool matugen: false
             property string matugenMode: "dark"
+            property string matugenStyle: "vivid"
+            property string matugenPick: ""     // вибраний колір і шпалера, для якої його вибрали
+            property string matugenFor: ""
             property bool autoTheme: false
             property string autoPhase: ""
             property string themeDay: "Latte|eff1f5|4c4f69|8839ef"
