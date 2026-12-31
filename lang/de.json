@@ -1409,5 +1409,18 @@
 "Вкладки меню": "Menü-Tabs",
 "Перетягни, щоб поміняти місцями, або сховай зайві": "Ziehen zum Umsortieren, unnötige ausblenden",
 "Завжди є": "Immer da",
-"Налаштування → Головне меню": "Einstellungen → Hauptmenü"
+"Налаштування → Головне меню": "Einstellungen → Hauptmenü",
+"Не вдалося підготувати файл": "Datei konnte nicht vorbereitet werden",
+"Відпусти файли, щоб додати до повідомлення": "Dateien loslassen, um sie der Nachricht hinzuzufügen",
+"Читаю файли…": "Dateien werden gelesen…",
+"Цього файла більше немає": "Diese Datei ist nicht mehr vorhanden",
+"Файли з ключами або паролями не можна додавати до чату": "Dateien mit Schlüsseln oder Passwörtern können nicht zum Chat hinzugefügt werden",
+"Файл більший за 25 МБ": "Die Datei ist größer als 25 MB",
+"Цей тип файла поки не підтримується": "Dieser Dateityp wird noch nicht unterstützt",
+"Цю адресу файла не можна додати": "Diese Dateiadresse kann nicht hinzugefügt werden",
+"Буфер обміну порожній": "Die Zwischenablage ist leer",
+"За раз можна додати не більше 10 файлів": "Es können höchstens 10 Dateien gleichzeitig hinzugefügt werden",
+"Не вдалося прочитати буфер або файл": "Zwischenablage oder Datei konnte nicht gelesen werden",
+"Вкладення": "Anhang",
+"Вкладення недоступне або його формат не підтримується": "Der Anhang ist nicht verfügbar oder sein Format wird nicht unterstützt"
 }

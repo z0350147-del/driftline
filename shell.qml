@@ -687,6 +687,79 @@ ShellRoot {
     }
 
     Timer { id: revive; interval: 200; onTriggered: bar.visible = true }
+    PanelWindow {
+        id: aiEdge
+        screen: Screens.seat
+        anchors { top: true; right: true }
+        implicitWidth: 150; implicitHeight: Math.round(screen.height / 2)
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region { item: edgeLine; Region { item: edgeHandle } }
+        exclusiveZone: 0
+
+        Item {
+            anchors.fill: parent
+            readonly property bool ready: !root.booting && !root.open && !root.locked
+            MouseArea {
+                id: edgeDrag
+                anchors.fill: parent
+                hoverEnabled: true
+                enabled: parent.ready
+                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                property real startX: 0
+                property real startY: 0
+                property real pull: 0
+                property real at: height / 2
+                property bool launched: false
+                onPositionChanged: e => {
+                    at = Math.max(40, Math.min(height - 40, e.y))
+                    if (!pressed) return
+                    pull = Math.max(startX - e.x, e.y - startY, 0)
+                    if (pull >= 54 && !launched) {
+                        launched = true
+                        Screens.sit(aiEdge.screen.name)
+                        dash.tab = 9
+                        root.open = true
+                    }
+                }
+                onPressed: e => { startX = e.x; startY = e.y; pull = 0; launched = false }
+                onReleased: if (!launched) pull = 0
+                Rectangle {
+                    id: edgeLine
+                    anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
+                    width: 8; color: "transparent"
+                }
+                ClippingRectangle {
+                    id: edgeHandle
+                    width: edgeDrag.pressed ? 42 : edgeDrag.containsMouse ? 32 : 8
+                    height: edgeDrag.pressed ? 92 : 68
+                    x: parent.width - width; y: edgeDrag.at - height / 2
+                    radius: 16
+                    color: root.skin
+                    opacity: edgeDrag.enabled ? (edgeDrag.containsMouse || edgeDrag.pressed ? 0.96 : 0.34) : 0
+                    visible: opacity > 0
+                    border { width: 1; color: Qt.alpha(cfg.color1, 0.55) }
+                    Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: edgeDrag.pressed ? 0 : 90; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Icon {
+                        anchors.centerIn: parent; width: edgeDrag.pressed ? 22 : 16; height: width
+                        name: Ai.by || "spark"; tint: cfg.color1
+                        solid: Ai.by === "gemini"
+                        Behavior on width { NumberAnimation { duration: 180 } }
+                    }
+                    Rectangle {
+                        anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
+                        width: 2
+                        color: cfg.color1
+                        opacity: edgeDrag.pressed ? Math.min(1, edgeDrag.pull / 54) : 0.5
+                    }
+                }
+            }
+        }
+    }
     // ── решта моніторів ──
     // місце під острів тримає окреме вікно: інакше програми стрибали б, коли меню переходить на інший монітор
     Variants {

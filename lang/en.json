@@ -1409,5 +1409,18 @@
 "Вкладки меню": "Menu tabs",
 "Перетягни, щоб поміняти місцями, або сховай зайві": "Drag to reorder, or hide the ones you don't need",
 "Завжди є": "Always on",
-"Налаштування → Головне меню": "Settings → Main menu"
+"Налаштування → Головне меню": "Settings → Main menu",
+"Не вдалося підготувати файл": "Could not prepare the file",
+"Відпусти файли, щоб додати до повідомлення": "Drop files to add them to the message",
+"Читаю файли…": "Reading files…",
+"Цього файла більше немає": "This file no longer exists",
+"Файли з ключами або паролями не можна додавати до чату": "Files containing keys or passwords cannot be added to the chat",
+"Файл більший за 25 МБ": "The file is larger than 25 MB",
+"Цей тип файла поки не підтримується": "This file type is not supported yet",
+"Цю адресу файла не можна додати": "This file address cannot be added",
+"Буфер обміну порожній": "The clipboard is empty",
+"За раз можна додати не більше 10 файлів": "You can add at most 10 files at once",
+"Не вдалося прочитати буфер або файл": "Could not read the clipboard or file",
+"Вкладення": "Attachment",
+"Вкладення недоступне або його формат не підтримується": "The attachment is unavailable or its format is not supported"
 }

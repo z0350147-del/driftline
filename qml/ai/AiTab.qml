@@ -39,7 +39,16 @@ Item {
         loadJobs = loadJobs.slice(1)
         let d = {}
         try { d = JSON.parse(text) } catch (e) { d = { error: L.t("Не вдалося підготувати файл") } }
-        if (d.error) uploadError = d.error
+        if (d.error) uploadError = ({
+            missing: L.t("Цього файла більше немає"),
+            secret: L.t("Файли з ключами або паролями не можна додавати до чату"),
+            too_large: L.t("Файл більший за 25 МБ"),
+            unsupported: L.t("Цей тип файла поки не підтримується"),
+            bad_path: L.t("Цю адресу файла не можна додати"),
+            clipboard_empty: L.t("Буфер обміну порожній"),
+            too_many: L.t("За раз можна додати не більше 10 файлів"),
+            read_failed: L.t("Не вдалося прочитати буфер або файл")
+        })[d.error] ?? d.error
         if (Array.isArray(d.files)) attached = attached.concat(d.files).slice(0, 10)
         if (typeof d.text === "string") edit.insert(edit.cursorPosition, d.text)
         Qt.callLater(() => {

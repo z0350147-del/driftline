@@ -1409,5 +1409,18 @@
 "Вкладки меню": "Pestañas del menú",
 "Перетягни, щоб поміняти місцями, або сховай зайві": "Arrastra para reordenar u oculta las que sobran",
 "Завжди є": "Siempre visible",
-"Налаштування → Головне меню": "Ajustes → Menú principal"
+"Налаштування → Головне меню": "Ajustes → Menú principal",
+"Не вдалося підготувати файл": "No se pudo preparar el archivo",
+"Відпусти файли, щоб додати до повідомлення": "Suelta los archivos para añadirlos al mensaje",
+"Читаю файли…": "Leyendo archivos…",
+"Цього файла більше немає": "Este archivo ya no existe",
+"Файли з ключами або паролями не можна додавати до чату": "No se pueden añadir al chat archivos con claves o contraseñas",
+"Файл більший за 25 МБ": "El archivo supera los 25 MB",
+"Цей тип файла поки не підтримується": "Este tipo de archivo aún no es compatible",
+"Цю адресу файла не можна додати": "No se puede añadir esta dirección de archivo",
+"Буфер обміну порожній": "El portapapeles está vacío",
+"За раз можна додати не більше 10 файлів": "Se pueden añadir como máximo 10 archivos a la vez",
+"Не вдалося прочитати буфер або файл": "No se pudo leer el portapapeles o el archivo",
+"Вкладення": "Adjunto",
+"Вкладення недоступне або його формат не підтримується": "El adjunto no está disponible o su formato no es compatible"
 }

@@ -71,16 +71,16 @@ def clean():
 def store_file(path):
     real = os.path.realpath(os.path.expanduser(path))
     if not os.path.isfile(real):
-        raise Bad("Цього файла більше немає")
+        raise Bad("missing")
     if aifiles.secret(real):
-        raise Bad("Файли з ключами або паролями не можна додавати до чату")
+        raise Bad("secret")
     size = os.path.getsize(real)
     if size > MAX_FILE:
-        raise Bad("Файл більший за 25 МБ")
+        raise Bad("too_large")
     mime = mime_of(real)
     kind = kind_of(mime)
     if kind == "file":
-        raise Bad("Цей тип файла поки не підтримується")
+        raise Bad("unsupported")
     os.makedirs(UPLOADS, mode=0o700, exist_ok=True)
     ext = Path(real).suffix.lower()[:12]
     if len(ext) > 1 and not ext[1:].replace("_", "").isalnum():
@@ -99,15 +99,15 @@ def store_file(path):
 
 def paths_from(value):
     if not isinstance(value, str):
-        raise Bad("Некоректна адреса файла")
+        raise Bad("bad_path")
     value = value.strip()
     if value.startswith("file:"):
         parsed = urlparse(value)
         if parsed.scheme != "file" or parsed.netloc not in ("", "localhost"):
-            raise Bad("Цю адресу файла не можна додати")
+            raise Bad("bad_path")
         value = unquote(parsed.path)
     if "\0" in value:
-        raise Bad("Некоректна адреса файла")
+        raise Bad("bad_path")
     return value
 
 
@@ -123,9 +123,9 @@ def clipboard():
             capture_output=True, timeout=10, check=True,
         ).stdout
         if not data:
-            raise Bad("Буфер обміну порожній")
+            raise Bad("clipboard_empty")
         if len(data) > MAX_FILE:
-            raise Bad("Зображення більше 25 МБ")
+            raise Bad("too_large")
         os.makedirs(UPLOADS, mode=0o700, exist_ok=True)
         ext = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}[image]
         stored = os.path.join(UPLOADS, uuid.uuid4().hex + ext)
@@ -157,9 +157,9 @@ def main():
         return
     values = request.get("files")
     if not isinstance(values, list) or not values:
-        raise Bad("Немає файлів")
+        raise Bad("missing")
     if len(values) > MAX_BATCH:
-        raise Bad("За раз можна додати не більше 10 файлів")
+        raise Bad("too_many")
     output(files=[store_file(paths_from(value)) for value in values])
 
 
@@ -168,4 +168,4 @@ try:
 except Bad as error:
     output(error=str(error))
 except (OSError, subprocess.SubprocessError, TimeoutError, ValueError, TypeError):
-    output(error="Не вдалося прочитати буфер або файл")
+    output(error="read_failed")
