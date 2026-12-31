@@ -1433,5 +1433,11 @@
 "Мережею керує iwd": "The network is run by iwd",
 "Натисни кнопку, щоб увімкнути": "Press the button to turn it on",
 "Адаптер з’явився. Натисни кнопку, щоб підключити його до панелі": "Adapter found. Press the button to connect it to the panel",
-"Ще": "More"
+"Ще": "More",
+"Розмір тексту": "Text size",
+"Змінено": "Edited",
+"Відкріпити": "Unpin",
+"Список справ": "Checklist",
+"Закріпити вгорі": "Pin to top",
+"Нотатку видалено": "Note deleted"
 }

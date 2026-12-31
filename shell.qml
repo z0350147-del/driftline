@@ -431,6 +431,7 @@ ShellRoot {
             property bool driftTerm: false
             property bool aiTab: true           // вкладка «ШІ» в меню
             property var menuOrder: [0, 1, 2, 3, 8, 9, 4]   // порядок вкладок меню, див. MenuKit
+            property int noteSize: 15       // розмір тексту в нотатках
             property var menuHide: []
         }
     }
