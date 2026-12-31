@@ -4,7 +4,7 @@
 # Ключі лежать окремо, у файлі, який читає лише власник; у налаштування, журнал і командний рядок вони не потрапляють
 import sys
 sys.dont_write_bytecode = True   # не смітимо в теці оболонки
-import http.client, json, os, signal, socket, urllib.error, urllib.request
+import base64, http.client, json, os, signal, socket, subprocess, urllib.error, urllib.request
 import aifiles
 
 STORE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "driftline", "ai-keys.json")
@@ -204,8 +204,72 @@ def seen(t, who):
     return [{"type": "input_text", "text": str(t)}, {"type": "input_image", "image_url": "data:image/jpeg;base64," + t.data}]
 
 
+def attachment_data(file):
+    if not isinstance(file, dict) or not isinstance(file.get("path"), str):
+        raise Stop("badfile")
+    path = file["path"]
+    root = os.path.realpath(os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "driftline", "ai-uploads"))
+    real = os.path.realpath(path)
+    if not real.startswith(root + os.sep) or not os.path.isfile(real):
+        raise Stop("badfile", "The attachment is no longer available.")
+    if os.path.getsize(real) > 25 * 1024 * 1024:
+        raise Stop("badfile", "The attachment is larger than 25 MB.")
+    kind = file.get("kind")
+    mime = str(file.get("mime") or "application/octet-stream")
+    name = str(file.get("name") or os.path.basename(real))
+    if kind == "image":
+        with open(real, "rb") as stream:
+            return kind, mime, name, base64.b64encode(stream.read()).decode()
+    if kind == "pdf":
+        try:
+            text = subprocess.run(
+                ["pdftotext", "-layout", "--", real, "-"],
+                capture_output=True, text=True, timeout=20, check=True,
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            raise Stop("badfile", "The PDF could not be read.")
+    elif kind == "text":
+        try:
+            with open(real, encoding="utf-8") as stream:
+                text = stream.read()
+        except (OSError, UnicodeError):
+            raise Stop("badfile", "The text file could not be read.")
+    else:
+        raise Stop("badfile", "This attachment type is not supported.")
+    if len(text) > 1_000_000:
+        text = text[:1_000_000] + "\n\n[attachment truncated at 1,000,000 characters]"
+    return "text", mime, name, text
+
+
+def message(who, item):
+    role, text = item.get("role"), str(item.get("content") or "")
+    files = item.get("files") if isinstance(item.get("files"), list) else []
+    if role != "user" or not files:
+        return {"role": role, "content": text}
+    images, notes = [], []
+    for file in files[:10]:
+        kind, mime, name, data = attachment_data(file)
+        if kind == "image":
+            images.append((mime, data))
+        else:
+            notes.append("\n\n--- Attached file: %s ---\n%s" % (name, data))
+    text += "".join(notes)
+    if not images:
+        return {"role": role, "content": text or "Please review the attached files."}
+    if who == "claude":
+        parts = [{"type": "text", "text": text or "Please review the attached images."}]
+        parts += [{"type": "image", "source": {"type": "base64", "media_type": mime, "data": data}} for mime, data in images]
+    elif who == "openai":
+        parts = [{"type": "input_text", "text": text or "Please review the attached images."}]
+        parts += [{"type": "input_image", "image_url": "data:%s;base64,%s" % (mime, data)} for mime, data in images]
+    else:
+        parts = [{"type": "text", "text": text or "Please review the attached images."}]
+        parts += [{"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, data)}} for mime, data in images]
+    return {"role": role, "content": parts}
+
+
 def chat(who, key, model, talk, where, may):
-    talk = [{"role": m["role"], "content": m["content"]} for m in talk]
+    talk = [message(who, m) for m in talk]
     root = None
     if where:
         root = aifiles.folder(where)
@@ -314,4 +378,5 @@ def main():
     except (KeyError, ValueError, TypeError): say(error="bad")
 
 
-main()
+if __name__ == "__main__":
+    main()

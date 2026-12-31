@@ -30,6 +30,7 @@ Singleton {
     property int edge: 0            // скільки щаблів ще проступає на краю
     property bool over: false       // модель закінчила, лишилось додрукувати
     property bool sending: false    // щойно надіслали: репліка вистрибує
+    property var pending: []        // розмови з наступними повідомленнями; після відповіді запускаємо їх самі
     property bool checking: false   // перевіряємо ключ або питаємо моделі
     property string fault: ""       // чому не вийшло з ключем
     // тека належить розмові: у ній він читає без запитань. Про решту питає; дозволене «Не питати знову» лежить у may
@@ -57,7 +58,8 @@ Singleton {
             model: L.t("Такої моделі більше нема. Вибери іншу"), long: L.t("Розмова задовга. Почни нову"), limit: L.t("Забагато запитів або скінчився ліміт. Спробуй трохи згодом"),
             net: L.t("Немає зв’язку. Перевір інтернет"), noollama: L.t("Ollama не запущена. Увімкни її й спробуй ще раз"), slow: L.t("Відповіді довго немає. Спробуй ще раз"),
             lost: L.t("Зв’язок обірвався посеред відповіді"), cut: L.t("Відповідь завелика й обірвалась"), nodir: L.t("Цю теку відкрити не можна. Вибери іншу"), notools: L.t("Ця модель не вміє працювати з файлами. Вибери іншу або прибери теку"), noeyes: L.t("Ця модель не вміє дивитись на картинки. Вибери іншу"), steps: L.t("Забагато кроків за раз. Напиши «далі», і він продовжить"), refusal: L.t("Модель відмовилась на це відповідати"),
-            nomodels: L.t("Ollama працює, але моделей ще немає. Скачай якусь: ollama pull") })[code] ?? n + ": " + (text || L.t("щось пішло не так"))
+            nomodels: L.t("Ollama працює, але моделей ще немає. Скачай якусь: ollama pull"),
+            badfile: L.t("Вкладення недоступне або його формат не підтримується") })[code] ?? n + ": " + (text || L.t("щось пішло не так"))
     }
 
     function near(d) { const h = Quickshell.env("HOME"); return d === h ? "~" : d.startsWith(h + "/") ? "~" + d.slice(h.length) : d }
@@ -80,15 +82,21 @@ Singleton {
     function drop(id) {
         if (busy && busyIn === id) stop()
         chats = chats.filter(c => c.id !== id); if (cur === id) cur = chats[0]?.id ?? 0; saver.restart()
+        pending = pending.filter(x => x !== id)
     }
     function edit(id, f) { chats = chats.map(c => c.id === id ? Object.assign({}, c, { msgs: f(c.msgs) }) : c); saver.restart() }
-    function send(text) {
-        text = text.trim(); if (!text || busy || !ready) return false
+    function send(text, files) {
+        text = text.trim(); files = Array.isArray(files) ? files : []
+        if ((!text && !files.length) || !ready) return false
         if (!chat) fresh()
         const id = cur; sending = true; Qt.callLater(() => sending = false)
-        chats = chats.map(c => c.id === id ? Object.assign({}, c, { title: c.title || text.split("\n")[0].slice(0, 60), msgs: c.msgs.concat({ role: "user", content: text }) }) : c)
+        const title = text ? text.split("\n")[0].slice(0, 60) : files[0]?.name || L.t("Вкладення")
+        chats = chats.map(c => c.id === id ? Object.assign({}, c, { title: c.title || title, msgs: c.msgs.concat({ role: "user", content: text, files: files }) }) : c)
         // розмова, у якій щойно писали, стає першою
-        chats = [chat].concat(chats.filter(c => c.id !== id)); saver.restart(); start(id); return true
+        chats = [chat].concat(chats.filter(c => c.id !== id)); saver.restart()
+        if (busy) pending = pending.concat(id)
+        else start(id)
+        return true
     }
     function again() { if (busy || !ready || !chat) return; edit(cur, m => m.filter((x, i) => !(i === m.length - 1 && x.role === "assistant"))); start(cur) }
     function start(id) {
@@ -99,10 +107,11 @@ Singleton {
         for (const m of c.msgs) {
             // що сталося з файлами, модель сама не пам'ятає
             if (m.did?.length) note += "[Driftline: what you did in your previous reply: " + m.did.map(d => d.kind + " " + d.path + (d.back ? " (the user then undid this)" : "")).join("; ") + "]\n\n"
-            if (!m.content) continue
+            if (!m.content && !m.files?.length) continue
             let t = m.content; if (m.role === "user") { t = note + t; note = "" }
-            if (l.length && l[l.length - 1].role === m.role) l[l.length - 1].content += "\n\n" + t
-            else l.push({ role: m.role, content: t })
+            if (l.length && l[l.length - 1].role === m.role && !l[l.length - 1].files?.length && !m.files?.length)
+                l[l.length - 1].content += "\n\n" + t
+            else l.push({ role: m.role, content: t, files: m.files ?? [] })
         }
         talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may }); talk.running = true
     }
@@ -114,6 +123,7 @@ Singleton {
         asking = null; step = ""; did = []; unveil()
         if (m.content || bad || m.did) edit(busyIn, l => l.concat(m))
         live = ""; answered()
+        if (pending.length) next.restart()
     }
     function stop() { if (!busy) return; const had = live + pile; finish(had.trim() ? "" : L.t("Зупинено")); talk.running = false }
 
@@ -137,6 +147,18 @@ Singleton {
             else if (d.error) a.finish(a.say(d.error, d.text))
         } }
         onExited: if (!ended) a.finish(a.say("lost"))
+    }
+    Timer {
+        id: next
+        interval: 100; repeat: true
+        onTriggered: {
+            if (!a.pending.length || a.busy) { next.stop(); return }
+            if (talk.running) return
+            const id = a.pending[0]
+            a.pending = a.pending.filter(x => x !== id)
+            if (a.chats.some(c => c.id === id)) a.start(id)
+            next.stop()
+        }
     }
     // модель шле шматками, а друкуємо рівно: що більше назбиралось, то швидше. Довгу відповідь оновлюємо рідше, бо її щоразу верстати наново
     Timer {

@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import qs.qml.core
 
@@ -9,6 +10,12 @@ Item {
     property var s
     width: 880; height: 380
     property bool setup: false
+    property var attached: []
+    property var loadJobs: []
+    property bool reading: false
+    property bool sendAfterLoad: false
+    property string uploadError: ""
+    readonly property int traySpace: attached.length > 0 || reading || uploadError !== "" ? 52 : 0
     readonly property bool joining: setup || !Ai.ready
     readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
@@ -16,6 +23,44 @@ Item {
     onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() }
     Connections { target: n.s; function onOpenChanged() { if (n.s.open) Qt.callLater(n.land) } }
     onJoiningChanged: Qt.callLater(land)
+
+    function prepare(request) {
+        uploadError = ""
+        loadJobs = loadJobs.concat([request])
+        readNext()
+    }
+    function readNext() {
+        if (reading || !loadJobs.length) return
+        reading = true
+        prepareFile.query = JSON.stringify(loadJobs[0]); prepareFile.running = true
+    }
+    function loaded(text) {
+        reading = false
+        loadJobs = loadJobs.slice(1)
+        let d = {}
+        try { d = JSON.parse(text) } catch (e) { d = { error: L.t("Не вдалося підготувати файл") } }
+        if (d.error) uploadError = d.error
+        if (Array.isArray(d.files)) attached = attached.concat(d.files).slice(0, 10)
+        if (typeof d.text === "string") edit.insert(edit.cursorPosition, d.text)
+        Qt.callLater(() => {
+            if (loadJobs.length) readNext()
+            else if (sendAfterLoad) n.go()
+        })
+    }
+    function paste() { prepare({ mode: "paste" }) }
+    function addFiles(urls) {
+        const list = Array.from(urls).map(String)
+        if (list.length) prepare({ mode: "files", files: list })
+    }
+    Process {
+        id: prepareFile
+        property string query
+        command: ["python3", Quickshell.shellPath("scripts/aiattach.py")]
+        stdinEnabled: true
+        onStarted: { write(query + "\n"); query = "" }
+        stdout: StdioCollector { onStreamFinished: n.loaded(text) }
+        onExited: if (n.reading && !stdout.text) n.loaded("")
+    }
 
     // ── розмови ──
     // клац повз кнопки не має закривати меню посеред розмови
@@ -62,6 +107,23 @@ Item {
         readonly property var msgs: Ai.chat?.msgs ?? []
         id: pane
         readonly property bool here: Ai.busy && Ai.busyIn === Ai.cur
+        DropArea {
+            id: fileDrop
+            anchors.fill: parent
+            onEntered: drag => { if (!drag.hasUrls) drag.accepted = false }
+            onDropped: drop => { n.addFiles(drop.urls); drop.accept(Qt.CopyAction) }
+        }
+        Rectangle {
+            visible: fileDrop.containsDrag
+            anchors { fill: parent; margins: 8 }
+            z: 20; radius: 22; color: Qt.alpha(n.cfg.color1, 0.2)
+            border { width: 2; color: Qt.alpha(n.cfg.color1, 0.9) }
+            Column {
+                anchors.centerIn: parent; spacing: 10
+                Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 34; height: 34; name: "file"; tint: n.cfg.color1 }
+                T { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Відпусти файли, щоб додати до повідомлення"); font { pixelSize: 16; bold: true } }
+            }
+        }
         Flickable {
             id: flick
             x: 18; y: 12; width: 602; height: parent.height - 24 - box.height - (free.visible ? 26 : 0); clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -108,11 +170,55 @@ Item {
         }
         Rectangle {
             id: box
-            x: 12; width: parent.width - 24; height: Math.min(116, Math.max(44, edit.contentHeight + 24)); y: parent.height - height - 12; radius: 22
+            x: 12; width: parent.width - 24; height: Math.min(168, Math.max(44, edit.contentHeight + 24) + n.traySpace); y: parent.height - height - 12; radius: 22
             color: Theme.fade(edit.activeFocus ? 0.12 : 0.08); border { width: edit.activeFocus ? 2 : 0; color: n.cfg.color1 }
+            Item {
+                visible: n.traySpace > 0
+                x: 10; y: 7; width: parent.width - 20; height: 42
+                ListView {
+                    anchors.fill: parent; orientation: ListView.Horizontal; spacing: 6; clip: true; boundsBehavior: Flickable.StopAtBounds
+                    model: n.attached.length + (n.reading ? 1 : 0)
+                    delegate: Rectangle {
+                        required property int index
+                        readonly property var file: index < n.attached.length ? n.attached[index] : null
+                        width: file ? 148 : 166; height: 40; radius: 15
+                        color: file ? Theme.fade(0.09) : Qt.alpha(n.cfg.color1, 0.14)
+                        Image {
+                            visible: file?.kind === "image"; x: 5; y: 4; width: 32; height: 32
+                            source: visible ? "file://" + file.path : ""; fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
+                        Icon {
+                            visible: !file || file.kind !== "image"; x: 10; anchors.verticalCenter: parent.verticalCenter
+                            width: 18; height: 18; name: file ? "file" : "down"; tint: n.cfg.color1
+                        }
+                        T {
+                            x: file?.kind === "image" ? 44 : 36; width: file ? parent.width - 64 : parent.width - 46
+                            anchors.verticalCenter: parent.verticalCenter; text: file?.name ?? L.t("Читаю файли…")
+                            elide: Text.ElideMiddle; font.pixelSize: 12
+                        }
+                        Rectangle {
+                            visible: !file; x: parent.width - 25; anchors.verticalCenter: parent.verticalCenter
+                            width: 10; height: 10; radius: 5; color: "transparent"
+                            border { width: 2; color: n.cfg.color1 }
+                            RotationAnimation on rotation { from: 0; to: 360; duration: 700; loops: Animation.Infinite; running: !file }
+                            Rectangle { width: 3; height: 3; radius: 1.5; x: 0.5; y: -1; color: n.cfg.color1 }
+                        }
+                        MouseArea {
+                            visible: !!file; anchors { top: parent.top; right: parent.right; bottom: parent.bottom } width: 24
+                            onClicked: n.attached = n.attached.filter((x, i) => i !== index)
+                            T { anchors.centerIn: parent; text: "×"; opacity: 0.65 }
+                        }
+                    }
+                }
+                T {
+                    visible: n.uploadError !== ""; anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: 18; text: n.uploadError; color: "#ff8c86"; elide: Text.ElideRight; font.pixelSize: 11
+                }
+            }
             Flickable {
                 id: ef
-                x: chip.width + 16; y: 12; width: parent.width - chip.width - 72; height: parent.height - 24; clip: true; contentHeight: edit.contentHeight; boundsBehavior: Flickable.StopAtBounds
+                x: chip.width + 16; y: 12 + n.traySpace; width: parent.width - chip.width - 72; height: parent.height - 24 - n.traySpace; clip: true; contentHeight: edit.contentHeight; boundsBehavior: Flickable.StopAtBounds
                 TextEdit {
                     KeySound {}
                     id: edit
@@ -120,6 +226,7 @@ Item {
                     color: Theme.text; font.pixelSize: 15; selectionColor: n.cfg.color1; selectedTextColor: Theme.bg
                     // Enter надсилає, Shift + Enter починає новий рядок
                     Keys.onPressed: e => {
+                        if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_V) { e.accepted = true; n.paste(); return }
                         if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { e.accepted = true; n.go() }
                     }
                     onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < ef.contentY) ef.contentY = r.y; else if (r.y + r.height > ef.contentY + ef.height) ef.contentY = r.y + r.height - ef.height }
@@ -141,14 +248,19 @@ Item {
                     MouseArea { id: xm; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.give("") } } }
             }
             Rectangle {
-                readonly property bool can: Ai.busy || edit.text.trim() !== ""
+                readonly property bool hasDraft: edit.text.trim() !== "" || n.attached.length > 0 || n.reading
+                readonly property bool can: Ai.busy || hasDraft
                 anchors { right: parent.right; rightMargin: 6; bottom: parent.bottom; bottomMargin: 6 } width: 32; height: 32; radius: 16; color: can ? n.cfg.color1 : Theme.fade(0.1)
                 scale: gm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 160 } }
-                Icon { visible: !Ai.busy; anchors.centerIn: parent; width: 17; height: 17; name: "send"; tint: parent.can ? Theme.bg : Theme.text }
-                Rectangle { visible: Ai.busy; anchors.centerIn: parent; width: 11; height: 11; radius: 3; color: Theme.bg }
-                MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (Ai.busy) Ai.stop(); else n.go() } }
+                Icon { visible: !Ai.busy || parent.hasDraft; anchors.centerIn: parent; width: 17; height: 17; name: "send"; tint: parent.can ? Theme.bg : Theme.text }
+                Rectangle { visible: Ai.busy && !parent.hasDraft; anchors.centerIn: parent; width: 11; height: 11; radius: 3; color: Theme.bg }
+                MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (Ai.busy && !parent.hasDraft) Ai.stop(); else n.go() } }
             }
         }
     }
-    function go() { if (Ai.send(edit.text)) { edit.text = ""; foot.snap() } }
+    function go() {
+        if (reading || loadJobs.length) { sendAfterLoad = true; return false }
+        if (!Ai.send(edit.text, attached)) return false
+        edit.text = ""; attached = []; uploadError = ""; sendAfterLoad = false; foot.snap(); return true
+    }
 }
