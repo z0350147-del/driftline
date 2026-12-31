@@ -1428,5 +1428,8 @@
 "Соковиті": "Kräftig",
 "М’які": "Sanft",
 "Як на фото": "Wie im Bild",
-"Сірі": "Grau"
+"Сірі": "Grau",
+"NetworkManager вимкнено": "NetworkManager ist aus",
+"Мережею керує iwd": "Das Netzwerk verwaltet iwd",
+"Натисни кнопку, щоб увімкнути": "Drück den Knopf zum Einschalten"
 }

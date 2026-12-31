@@ -1428,5 +1428,8 @@
 "Соковиті": "Vivos",
 "М’які": "Suaves",
 "Як на фото": "Como la foto",
-"Сірі": "Grises"
+"Сірі": "Grises",
+"NetworkManager вимкнено": "NetworkManager está apagado",
+"Мережею керує iwd": "La red la gestiona iwd",
+"Натисни кнопку, щоб увімкнути": "Pulsa el botón para encenderlo"
 }

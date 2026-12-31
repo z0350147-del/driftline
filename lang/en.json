@@ -1428,5 +1428,8 @@
 "Соковиті": "Vivid",
 "М’які": "Soft",
 "Як на фото": "Like the photo",
-"Сірі": "Gray"
+"Сірі": "Gray",
+"NetworkManager вимкнено": "NetworkManager is off",
+"Мережею керує iwd": "The network is run by iwd",
+"Натисни кнопку, щоб увімкнути": "Press the button to turn it on"
 }

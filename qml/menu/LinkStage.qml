@@ -14,6 +14,8 @@ Item {
     readonly property bool wifi: mode === "wifi"
     readonly property var bt: Bluetooth.defaultAdapter
     property bool radio: false
+    property bool managed: true     // NetworkManager запущений; без нього nmcli нічого не може
+    property bool iwd: false        // мережею вже керує iwd: другого поруч не вмикаємо
     property var nets: []
     property string asking: ""
     property string status: ""
@@ -69,11 +71,12 @@ Item {
 
     Process {
         id: scan
-        command: ["sh", "-c", "export LC_ALL=C; nmcli radio wifi; nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list"]
+        command: ["sh", "-c", "export LC_ALL=C; systemctl is-active NetworkManager; systemctl is-active iwd; nmcli radio wifi; nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n")
-                m.radio = lines.shift() === "enabled"
+                m.managed = lines.shift() === "active"; m.iwd = lines.shift() === "active"
+                m.radio = lines[0] === "enabled"; if (lines[0] === "enabled" || lines[0] === "disabled") lines.shift()
                 const seen = {}
                 for (const l of lines) {
                     const p = l.split(":")
@@ -99,12 +102,13 @@ Item {
     }
     function run(args, ssid, secure) {
         if (nm.running) return
-        nm.ssid = ssid; nm.secure = secure; nm.command = ["nmcli"].concat(args)
+        nm.ssid = ssid; nm.secure = secure; nm.command = args[0] === "pkexec" ? args : ["nmcli"].concat(args)
         status = L.t("Зачекай…"); nm.running = true
     }
     function rescan() { scan.running = true }
     function power() {
-        if (wifi) run(["radio", "wifi", radio ? "off" : "on"], "", false)
+        if (wifi && !managed) { if (!iwd) run(["pkexec", "systemctl", "enable", "--now", "NetworkManager"], "", false) }
+        else if (wifi) run(["radio", "wifi", radio ? "off" : "on"], "", false)
         else if (bt) bt.enabled = !bt.enabled
     }
     function pick(i) {

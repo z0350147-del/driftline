@@ -257,6 +257,8 @@ do_packages() {
     if [ $upgrade = 1 ]; then sudo -n pacman -Syu --needed --noconfirm $PLAN || return; else sudo -n pacman -S --needed --noconfirm $PLAN || return; fi
     # щойно поставлений Bluetooth сам не вмикається; без адаптера служба просто не запуститься
     [[ " $PLAN " != *" bluez "* ]] || sudo -n systemctl enable --now bluetooth.service || true
+    # NetworkManager теж: без нього меню Wi-Fi порожнє. Якщо мережею вже хтось керує, не чіпаємо, щоб не обірвати зв'язок
+    [[ " $PLAN " != *" networkmanager "* ]] || systemctl is-active -q systemd-networkd iwd dhcpcd connman || sudo -n systemctl enable --now NetworkManager.service || true
 }
 clone() { # у тимчасову теку поряд: обірване завантаження не лишає половини
     mkdir -p "$(dirname "$2")"; rm -rf "$2.part"
