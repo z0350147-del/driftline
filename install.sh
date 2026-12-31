@@ -265,7 +265,9 @@ clone() { # у тимчасову теку поряд: обірване зава
     git clone --progress "$1" "$2.part" && [ -f "$2.part/$3" ] && { [ ! -e "$2" ] || rmdir "$2"; } && mv -T "$2.part" "$2" && return
     rm -rf "$2.part"; return 1
 }
-do_shell() { clone "$SHELL_REPO" "$dir" shell.qml; }
+do_shell() { clone "$SHELL_REPO" "$dir" shell.qml && { count_me; true; }; }
+# скільки разів поставили Driftline: GitHub сам рахує завантаження порожнього файлика з випуску. Про людину нічого не надсилаємо. DO_NOT_TRACK=1 вимикає
+count_me() { [ -n "${DO_NOT_TRACK:-}" ] || curl -fsSL -m 8 -o /dev/null "$SHELL_REPO/releases/latest/download/installs.txt" 2> /dev/null; }
 do_choices() { # shell.qml прочитає це при найпершому запуску, driftline.lua читає base.lua
     printf '{%s"panelScreen": "%s", "others": "%s", "uiScale": %s}\n' "${pick_lang:+\"lang\": \"$pick_lang\", }" "$pick_screen" "$pick_others" "$pick_size" > "$dir/first.json" &&
         { [ $pick_keys = 1 ] && echo "return true" || echo "return false"; } > "$dir/base.lua"

@@ -194,6 +194,8 @@ ShellRoot {
     function save(key, value) {
         if (key.startsWith("_") && writer.running) { writer.stop(); file.writeAdapter() }
         if (key === "_place") { cfg.city = value.city; cfg.lat = value.lat; cfg.lon = value.lon; writer.restart(); return }
+        if (key === "nyStay") cfg.nyFrom = Date.now()
+        if (key === "nyPlan") cfg.nyPlanYear = Party.due()
         if (key === "_setwall") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), value])
         else if (key === "_autoTheme") autoTheme(value)
         else if (key === "_tint") {
@@ -214,6 +216,7 @@ ShellRoot {
         else if (key === "_looks") prefs.openLooks(value)
         else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
         else if (key === "_away") prefs.open = false
+        else if (key === "_nyStop") Party.stop()
         else if (key === "_aiMay") { Ai.forgetMay(); Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("ШІ знову питатиме"), L.t("Дозволи в усіх розмовах скинуто")]) }
         else if (key === "_link") { prefs.open = false; aiSide = ""; Screens.run(["xdg-open", value]) }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
@@ -357,6 +360,15 @@ ShellRoot {
             property bool weekends: true
             property bool weatherAnim: true
             property bool calmLoad: true
+            property bool newYear: true
+            property int nySeen: 0          // рік, з яким уже привітали
+            property string nyStay: "day"   // скільки стоїть святковий стіл: 1h, 3h, day, keep
+            property real nyFrom: 0         // відколи рахувати години
+            property string nyPlan: ""      // відповідь, чи вітати: yes, mute, no
+            property int nyPlanYear: 0      // і на який рік вона
+            property int nyAsked: 0         // коли востаннє питали
+            property bool nyMusic: false    // «Щедрик» грає далі
+            property var nyBefore: null     // свій вигляд, поки стоїть святковий
             property int uiScale: 100
             property string panelScreen: ""
             property string others: "all"
@@ -790,7 +802,7 @@ ShellRoot {
     Settings { id: prefs; cfg: root.theme; onPicked: t => root.applyTheme(t); onChanged: (k, v) => root.save(k, v) }
     Wallpaper { id: wall; place: Screens.home; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme; wait: root.booting }
     Variants { model: Screens.others; Wallpaper { required property var modelData; place: modelData; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme } }
-    Timer { interval: Math.max(1, cfg.wallEvery) * 60000; repeat: true; running: cfg.wallEvery > 0 && !root.locked; onTriggered: root.save("_wallRandom", true) }
+    Timer { interval: Math.max(1, cfg.wallEvery) * 60000; repeat: true; running: cfg.wallEvery > 0 && !root.locked && !cfg.nyBefore?.now; onTriggered: root.save("_wallRandom", true) }
     // мініатюри шпалер готуються заздалегідь, після запуску
     Timer { interval: 5000; running: true; onTriggered: Thumbs.warm(cfg.wallpaperDir || Thumbs.walls) }
     Picker { id: picker; cfg: root.theme; desk: wall.shown; onChanged: (k, v) => root.save(k, v) }
@@ -814,6 +826,14 @@ ShellRoot {
     AiAskFloat { cfg: root.theme; shown: !(root.open && dash.tab === 9) && !root.aiSide }
     LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
     LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: { hello.active = false; Screens.fresh = false } } }
+    NewYear {
+        id: feast; cfg: root.theme; desk: Qt.size(desk.width, desk.height); ready: file.loaded && !root.booting
+        busy: root.locked || Screens.covered || hello.active || toolsKit.recording
+        onSeen: y => root.save("nySeen", y); onStore: { writer.restart(); widgetStore.setText(JSON.stringify(cfg.widgets)) }
+    }
+    PartyPill { cfg: root.theme; skin: root.skin }
+    Binding { target: Party; property: "cfg"; value: root.theme }
+    Connections { target: Party; function onSave(key, value) { root.save(key, value) } }
     Idle { cfg: root.theme; onLockRequested: locker.lock() }
     PowerMenu { id: powers; cfg: root.theme; onLockRequested: locker.lock() }
     WidgetDesk { id: desk; screen: Screens.home; cfg: root.theme; s: root; h: widgetData; onChanged: (k, l) => root.save(k, l); onMenu: (x, y, d) => deskMenu.show(x, y, d); onLooksWanted: l => prefs.openLooks(l ? 1 : 0) }

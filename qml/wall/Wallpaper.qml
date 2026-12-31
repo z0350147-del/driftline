@@ -29,6 +29,15 @@ PanelWindow {
         scale: w.wait ? 1.14 : 1
         Behavior on scale { NumberAnimation { duration: 1700; easing.type: Easing.OutCubic } }
     }
+    // 1 січня: новорічна шпалера, а поверх сяйво, сніг і гірлянда. Обере людина іншу шпалеру, то лишиться її, лише святкова
+    Loader {
+        anchors.fill: parent; active: !!w.cfg.nyBefore?.now
+        sourceComponent: Item {
+            readonly property bool ours: w.cfg.nyBefore?.wall === w.cfg.wallpaper
+            Image { id: pic; anchors.fill: parent; visible: parent.ours; asynchronous: true; cache: false; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(w.width, w.height); source: parent.ours ? Qt.resolvedUrl("../../walls/newyear.jpg") : "" }
+            Feast { anchors.fill: parent; accent: w.cfg.color1; night: pic.visible && pic.status === Image.Ready ? 0.3 : 1 }
+        }
+    }
     function put() { fx.source = source ? "file://" + encodeURI(source).replace(/#/g, "%23").replace(/\?/g, "%3F") : "" }
     // коло й крапля починаються там, де курсор
     onSourceChanged: { if (cfg.wallFrom === "cursor" && String(fx.front.source) !== "") cursor.running = true; else { fx.origin = Qt.point(0.5, 0.5); put() } }

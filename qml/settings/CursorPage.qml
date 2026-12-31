@@ -51,14 +51,14 @@ Item {
         Image { anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900; source: Thumbs.url(p.cfg.wallpaper); opacity: 0.85 }
         // курсор ШІ сам ходить по шпалері: так його й буде видно
         AiArrow {
-            id: demo
+            id: sample
             visible: p.ai; cfg: p.cfg; x: 90; y: 66
-            SequentialAnimation { running: demo.visible && p.visible; loops: Animation.Infinite
-                ParallelAnimation { NumberAnimation { target: demo; property: "x"; to: 420; duration: 700; easing.type: Easing.InOutCubic } NumberAnimation { target: demo; property: "y"; to: 30; duration: 700; easing.type: Easing.InOutCubic } }
+            SequentialAnimation { running: sample.visible && p.visible; loops: Animation.Infinite
+                ParallelAnimation { NumberAnimation { target: sample; property: "x"; to: 420; duration: 700; easing.type: Easing.InOutCubic } NumberAnimation { target: sample; property: "y"; to: 30; duration: 700; easing.type: Easing.InOutCubic } }
                 PauseAnimation { duration: 500 }
-                ParallelAnimation { NumberAnimation { target: demo; property: "x"; to: 640; duration: 600; easing.type: Easing.InOutCubic } NumberAnimation { target: demo; property: "y"; to: 80; duration: 600; easing.type: Easing.InOutCubic } }
+                ParallelAnimation { NumberAnimation { target: sample; property: "x"; to: 640; duration: 600; easing.type: Easing.InOutCubic } NumberAnimation { target: sample; property: "y"; to: 80; duration: 600; easing.type: Easing.InOutCubic } }
                 PauseAnimation { duration: 500 }
-                ParallelAnimation { NumberAnimation { target: demo; property: "x"; to: 90; duration: 800; easing.type: Easing.InOutCubic } NumberAnimation { target: demo; property: "y"; to: 66; duration: 800; easing.type: Easing.InOutCubic } }
+                ParallelAnimation { NumberAnimation { target: sample; property: "x"; to: 90; duration: 800; easing.type: Easing.InOutCubic } NumberAnimation { target: sample; property: "y"; to: 66; duration: 800; easing.type: Easing.InOutCubic } }
                 PauseAnimation { duration: 400 }
             }
         }
