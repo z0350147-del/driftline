@@ -1,0 +1,262 @@
+# що ШІ вміє робити з робочим столом: вікна, програми, посилання, звук, музика, нагадування, сама панель.
+# Усе проходить через той самий дозвіл, що й решта (Hands.gate), вид «desk»
+import configparser, difflib, json, os, re, shutil, subprocess, time, urllib.parse
+import aifiles as F
+
+SHELL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+QUIET = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+LAT = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюяыэёъ", "a b v g g d e e zh z y i i i k l m n o p r s t u f h ts ch sh sch - yu ya y e e -".split()))
+
+
+BROWSERS = ("firefox", "zen", "librewolf", "brave", "chrom", "vivaldi", "opera", "edge", "floorp", "waterfox")
+TERMINALS = ("kitty", "foot", "ghostty", "alacritty", "wezterm", "konsole", "ptyxis", "term")
+
+
+def flat(t):
+    """Назва без регістру, пробілів і різниці між абетками: «Телеграм» і Telegram мають зійтись."""
+    return re.sub(r"[^a-z0-9]", "", "".join(LAT.get(c, c) for c in t.lower()))
+
+
+def near(want, names):
+    """Наскільки назва схожа на одну з даних: 0…1."""
+    a = flat(want); best = 0.0
+    if not a: return 0.0
+    for n in names:
+        b = flat(n)
+        if not b: continue
+        if a == b: return 1.0
+        if len(a) > 2 and a in b: best = max(best, 0.95)
+        elif len(b) > 3 and b in a: best = max(best, 0.85)
+        else: best = max(best, difflib.SequenceMatcher(None, a, b).ratio())
+    return best
+
+
+def out(*c, wait=10):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=wait)
+    except FileNotFoundError: raise F.No(f"{c[0]} is not installed on this computer.")
+
+
+def windows():
+    try: l = json.loads(out("hyprctl", "-j", "clients").stdout)
+    except ValueError: l = []
+    return sorted((w for w in l if w.get("mapped", True) and w.get("class")), key=lambda w: w.get("focusHistoryID", 99))
+
+
+def title(w): return F.plain(f"{w['class']}: {w.get('title', '')}")[:90]
+
+
+def listed(l): return "\n".join(f"- {title(w)} (workspace {w['workspace']['name']}{', focused' if w.get('focusHistoryID') == 0 else ''})" for w in l[:40]) or "No windows are open."
+
+
+def apps():
+    """Програми з меню: [(id, назви, Exec, клас вікна)]."""
+    home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    dirs = [home] + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") + [home + "/flatpak/exports/share", "/var/lib/flatpak/exports/share"]
+    got = {}
+    for d in dirs:
+        base = os.path.join(d, "applications")
+        for at, _, files in os.walk(base):
+            for f in files:
+                key = os.path.relpath(os.path.join(at, f), base).replace("/", "-")
+                if not f.endswith(".desktop") or key in got: continue
+                c = configparser.RawConfigParser(strict=False, interpolation=None); c.optionxform = str
+                try: c.read(os.path.join(at, f), encoding="utf-8"); e = c["Desktop Entry"]
+                except (configparser.Error, KeyError, OSError, UnicodeError): continue
+                got[key] = None if e.get("NoDisplay", "").lower() == "true" or e.get("Hidden", "").lower() == "true" or e.get("Type", "Application") != "Application" else \
+                    (key[:-8], [v for k, v in e.items() if k == "Name" or k.startswith("Name[uk") or k == "GenericName"], e.get("Exec", ""), e.get("StartupWMClass", ""))
+    return [a for a in got.values() if a]
+
+
+class Desk:
+    def may_do(self, kind, path, *lines):
+        return self.gate("desk", F.plain(path)[:90], [["→", 0, F.plain(l)[:200]] for l in lines if l], {"desk": True}, show=kind)
+
+    def pick(self, name):
+        """Вікно за назвою; без назви те, що зараз активне."""
+        l = windows()
+        if not l: raise F.No("No windows are open.")
+        if not name.strip(): return next((w for w in l if w.get("focusHistoryID") == 0), l[0])
+        kind = {"browser": BROWSERS, "brauzer": BROWSERS, "terminal": TERMINALS}.get(flat(name))
+        if kind:
+            some = next((w for w in l if any(k in w["class"].lower() for k in kind)), None)
+            if some: return some
+        # за рівного збігу береться те, у якому людина була останньою
+        best = max(l, key=lambda w: (near(name, [w["class"], w["class"].split(".")[-1], w.get("initialTitle", "")]) + 0.001 * near(name, [w.get("title", "")]), -w.get("focusHistoryID", 99)))
+        if near(name, [best["class"], best["class"].split(".")[-1], best.get("initialTitle", "")]) >= 0.7: return best
+        best = max(l, key=lambda w: near(name, [w.get("title", "")]))
+        if near(name, [best.get("title", "")]) >= 0.7: return best
+        raise F.No("There is no window like that. Open windows, use one of these names:\n" + listed(l))
+
+    def window(self, action, name="", workspace=""):
+        """Закрити, показати, розгорнути, перенести: напряму через Hyprland, без пошуку хрестика на екрані."""
+        action = action.strip().lower()
+        acts = {"close": None, "focus": None, "list": None, "move": None, "minimize": None,
+                "fullscreen": 'fullscreen({ mode = "fullscreen", action = "toggle", window = %s })', "maximize": 'fullscreen({ mode = "maximized", action = "toggle", window = %s })',
+                "float": 'float({ action = "toggle", window = %s })', "center": "center({ window = %s })", "pin": "pin({ window = %s })",
+                "left": 'move({ direction = "l", window = %s })', "right": 'move({ direction = "r", window = %s })', "up": 'move({ direction = "u", window = %s })', "down": 'move({ direction = "d", window = %s })'}
+        if action not in acts: raise F.No("action is one of: " + ", ".join(acts))
+        if action == "list":
+            if not self.may_do("window", "", "list"): return F.NAY, None
+            return listed(windows()), None
+        every = action == "close" and name.strip().lower() in ("all", "*")
+        targets = windows() if every else [self.pick(name)]
+        if not targets: raise F.No("No windows are open.")
+        if action == "move" and not re.fullmatch(r"[1-9][0-9]?|empty|[em][+-]1", workspace.strip()): raise F.No("workspace is a number from 1, empty, e+1 (next) or e-1 (previous).")
+        w = targets[0]; name = title(w)
+        if not self.may_do("close" if action == "close" else "window", "" if every else name, *([title(x) for x in targets] if every else [action + (" → " + workspace if action == "move" else "")])): return F.NAY, None
+        self.still_wanted()
+        ref = json.dumps("address:" + w["address"])
+        did = {"kind": "window", "path": f"{action} · {'all' if every else name}"[:90]}
+        if action == "close":
+            for x in targets: F.dispatch("hl.dsp.window.close({ window = %s })" % json.dumps("address:" + x["address"]))
+            gone = {x["address"] for x in targets}
+            for _ in range(15):
+                time.sleep(0.1); left = [x for x in windows() if x["address"] in gone]
+                if not left: return "Closed.", did
+            return "Asked to close, but still open, probably asking about unsaved work or running programs:\n" + listed(left) + "\nTell the user, or look with see_screen. Do not force it.", did
+        if action == "focus": F.dispatch("hl.dsp.focus({ window = %s })" % ref)
+        elif action == "move":
+            to = workspace.strip(); F.dispatch("hl.dsp.window.move({ workspace = %s, follow = true, window = %s })" % (to if to.isdigit() else json.dumps(to), ref))
+        elif action == "minimize": F.dispatch('hl.dsp.window.move({ workspace = "special:magic", follow = false, window = %s })' % ref)
+        else: F.dispatch("hl.dsp.window." + acts[action] % ref)
+        return "Done." + (" It is hidden on the special workspace; focus brings it back." if action == "minimize" else ""), did
+
+    def workspace(self, to):
+        to = {"next": "e+1", "previous": "e-1", "prev": "e-1"}.get(to.strip().lower(), to.strip().lower())
+        if not re.fullmatch(r"[1-9][0-9]?|empty|e[+-]1", to): raise F.No("to is a number, next, previous or empty.")
+        if not self.may_do("window", "", "workspace " + to): return F.NAY, None
+        self.still_wanted(); F.dispatch("hl.dsp.focus({ workspace = %s })" % (to if to.isdigit() else json.dumps(to)))
+        return "Switched.", {"kind": "window", "path": "workspace " + to}
+
+    def open_app(self, name, new="no"):
+        """Програма з меню. Якщо її вікно вже є, просто показує його."""
+        if not name.strip(): raise F.No("Which program?")
+        plainly = {"browser": "browser", "brauzer": "browser", "terminal": "terminal", "files": "files", "filemanager": "files", "faily": "files", "failovyimenedzher": "files"}.get(flat(name))
+        app = None
+        if not plainly:
+            l = apps(); score = lambda a: max(near(name, a[1]), near(name, [a[0], a[0].split(".")[-1]]))
+            app = max(l, key=lambda a: (score(a), -len(a[1][0]) if a[1] else 0), default=None)
+            if not app or score(app) < 0.72:
+                close = sorted(l, key=lambda a: -score(a))[:12]
+                raise F.No("No such program in the menu. The closest names: " + ", ".join(a[1][0] for a in close if a[1]) + ". Use one of them, or tell the user it is not installed.")
+        shown = plainly or app[1][0]
+        if not self.may_do("app", shown): return F.NAY, None
+        self.still_wanted(); before = windows(); did = {"kind": "app", "path": F.plain(shown)[:80]}
+        if app and new.strip().lower() != "yes":
+            have = next((w for w in before if near(w["class"], [x for x in (app[0], app[0].split(".")[-1], app[3]) if x]) >= 0.85), None)
+            if have:
+                F.dispatch("hl.dsp.focus({ window = %s })" % json.dumps("address:" + have["address"])); return "It was already open, its window is in front now: " + title(have), did
+        if plainly: cmd = ["bash", os.path.join(SHELL, "scripts", "open.sh"), plainly]
+        else:
+            run = shutil.which("gtk-launch") or shutil.which("gtk4-launch")
+            cmd = [run, app[0]] if run else ["sh", "-c", re.sub(r"%[a-zA-Z]", "", app[2])]
+        subprocess.Popen(cmd, cwd=os.path.expanduser("~"), start_new_session=True, **QUIET)
+        known = {w["address"] for w in before}
+        for _ in range(40):
+            time.sleep(0.1); self.still_wanted()
+            w = next((w for w in windows() if w["address"] not in known), None)
+            if w: return "Opened: " + title(w), did
+        return "Started, but no window has appeared yet: it may still be loading or sits in the tray.", did
+
+    def open_link(self, url):
+        url = urllib.parse.quote(url.strip(), safe=":/?#[]@!$&()*+,;=%~-._")
+        if not re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", url): url = "https://" + url
+        if not re.fullmatch(r"https?://[^\s\"'<>\\]+", url): raise F.No("Only web addresses that start with http or https.")
+        if not self.may_do("link", url): return F.NAY, None
+        self.still_wanted(); subprocess.Popen(["xdg-open", url], cwd=os.path.expanduser("~"), start_new_session=True, **QUIET)
+        return "Opened in the browser.", {"kind": "link", "path": F.plain(url)[:80]}
+
+    def media(self, action):
+        acts = {"play": "play", "pause": "pause", "toggle": "play-pause", "next": "next", "previous": "previous", "stop": "stop", "now": ""}
+        action = action.strip().lower()
+        if action not in acts: raise F.No("action is one of: " + ", ".join(acts))
+        if not self.may_do("media", "", action): return F.NAY, None
+        if acts[action]:
+            self.still_wanted(); r = out("playerctl", acts[action])
+            if r.returncode: raise F.No("Nothing is playing. Open a player or a page with music first.")
+            time.sleep(0.3)
+        r = out("playerctl", "metadata", "--format", "{{status}}: {{artist}} - {{title}}")
+        return (r.stdout.strip() or "Nothing is playing."), ({"kind": "media", "path": action} if acts[action] else None)
+
+    def volume(self, change, what="sound"):
+        dev = {"sound": "@DEFAULT_AUDIO_SINK@", "microphone": "@DEFAULT_AUDIO_SOURCE@"}.get(what.strip().lower())
+        m = re.fullmatch(r"([+-]?)(\d{1,3})%?", change.strip()); c = change.strip().lower()
+        if not dev or not (m or c in ("mute", "unmute", "get")): raise F.No("change is a percent like 40, +10 or -10, or mute, unmute, get; what is sound or microphone.")
+        if not self.may_do("sound", "", f"{what} {c}"): return F.NAY, None
+        self.still_wanted()
+        if m: out("wpctl", "set-volume", "-l", "1", dev, f"{min(100, int(m[2]))}%{m[1]}"); 
+        elif c != "get": out("wpctl", "set-mute", dev, "1" if c == "mute" else "0")
+        return out("wpctl", "get-volume", dev).stdout.strip() or "Done.", (None if c == "get" else {"kind": "sound", "path": f"{what} {c}"})
+
+    def brightness(self, percent):
+        if not 1 <= percent <= 100: raise F.No("percent is from 1 to 100.")
+        if not self.may_do("sound", "", f"brightness {percent}%"): return F.NAY, None
+        r = out("brightnessctl", "-c", "backlight", "set", f"{percent}%")
+        if r.returncode: raise F.No("This monitor's brightness cannot be changed from here.")
+        return "Done.", {"kind": "sound", "path": f"brightness {percent}%"}
+
+    def driftline(self, action, minutes=0):
+        """Частини самої панелі, ті самі, що й на гарячих клавішах."""
+        acts = {"launcher": ("launcher", "toggle"), "emoji": ("launcher", "emoji"), "clipboard": ("clipboard", "toggle"), "wallpapers": ("wallpapers", "toggle"), "settings": ("settings", "toggle"),
+                "calendar": ("menu", "open", "1"), "weather": ("menu", "open", "2"), "notifications": ("menu", "open", "3"), "notes": ("menu", "open", "8"), "music": ("music", "toggle"), "tray": ("tray", "toggle"),
+                "screenshot": ("tools", "shotFull"), "screenshot_area": ("tools", "shot"), "record": ("tools", "record"), "text_from_screen": ("tools", "ocr"), "color_picker": ("tools", "color"),
+                "lock": ("lock", "lock"), "timer": ("island", "timer", str(minutes))}
+        action = action.strip().lower()
+        if action not in acts: raise F.No("action is one of: " + ", ".join(acts))
+        if action == "timer" and not 1 <= minutes <= 600: raise F.No("minutes is from 1 to 600.")
+        if not self.may_do("panel", "", action + (f" {minutes} min" if action == "timer" else "")): return F.NAY, None
+        self.still_wanted(); r = out("qs", "-p", SHELL, "ipc", "call", *acts[action])
+        if r.returncode: raise F.No("The panel did not answer.")
+        return "Done.", {"kind": "panel", "path": action}
+
+    def remind(self, text, minutes):
+        if not text.strip() or not 1 <= minutes <= 10080: raise F.No("Give the text and from 1 to 10080 minutes.")
+        if not self.may_do("remind", "", f"{minutes} min: {text}"): return F.NAY, None
+        r = out("systemd-run", "--user", "--collect", f"--on-active={minutes}m", "--timer-property=AccuracySec=1s", "--", "notify-send", "-a", "Driftline", "--", "⏰", text[:300])
+        if r.returncode: raise F.No("The reminder could not be set.")
+        return f"Set. A notification comes in {minutes} minutes, unless the computer is off by then.", {"kind": "remind", "path": F.plain(f"{minutes} min: {text}")[:80]}
+
+    def copy_text(self, text):
+        if not text or len(text) > 100_000: raise F.No("Nothing to copy, or too much.")
+        if not self.may_do("copy", "", *text.split("\n")[:20]): return F.NAY, None
+        subprocess.run(["wl-copy"], input=text.encode(), timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return "Copied to the clipboard.", {"kind": "copy", "path": F.plain(text.split("\n")[0])[:80]}
+
+    def computer_info(self):
+        if not self.may_do("info", "", "CPU, RAM, disk, battery, network"): return F.NAY, None
+        got = [time.strftime("Time: %A, %d %B %Y, %H:%M")]
+        mem = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo") if ":" in l}
+        got.append("Memory: %.1f of %.1f GB used" % ((mem["MemTotal"] - mem["MemAvailable"]) / 1048576, mem["MemTotal"] / 1048576))
+        got.append("Load: %s on %d cores; uptime %.1f h" % (open("/proc/loadavg").read().split()[0], os.cpu_count(), float(open("/proc/uptime").read().split()[0]) / 3600))
+        d = shutil.disk_usage(os.path.expanduser("~")); got.append("Home disk: %.0f of %.0f GB free" % (d.free / 1e9, d.total / 1e9))
+        try:
+            for b in os.listdir("/sys/class/power_supply"):
+                p = f"/sys/class/power_supply/{b}/"
+                if b.startswith("BAT"): got.append(f"Battery: {open(p + 'capacity').read().strip()}%, {open(p + 'status').read().strip()}")
+        except OSError: pass
+        top = out("ps", "axo", "comm,rss", "--sort=-rss", "--no-headers").stdout.splitlines()[:5]
+        got.append("Most memory: " + ", ".join("%s %d MB" % (l.rsplit(None, 1)[0].strip(), int(l.rsplit(None, 1)[1]) / 1024) for l in top))
+        return "\n".join(got), None
+
+    def wait(self, seconds):
+        """Дати сторінці чи програмі завантажитись."""
+        for _ in range(max(1, min(10, seconds)) * 10): time.sleep(0.1); self.still_wanted()
+        return "Waited."
+
+
+S = lambda t: {"type": "string", "description": t}
+N = lambda t: {"type": "integer", "description": t}
+TOOLS = [
+    ("window", "Close, show or arrange windows, at once and without the mouse. Always use this to close a window or program, never a click on its cross or a shortcut.", {"action": S("close, focus, list, fullscreen, maximize, minimize, float, center, pin, move (to a workspace), left, right, up or down. fullscreen, maximize, float and pin switch on and off."), "name": S("Program or window title, e.g. Telegram. Leave out for the window in use. With close, all closes every window."), "workspace": S("For move: a number, empty, e+1 or e-1.")}, ["action"]),
+    ("workspace", "Go to another workspace (virtual desktop).", {"to": S("A number, next, previous or empty.")}, ["to"]),
+    ("open_app", "Start a program from the menu, or bring its window to the front if it is open. Better than run_command for this.", {"name": S("Its real name, e.g. Telegram, Steam, Firefox; or browser, terminal, files."), "new": S("yes to open one more window.")}, ["name"]),
+    ("open_link", "Open a web page in the browser. To search, open the search address, e.g. https://www.google.com/search?q=… or https://www.youtube.com/results?search_query=…", {"url": S("The address.")}, ["url"]),
+    ("media", "Control the music or video that is playing.", {"action": S("play, pause, toggle, next, previous, stop, or now to learn what is playing.")}, ["action"]),
+    ("volume", "Change or read the volume of the sound or the microphone.", {"change": S("A percent like 40, +10 or -10; mute, unmute or get."), "what": S("sound (default) or microphone.")}, ["change"]),
+    ("brightness", "Set the brightness of a laptop screen.", {"percent": N("From 1 to 100.")}, ["percent"]),
+    ("driftline", "Use a part of the Driftline panel.", {"action": S("launcher, emoji, clipboard, wallpapers, settings, calendar, weather, notifications, notes, music, tray, screenshot, screenshot_area, record, text_from_screen, color_picker, lock (the screen) or timer."), "minutes": N("For timer.")}, ["action"]),
+    ("remind", "Remind the user with a notification later.", {"text": S("What to remind about."), "minutes": N("In how many minutes.")}, ["text", "minutes"]),
+    ("copy_text", "Put text into the clipboard for the user.", {"text": S("The text.")}, ["text"]),
+    ("computer_info", "Time, memory, load, disk, battery and the heaviest programs.", {}, []),
+    ("wait", "Wait for a page or program to load.", {"seconds": N("From 1 to 10.")}, ["seconds"]),
+]

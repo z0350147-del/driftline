@@ -29,6 +29,11 @@ Singleton {
     property string pile: ""
     property int edge: 0            // скільки щаблів ще проступає на краю
     property bool over: false       // модель закінчила, лишилось додрукувати
+    // з налаштувань: ніколи не питати; і навіть про те, чого не повернути
+    property bool free4: false
+    property bool risky: false
+    property bool narrate: true
+    property string tone: "Kore"
     property string spoken: ""       // говоримо голосом (мова панелі): відповідь коротка, бо її читають уголос
     property bool sending: false    // щойно надіслали: репліка вистрибує
     property var pending: []        // розмови з наступними повідомленнями; після відповіді запускаємо їх самі
@@ -51,7 +56,8 @@ Singleton {
     readonly property var may: chat?.may ?? ({})
     readonly property var free: {
         const l = []
-        if (may.screen) l.push(L.t("екран")); if (may.input) l.push(L.t("миша й клавіатура")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення"))
+        if (free4) return [L.t("усе (з налаштувань)")]
+        if (may.screen) l.push(L.t("екран")); if (may.input) l.push(L.t("миша й клавіатура")); if (may.desk) l.push(L.t("вікна й програми")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення"))
         return l.concat((may.out ?? []).concat(may.key ?? []).filter((x, i, all) => all.indexOf(x) === i).map(near))
     }
     signal joined()                 // ключ підійшов
@@ -69,7 +75,16 @@ Singleton {
     function near(d) { const h = Quickshell.env("HOME"); return d === h ? "~" : d.startsWith(h + "/") ? "~" + d.slice(h.length) : d }
     function give(d) { if (busy) return; if (!chat) fresh(); const id = cur; chats = chats.map(c => c.id === id ? Object.assign({}, c, { dir: d }) : c); saver.restart() }
     function allowed(id, may) { chats = chats.map(c => c.id === id ? Object.assign({}, c, { may: may }) : c); saver.restart() }
+    function forgetMay() { chats = chats.map(c => Object.assign({}, c, { may: {} })); saver.restart() }
     function askAgain() { if (!busy) allowed(cur, {}) }
+    readonly property var all4: ({ screen: true, input: true, desk: true, run: true, edit: true, "delete": true, move: true })
+    function allow(may) { return free4 ? Object.assign({}, may, all4) : may }
+    // «ніколи не питати»: відповідаємо самі. Небезпечне й секретне лише з другим перемикачем
+    function silent(d) {
+        if (!free4 || (!risky && (d.danger || d.grant?.key))) return false
+        const to = voiceLive ? voice : talk
+        to.write(JSON.stringify({ ask: d.ask, ok: true, always: false }) + "\n"); return true
+    }
     function reply(ok, always) {
         if (!asking) return
         if (ok && always) {
@@ -115,7 +130,7 @@ Singleton {
         live = pile = step = ""; asking = null; did = []; edge = 0; over = false; busyIn = id; busy = true; talk.ended = false
         const c = chats.find(c => c.id === id)
         const l = history(c)
-        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may, voice: spoken || undefined }); talk.running = true
+        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: allow(c.may), voice: spoken || undefined }); talk.running = true
     }
     function history(c) {
         // порожні й невдалі відповіді не посилаємо; двоє «user» поспіль зливаємо
@@ -190,9 +205,9 @@ Singleton {
 
     // запит дозволу, знімок, курсор і кроки: однаково для чату й живого голосу
     function work(d) {
-        if (d.ask) { asking = d; step = ""; asked() }
+        if (d.ask) { if (!silent(d)) { asking = d; step = ""; asked() } }
         // меню закрите: чекати, доки воно сховається, нема чого
-        else if (d.shoot === true) { step = L.t("Працює з екраном"); veil.interval = menuOpen ? 600 : 180; hide(); veil.restart() }
+        else if (d.shoot === true) { step = L.t("Працює з екраном"); veil.interval = menuOpen ? 600 : 90; hide(); veil.restart() }
         else if (d.cancel) { if (asking) reply(false, false); step = "" }
         else if (d.shoot === false) unveil()
         else if (d.point !== undefined) point(d.point)
@@ -209,12 +224,12 @@ Singleton {
     property real level: 0          // гучність мікрофона, 0…1
     signal liveFailed()             // не з'єдналось: вкладка слухає по-старому
     function talkStart(lang) {
-        if (!ready || by !== "gemini" || voiceLive || voice.running) return false
+        if (!ready || voiceLive || voice.running) return false
         if (busy) stop()
         if (!chat) fresh()
         live = pile = step = heard = ""; asking = null; did = []; edge = 0; over = false; busyIn = cur
         const c = chats.find(c => c.id === cur)
-        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: c.may, lang: lang })
+        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate }); voice.who = by
         liveUp = false; vstate = "start"; voiceLive = true; busy = true; voice.running = true
         return true
     }
@@ -241,7 +256,8 @@ Singleton {
     Process {
         id: voice
         property string query
-        command: ["python3", Quickshell.shellPath("scripts/live.py")]; stdinEnabled: true
+        property string who: "gemini"
+        command: ["python3", Quickshell.shellPath("scripts/live.py"), who]; stdinEnabled: true
         onStarted: { write(query + "\n"); query = "" }
         stdout: SplitParser { onRead: line => {
             if (!a.voiceLive) return
@@ -260,7 +276,7 @@ Singleton {
     }
     function shush() { if (voiceLive) voice.signal(10) }      // перебити кнопкою
     function doing(what, path) {
-        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), scroll: L.t("Гортає"), type_text: L.t("Друкує"), open_chat: L.t("Відкриває чат") + " " + path, press_keys: L.t("Натискає клавіші"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
+        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), scroll: L.t("Гортає"), type_text: L.t("Друкує"), open_chat: L.t("Відкриває чат") + " " + path, press_keys: L.t("Натискає клавіші"), window: L.t("Керує вікнами"), workspace: L.t("Керує вікнами"), open_app: L.t("Відкриває") + " " + path, open_link: L.t("Відкриває сторінку"), media: L.t("Керує музикою"), volume: L.t("Міняє звук"), brightness: L.t("Міняє яскравість"), driftline: L.t("Керує панеллю"), remind: L.t("Ставить нагадування"), copy_text: L.t("Копіює"), computer_info: L.t("Дивиться стан комп’ютера"), wait: L.t("Чекає"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
     }
     // повернути файли, як були до відповіді номер at
     function undo(at) {

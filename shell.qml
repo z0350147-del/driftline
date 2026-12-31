@@ -203,6 +203,7 @@ ShellRoot {
         else if (key === "_looks") prefs.openLooks(value)
         else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
         else if (key === "_away") prefs.open = false
+        else if (key === "_aiMay") { Ai.forgetMay(); Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("ШІ знову питатиме"), L.t("Дозволи в усіх розмовах скинуто")]) }
         else if (key === "_link") { prefs.open = false; Screens.run(["xdg-open", value]) }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
         else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), "--random"])
@@ -216,7 +217,7 @@ ShellRoot {
         }
         else if (key === "_presetLoad") { const d = cfg.presets[value].data; for (const k in d) if (d[k] !== undefined) cfg[k] = d[k]; writer.restart() }
         else if (key === "_presetDel") { cfg.presets = cfg.presets.filter((p, i) => i !== value); writer.restart() }
-        else { cfg[key] = value; writer.restart() }
+        else { cfg[key] = value; if (key === "aiFree" && !value) cfg.aiRisky = false; writer.restart() }
         if (key === "widgets" || key === "_presetLoad") widgetStore.setText(JSON.stringify(cfg.widgets))
         if (key === "uiScale") Screens.check(21)
         if (key === "notifTone") Quickshell.execDetached(["pw-play", Quickshell.shellPath("assets/tones/" + value + ".wav")])
@@ -434,6 +435,10 @@ ShellRoot {
             property string aiCursorColor: "auto"
             property real aiCursorSize: 1
             property bool aiCursorName: true
+            property bool aiFree: false         // ШІ ніколи не питає дозволу
+            property bool aiRisky: false        // навіть про небезпечне
+            property bool aiNarrate: true
+            property string aiTone: "Kore"
             property bool driftTerm: false
             property bool aiTab: true           // вкладка «ШІ» в меню
             property var menuOrder: [0, 1, 2, 3, 8, 9, 4]   // порядок вкладок меню, див. MenuKit
@@ -739,6 +744,10 @@ ShellRoot {
     // анімація при запуску, після неї вікно знищується
     AiCursor { cfg: root.theme }
     Binding { target: Ai; property: "menuOpen"; value: root.open }
+    Binding { target: Ai; property: "free4"; value: cfg.aiFree }
+    Binding { target: Ai; property: "risky"; value: cfg.aiFree && cfg.aiRisky }
+    Binding { target: Ai; property: "narrate"; value: cfg.aiNarrate }
+    Binding { target: Ai; property: "tone"; value: cfg.aiTone }
     AiAskFloat { cfg: root.theme; shown: !(root.open && dash.tab === 9) }
     LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
     LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: { hello.active = false; Screens.fresh = false } } }

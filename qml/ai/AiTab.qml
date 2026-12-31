@@ -33,7 +33,7 @@ Item {
     property bool told: false
     function tell() {
         // жива розмова міняє стан щосекунди: острів каже лише про початок і кінець, а не скаче
-        if (Ai.voiceLive) { if (!told) { told = true; Ai.voiceState("Gemini Live") } return }
+        if (Ai.voiceLive) { if (!told) { told = true; Ai.voiceState(L.t("Жива розмова") + " · " + (Ai.who[Ai.by]?.name ?? "")) } return }
         told = false
         const t = ({ listen: L.t("Слухаю…"), work: Ai.voiceLive ? L.t("Працюю…") : L.t("Розпізнаю…"), wait: L.t("Думаю…"), speak: L.t("Відповідаю…") })[mood]
         Ai.voiceState(t ?? L.t("Розмову завершено"))
@@ -383,7 +383,7 @@ Item {
                         if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { e.accepted = true; n.go() }
                     }
                     onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < ef.contentY) ef.contentY = r.y; else if (r.y + r.height > ef.contentY + ef.height) ef.contentY = r.y + r.height - ef.height }
-                    T { visible: edit.text === ""; text: n.mood === "listen" ? (Ai.voiceLive ? L.t("Слухаю…") + " · Gemini Live" : L.t("Слухаю… зроби паузу, і я відповім")) : n.mood === "work" ? (Ai.voiceLive ? L.t("Працюю…") : L.t("Розпізнаю…")) : n.mood === "wait" ? L.t("Думаю…") : n.mood === "speak" ? L.t("Відповідаю… можна перебити") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
+                    T { visible: edit.text === ""; text: n.mood === "listen" ? (Ai.voiceLive ? L.t("Слухаю…") + " · " + (Ai.who[Ai.by]?.name ?? "") : L.t("Слухаю… зроби паузу, і я відповім")) : n.mood === "work" ? (Ai.voiceLive ? L.t("Працюю…") : L.t("Розпізнаю…")) : n.mood === "wait" ? L.t("Думаю…") : n.mood === "speak" ? L.t("Відповідаю… можна перебити") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
                 }
             }
             Row {

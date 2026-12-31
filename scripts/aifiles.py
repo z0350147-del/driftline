@@ -2,7 +2,7 @@
 # «Не питати знову» діє лише в тій розмові, де його натиснули. Попередній вміст змінених і видалених файлів лягає в копію
 import concurrent.futures, contextlib
 import base64, difflib, fnmatch, hashlib, json, os, re, shutil, signal, stat, subprocess, tempfile, time
-import vptr
+import aidesk, vptr
 
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "driftline")
 UNDO = os.path.join(STATE, "ai-undo")
@@ -54,16 +54,17 @@ def folder(path):
     return root if os.path.isdir(root) and (not wide(root) or root == home()) else None
 
 
-class Hands:
+class Hands(aidesk.Desk):
     def __init__(self, root, may, ask, shoot, point=lambda p: None):
         self.point, self.view = point, None
         self.grid = None      # Gemini дає координати не пікселями, а в шкалі 0–1000
         self.fresh = False      # чи бачив екран, відколи людина щось попросила
         self.shot = self.seek = None      # останній знімок і «де на ньому ось це» (сильніше, ніж вгадати координати)
+        self.chats = None      # пошук чату разом із полем вводу
         self.dropped = lambda: False      # людина перебила й попросила інше
         self.root, self.base, self.ask, self.shoot = root, root or home(), ask, shoot
         may = may if isinstance(may, dict) else {}
-        self.may = {k: True for k in ("edit", "delete", "move", "run", "screen", "input") if may.get(k) is True}
+        self.may = {k: True for k in ("edit", "delete", "move", "run", "screen", "input", "desk") if may.get(k) is True}
         self.may.update({k: [x for x in may.get(k) or [] if isinstance(x, str)] for k in ("out", "key")})
         self.seen = set()    # що вже дозволили відкрити в цій відповіді
 
@@ -319,7 +320,7 @@ class Hands:
         self.still_wanted()
         if subprocess.run(["hyprctl", "locked"], capture_output=True, timeout=10).stdout.strip() == b"true": raise No("The screen is locked.")
 
-    def window(self):
+    def active(self):
         w = hypr_json("activewindow")
         if not w.get("address"): raise No("No window is focused. Ask the user to click into the right one, or click it first.")
         return w
@@ -369,7 +370,7 @@ class Hands:
     def open_chat(self, name, message="", send="yes"):
         """Чат і повідомлення однією дією: без кола через модель після кожного кроку, тому швидко."""
         if not name.strip() or len(message) > 4000 or "\0" in message: raise No("Give the chat name and at most 4000 characters.")
-        if not self.seek: raise No("Use see_screen and click instead.")
+        if not self.chats: raise No("Use see_screen and click instead.")
         self.screen_ready()
         mon = self.monitor(self.view[0] if self.view else "")[0]
         if not self.gate("screen", mon["name"], [], {"screen": True}): return NAY, None
@@ -380,7 +381,7 @@ class Hands:
         def see():
             self.snap(mon); return self.shot
         def ask(shot):
-            got = self.seek.chat(shot, name); self.still_wanted()
+            got = self.chats(shot, name); self.still_wanted()
             if got is None: raise No("The search on the screen did not answer. Use see_screen and click instead.")
             return got
         def hit(spot):
@@ -395,10 +396,10 @@ class Hands:
             if not now["row"]: raise No("No chat with that name is visible in a chat list. Look with see_screen: open the messenger, scroll or search, then call this again.")
             hit(now["row"])
             if message:
-                time.sleep(0.25); shot = see(); field = now["input"]
+                time.sleep(0.15); shot = see(); field = now["input"]
                 # поки перевіряється ім'я вгорі, уже стаємо в поле вводу: саме по собі це нічого не пише
                 with concurrent.futures.ThreadPoolExecutor(1) as pool:
-                    later = pool.submit(self.seek.chat, shot, name)
+                    later = pool.submit(self.chats, shot, name)
                     if field: hit(field)
                     now = later.result()
                 self.still_wanted()
@@ -414,25 +415,25 @@ class Hands:
         self.shoot(True)
         try:
             self.screen_ready()
-            if terminal(self.window()): raise No("A terminal is focused, nothing was typed.")
+            if terminal(self.active()): raise No("A terminal is focused, nothing was typed.")
             with keyboard() as k:
                 k.type(message, vptr.Keyboard.MODS["SHIFT"])
                 if go: time.sleep(0.05); self.still_wanted(); k.press("Return", [])
         finally: self.shoot(False)
         trace("chat", name, now["title"], "sent" if go else "draft", "%.1fs" % (time.monotonic() - began))
-        return self.after(("Sent the message to «%s»." if go else "Typed the message to «%s», not sent.") % now["title"]), {"kind": "type", "path": plain(name + ": " + message.split("\n")[0])[:80]}
+        return ("Sent the message to «%s»." if go else "Typed the message to «%s», not sent.") % now["title"], {"kind": "type", "path": plain(name + ": " + message.split("\n")[0])[:80]}
 
     def into(self, lines, show, text=""):
         """Дозвіл на клавіші в активному вікні. Термінал виконує все набране, тому там потрібен і дозвіл на команди."""
         self.screen_ready()
-        w = self.window(); term = terminal(w)
+        w = self.active(); term = terminal(w)
         risky = term and bool(DANGER.search(text))
         grant = {} if risky else {"input": True, "run": True} if term else {"input": True}
         if not self.gate("input", plain(w.get("title") or w.get("class", ""))[:80], lines, grant, show=show, **({"danger": True} if risky else {})): return None
         self.shoot(True)
         try:
             self.screen_ready()
-            if self.window()["address"] != w["address"]: raise No("Another window got focus while the user was deciding. Nothing was sent.")
+            if self.active()["address"] != w["address"]: raise No("Another window got focus while the user was deciding. Nothing was sent.")
             yield w, term
         finally: self.shoot(False)
 
@@ -503,8 +504,8 @@ def pointer(x, y):
     move = lambda x, y: dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (x, y))
     # не смикаємо курсор з-під руки: чекаємо, доки людина перестане ним водити
     was = hypr_json("cursorpos")
-    for _ in range(20):
-        time.sleep(0.1); now = hypr_json("cursorpos")
+    for _ in range(40):
+        time.sleep(0.05); now = hypr_json("cursorpos")
         if now == was: break
         was = now
     hidden, follow = option("cursor:invisible"), option("input:follow_mouse", "int")
@@ -527,8 +528,9 @@ def pointer(x, y):
 
 def press(x, y, button, times):
     with pointer(x, y) as p:
-        for _ in range(times):
-            p.button(button, True); time.sleep(0.06); p.button(button, False); time.sleep(0.09)
+        for i in range(times):
+            if i: time.sleep(0.09)
+            p.button(button, True); time.sleep(0.05); p.button(button, False)
 
 
 class Picture(str):
@@ -654,17 +656,18 @@ TOOLS = [
     ("write_file", "Create a file, or replace a whole file. For a small change in an existing file use edit_file. The user can undo it.", {"path": P, "content": {"type": "string", "description": "The complete new text of the file."}}, ["path", "content"]),
     ("move_file", "Rename or move a file or folder. The user can undo it.", {"path": P, "to": {"type": "string", "description": "New path."}}, ["path", "to"]),
     ("delete_file", "Delete a file or folder. The user can undo it, so prefer it to rm.", {"path": P}, ["path"]),
-]
+] + aidesk.TOOLS
 
 
-def tools(grid=None):
+def tools(grid=None, chats=False):
     """Той самий список, але клац описаний у тих координатах, які розуміє модель."""
-    if not grid: return [t for t in TOOLS if t[0] != "open_chat"]      # без пошуку на знімку вона не працює
+    all_ = [t for t in TOOLS if chats or t[0] != "open_chat"]      # без пошуку на знімку вона не працює
+    if not grid: return all_
     def fix(t):
         if t[0] not in ("click", "scroll"): return t
         return (t[0], t[1].replace("x and y as for click.", "") + f" x and y are from 0 to {grid} across the width and height of the last see_screen picture.",
                 dict(t[2], x={"type": "integer", "description": f"0 is the left edge, {grid} the right."}, y={"type": "integer", "description": f"0 is the top, {grid} the bottom."}), t[3])
-    return [fix(t) for t in TOOLS]
+    return [fix(t) for t in all_]
 
 def schema(t): return {"type": "object", "properties": t[2], "required": t[3], "additionalProperties": False}
 

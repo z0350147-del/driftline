@@ -16,7 +16,7 @@ Rectangle {
     function type(t) { field.forceActiveFocus(); field.text += t; Sfx.key(false) }
     width: 220; color: Theme.fade(0.04)
 
-    readonly property int rowH: 24
+    readonly property int rowH: 23
     function rowY(p) {
         let y = 0
         for (const g of SettingsKit.groups) { y += 20; for (const q of g[1]) { if (q === p) return y; y += rowH } y += 4 }

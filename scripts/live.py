@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Жива розмова голосом із Gemini Live: мікрофон іде прямо в модель, а її голос грає, щойно прийшов.
+"""Жива розмова голосом. live.py gemini: мікрофон іде прямо в модель (Gemini Live), а її голос грає, щойно прийшов.
+live.py claude | openai | ollama: те саме для решти робить talk.py.
 Інструменти й дозволи ті самі, що в чаті (ai.py, aifiles.py).
-stdin: перший рядок {"talk", "dir", "may", "lang"}, далі відповіді на запити дозволу.
+stdin: перший рядок {"talk", "dir", "may", "lang", "voice", "narrate", "model"}, далі відповіді на запити дозволу.
 stdout рядками JSON: ready, state, level, heard, t, turn, cut, idle, а також ask, step, did, shoot, point, error."""
 import sys
 sys.dont_write_bytecode = True
@@ -22,7 +23,7 @@ def say(**o):
 ai.say = say
 
 sock = None
-playing = queue.Queue()
+playing = queue.Queue()     # звук 24 кГц або (частота, звук)
 work = queue.Queue()
 until = 0.0           # доки ще звучить уже віддане в динаміки
 player = None
@@ -31,6 +32,9 @@ mute = False          # перебили: решту цієї відповіді
 generating = False    # модель ще шле відповідь
 busy = 0              # скільки інструментів зараз у роботі
 cancelled = set()     # виклики, які людина перебила
+hold = 0.0            # людина заговорила посеред дії: до цієї миті нічого не натискаємо, раптом це «стоп»
+halted = None         # щойно зупинена дія й коли: сама собою вона не повториться
+since = ""            # що сказано після зупинки
 alive = True
 last = time.time()    # коли востаннє хтось говорив
 state = ""
@@ -88,6 +92,7 @@ def shut_up(*a):
 
 def speaker():
     global player, until
+    now = 24000
     while alive:
         try: d = playing.get(timeout=0.1)
         except queue.Empty:
@@ -95,9 +100,13 @@ def speaker():
             continue
         with plock:
             if mute: continue
+            rate, d = d if isinstance(d, tuple) else (24000, d)
+            if player and rate != now:      # інший голос: старий догравав би не з тією швидкістю
+                player.stdin.close(); player.wait(); player = None
             if not player or player.poll() is not None:
-                player = subprocess.Popen(["pw-play", "-P", NAME, *(["--target", "driftline_aec_sink"] if aec else []), "--raw", "--rate", "24000", "--channels", "1", "--format", "s16", "--latency", "60ms", "-"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            until = max(time.time(), until) + len(d) / 48000
+                now = rate
+                player = subprocess.Popen(["pw-play", "-P", NAME, *(["--target", "driftline_aec_sink"] if aec else []), "--raw", "--rate", str(rate), "--channels", "1", "--format", "s16", "--latency", "60ms", "-"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            until = max(time.time(), until) + len(d) / 2 / rate
             p = player
         try: p.stdin.write(d); p.stdin.flush()
         except (OSError, ValueError): pass
@@ -110,7 +119,7 @@ def send_audio(b): sock.send({"realtimeInput": {"audio": {"data": base64.b64enco
 
 def mic(rec):
     """Шле мікрофон. Поки модель говорить, її голос із динаміків не пускаємо назад: перебити можна, лише помітно гучніше."""
-    global mute, last
+    global mute, last, hold
     echo, run, kept, n, heard = 0.0, 0, [], 0, 0
     opened = 0.0     # доки голос іде в модель, хоч вона ще зайнята
     try:
@@ -129,19 +138,31 @@ def mic(rec):
                 else: run = max(0, run - 1); echo = max(v, echo * 0.98) if talking else echo
                 if run >= (3 if aec else 4):
                     if talking: mute = generating; silence_player(); say(cut=True); mood("listen")
+                    if busy: hold = time.time() + 1.5
                     opened = time.time() + 1.5
                     for x in kept: send_audio(x)
                     kept, run, last = [], 0, time.time()
                 else: send_audio(bytes(len(b)))
                 continue
             echo, run, kept, heard = 0.0, 0, [], 0
-            if time.time() < opened and v > 500: opened = time.time() + 1.5
+            if time.time() < opened and v > 500:
+                opened = time.time() + 1.5
+                if busy: hold = max(hold, time.time() + 0.8)
             send_audio(b)
     except (OSError, ws.Closed): pass
 
+def gone(cid):
+    """Чи цю дію вже зупинили. Поки людина говорить, чекаємо, що вона скаже."""
+    while time.time() < hold and cid not in cancelled: time.sleep(0.03)
+    return cid in cancelled
+
+def again(name, args):
+    """Модель недочула «стоп» і береться за те саме знову."""
+    return bool(halted) and halted[0] == (name, json.dumps(args, sort_keys=True)) and time.time() - halted[1] < 25 and len(since.split()) < 3
+
 def hands_on(hands):
     """Інструменти по черзі, в окремій нитці: поки людина думає над дозволом, зв'язок живе."""
-    global busy, last
+    global busy, last, halted, since
     while alive:
         c = work.get()
         name, args, cid = c.get("name"), c.get("args") or {}, c.get("id")
@@ -150,9 +171,11 @@ def hands_on(hands):
             if not busy: mood("listen")
             continue
         if name == "end_conversation": say(idle=True); stop()
-        hands.dropped = lambda: cid in cancelled
-        say(step=name, path=str(args.get("command") or args.get("path") or args.get("text") or args.get("name") or "")[:200])
-        text, bad, did = aifiles.run(hands, name, args)
+        hands.dropped = lambda: gone(cid)
+        say(step=name, path=str(args.get("command") or args.get("path") or args.get("text") or args.get("name") or args.get("url") or "")[:200])
+        if again(name, args): text, bad, did = "The user has just stopped exactly this. Do not do it. Say in two or three words that you stopped and wait.", True, None
+        else: text, bad, did = aifiles.run(hands, name, args)
+        if cid in cancelled: halted = ((name, json.dumps(args, sort_keys=True)), time.time())
         if did: say(did=did)
         r = {"id": cid, "name": name, "response": {"error" if bad else "result": str(text)}}
         if hasattr(text, "data"): r["parts"] = [{"inlineData": {"mimeType": "image/jpeg", "data": text.data}}]   # інакше знімка модель не бачить
@@ -195,16 +218,18 @@ def history(talk):
 
 END = {"name": "end_conversation", "behavior": "BLOCKING", "description": "Stop listening and end this voice conversation. Use it when the user tells you to switch off, be quiet, go away or says bye (вирубись, вимкнись, відключись, замовкни назовсім, бувай)."}
 
-def setup(model, system, turns, lang="uk"):
+VOICES = ("Kore", "Puck", "Aoede", "Charon", "Leda", "Fenrir")
+
+def setup(model, system, turns, lang="uk", voice="Kore"):
     # з підказкою мови слова розпізнаються помітно точніше (на перевірці 92% проти 80%)
     hint = {"languageCodes": [{"uk": "uk-UA", "de": "de-DE", "es": "es-ES", "pl": "pl-PL", "en": "en-US"}[lang]]} if lang in ("uk", "de", "es", "pl", "en") else {}
     s = {"model": "models/" + model,
-         "generationConfig": {"responseModalities": ["AUDIO"], "mediaResolution": "MEDIA_RESOLUTION_HIGH", "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}}},
+         "generationConfig": {"responseModalities": ["AUDIO"], "mediaResolution": "MEDIA_RESOLUTION_HIGH", "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice if voice in VOICES else "Kore"}}}},
          "systemInstruction": {"parts": [{"text": system}]},
          "realtimeInputConfig": {"automaticActivityDetection": {"prefixPaddingMs": 200, "silenceDurationMs": 350}},
          "inputAudioTranscription": hint, "outputAudioTranscription": {},
          "contextWindowCompression": {"slidingWindow": {}},
-         "tools": [{"functionDeclarations": [declare(t) for t in aifiles.tools(1000)] + [END]}]}
+         "tools": [{"functionDeclarations": [declare(t) for t in aifiles.tools(1000, True)] + [END]}]}
     if turns: s["historyConfig"] = {"initialHistoryInClientContent": True}
     return {"setup": s}
 
@@ -213,12 +238,12 @@ def declare(t):
     if t[2]: d["parameters"] = {"type": "object", "properties": t[2], "required": t[3]}
     return d
 
-def connect(key, system, turns, lang):
+def connect(key, system, turns, lang, voice="Kore"):
     why = None
     for model in MODELS:
         try:
             s = ws.WS(URL + key)
-            s.send(setup(model, system, turns, lang))
+            s.send(setup(model, system, turns, lang, voice))
             s.s.settimeout(12)
             while "setupComplete" not in s.recv(): pass
             s.s.settimeout(None)
@@ -227,9 +252,8 @@ def connect(key, system, turns, lang):
         except ws.Closed as e: why = e
     raise why
 
-def main():
-    global sock, rec, mute, busy, last, generating, aec
-    q = json.loads(sys.stdin.readline())
+def main(q):
+    global sock, rec, mute, busy, last, generating, aec, since
     key = ai.keys().get("gemini", "")
     if not key: return say(error="key")
     signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop); signal.signal(signal.SIGUSR1, shut_up)
@@ -237,14 +261,12 @@ def main():
     if q.get("dir") and not root: return say(error="nodir")
     lang = {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(q.get("lang"), "English")
     system = (ai.SYSTEM + ai.HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.")
-              + f" This is a live voice conversation. Speak {lang} unless the user clearly speaks or asks for another language. Answer at once, in one to three short spoken sentences, like a friend: no lists, markdown or code. "
-              "The user may mix in English or Russian words and names of programs (Telegram, Discord, Steam, Spotify, Driftline, Hyprland). If you are not sure what was said, ask briefly instead of guessing, above all before acting. "
-              "When the user tells you to switch off, call end_conversation. "
-              "If they interrupt with a new request, drop the old one and do the new one at once. Never work in silence: in the same turn as a tool call first say aloud what you are doing in two to five words, different each time, for example «Зараз, пишу Олександру», and call the tool at once. In a long task say a few words at each new step. Never say it is done before the tool has answered. "
-              "To open a chat or write to someone call open_chat. To find something else on the screen, click it right away after one look. "
-              "Before sending a message to someone, check on the screen that the right chat is open. It is now " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
-    hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); hands.grid, hands.seek = 1000, ai.finder(key)
-    try: sock = connect(key, system, history(q.get("talk") or []), q.get("lang"))
+              + ai.ALOUD + (ai.HUSH if q.get("narrate") is False else ai.NARRATE)
+              + f"Speak {lang} unless the user clearly speaks or asks for another language; no lists, markdown or code. To find something on the screen, click it right away after one look. "
+              "Before sending a message to someone, check that the right chat is open. It is now " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
+    hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); look = ai.finder("gemini", key); hands.grid, hands.seek, hands.chats = 1000, look, look.chat
+    threading.Thread(target=ai.google.warm, daemon=True).start()
+    try: sock = connect(key, system, history(q.get("talk") or []), q.get("lang"), q.get("voice"))
     except ws.Closed as e: return say(error="server", text=e.why[:200])
     except OSError: return say(error="net")
     aec = echo_cancel()
@@ -256,7 +278,7 @@ def main():
             r = sock.recv()
             c = r.get("serverContent") or {}
             t = (c.get("inputTranscription") or {}).get("text")
-            if t: say(heard=t); last = time.time()
+            if t: say(heard=t); since += t; last = time.time()
             for p in (c.get("modelTurn") or {}).get("parts", []):
                 d = (p.get("inlineData") or {}).get("data")
                 if d: generating = True
@@ -273,7 +295,7 @@ def main():
                 for f in r["toolCall"].get("functionCalls", []): busy += 1; work.put(f)
                 mood("work")
             if "toolCallCancellation" in r:
-                cancelled.update(r["toolCallCancellation"].get("ids") or [])
+                cancelled.update(r["toolCallCancellation"].get("ids") or []); since = ""
                 aifiles.halt()
                 say(cancel=True); mood("listen")
             if "goAway" in r: break
@@ -284,5 +306,12 @@ def main():
     stop()
 
 if __name__ == "__main__":
-    try: main()
+    who = sys.argv[1] if len(sys.argv) > 1 else "gemini"
+    if who != "gemini":
+        # голос від шуму відрізняє й уголос читає те, що стоїть в оточенні piper; без нього працюємо простіше
+        venv = os.path.expanduser("~/.local/share/piper/venv")
+        if os.access(venv + "/bin/python3", os.X_OK) and sys.prefix != venv: os.execv(venv + "/bin/python3", [venv + "/bin/python3", "-W", "ignore", os.path.abspath(__file__), who])
+        sys.modules["live"] = sys.modules["__main__"]
+        import talk; main = lambda q: talk.main(who, q)
+    try: main(json.loads(sys.stdin.readline()))
     except Exception as e: say(error="bad", text=type(e).__name__)
