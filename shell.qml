@@ -710,6 +710,7 @@ ShellRoot {
         exclusiveZone: 0
 
         Behavior on reveal { enabled: !edgeDrag.pressed; NumberAnimation { duration: 440; easing.type: Easing.OutCubic } }
+        NumberAnimation { id: finishEdge; target: aiEdge; property: "reveal"; duration: 440; easing.type: Easing.OutCubic }
         onScreenChanged: { reveal = open ? 1 : 0; edgeDrag.at = height / 2 }
 
         ClippingRectangle {
@@ -766,27 +767,40 @@ ShellRoot {
                 id: edgeDrag
                 anchors.fill: parent
                 hoverEnabled: true
+                preventStealing: true
                 enabled: !root.booting && !root.locked
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 property real startX: 0
                 property real at: aiEdge.height / 2
                 property real startReveal: 0
+                property bool settled: false
                 onPositionChanged: e => {
                     at = Math.max(56, Math.min(aiEdge.height - 56, mapToItem(aiEdge, e.x, e.y).y))
-                    if (!pressed) return
-                    aiEdge.reveal = Math.max(0, Math.min(1, startReveal + (startX - mapToItem(aiEdge, e.x, e.y).x) / Math.max(1, aiEdge.hiddenX - aiEdge.openX)))
+                    if (!pressed || settled) return
+                    const pull = startX - mapToItem(aiEdge, e.x, e.y).x
+                    aiEdge.reveal = Math.max(0, Math.min(1, startReveal + pull / Math.max(1, aiEdge.hiddenX - aiEdge.openX)))
+                    if (pull >= 64) {
+                        settled = true
+                        aiEdge.open = true
+                        finishEdge.to = 1
+                        finishEdge.restart()
+                        Qt.callLater(aiTabEdge.land)
+                    }
                 }
                 onPressed: e => {
+                    finishEdge.stop()
+                    settled = aiEdge.open
                     startReveal = aiEdge.reveal
                     startX = mapToItem(aiEdge, e.x, e.y).x
                     aiEdge.reveal = startReveal
                 }
                 onReleased: {
-                    const go = aiEdge.reveal > 0.15
-                    aiEdge.open = go
-                    aiEdge.reveal = go ? 1 : 0
-                    if (go) Qt.callLater(aiTabEdge.land)
+                    if (settled) return
+                    aiEdge.open = false
+                    finishEdge.to = 0
+                    finishEdge.restart()
                 }
+                onCanceled: { if (!settled) { aiEdge.open = false; finishEdge.to = 0; finishEdge.restart() } }
             }
         }
     }
