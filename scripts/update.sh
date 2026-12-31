@@ -94,6 +94,7 @@ run() {
     tell restart "$tag"
     qs kill --pid "$pid" > /dev/null 2>&1
     for _ in {1..40}; do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+    kill -KILL "$pid" 2>/dev/null   # впала на виході й піднімає себе сама: див. run.sh
     [ -z "$patch" ] || g reset -q --hard
     if ! g merge -q --ff-only "$next" > /dev/null 2>&1; then
         [ -z "$patch" ] || back
