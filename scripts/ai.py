@@ -4,7 +4,7 @@
 # Ключі лежать окремо, у файлі, який читає лише власник; у налаштування, журнал і командний рядок вони не потрапляють
 import sys
 sys.dont_write_bytecode = True   # не смітимо в теці оболонки
-import base64, http.client, json, os, signal, socket, subprocess, urllib.error, urllib.request
+import base64, http.client, json, os, signal, socket, subprocess, time, urllib.error, urllib.request
 import aifiles
 
 STORE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "driftline", "ai-keys.json")
@@ -302,10 +302,20 @@ def chat(who, key, model, talk, where, may, spoken=""):
         talk = [{"role": "system", "content": system}] + talk
         body = {"model": model, "stream": True, "messages": talk}
         # голосом чекати довго незручно: думає якнайменше
-        if who == "gemini" and spoken: body["reasoning_effort"] = "minimal"
+        if who == "gemini" and spoken: body["reasoning_effort"] = "low"
         if T: body["tools"] = [{"type": "function", "function": {"name": t[0], "description": t[1], "parameters": aifiles.schema(t)}} for t in T]
     # розмова лише дописується: думки моделі чинні, доки все перед ними незмінне
-    send = lambda: claude(key, body) if who == "claude" else openai(key, body) if who == "openai" else other(who, key, body)
+    def send():
+        if who == "claude": return claude(key, body)
+        if who == "openai": return openai(key, body)
+        try: return other(who, key, body)
+        except urllib.error.HTTPError as e:
+            # помилка приходить ще до відповіді, тож повторити безпечно: без рівня думок, який модель не прийняла, або коли Google перевантажений
+            if who != "gemini": raise
+            if e.code == 400 and body.pop("reasoning_effort", None): pass
+            elif e.code == 503: time.sleep(1.5)
+            else: raise
+            return other(who, key, body)
     for n in range(ROUNDS):
         if n: say(turn=True)
         try: said, calls = send()
