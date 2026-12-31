@@ -249,7 +249,7 @@ ShellRoot {
     Connections { target: snapper; function onUpChanged() { if (snapper.up) Sfx.panel(true) } function onMadeChanged() { if (snapper.made) Sfx.play("shot") } }
     Connections { target: deskMenu; function onOpenChanged() { Sfx.panel(deskMenu.open) } }
     Connections { target: desk; function onEditChanged() { Sfx.panel(desk.edit) } }
-    Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock") } }
+    Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock"); if (locker.locked) { Ai.hangup(""); dash.hushVoice() } } }
     Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
     // відповідь дописалась, поки меню закрите
     Connections { target: Ai; function onHide() { if (root.open) { Ai.hid = true; root.open = false } } function onShow() { dash.tab = 9; root.open = true } function onAsked() { if (!root.open) capsule.flash("spark", L.t("ШІ чекає на твій дозвіл"), "") } function onAnswered() { if (!root.open && !Ai.spoken) capsule.flash("spark", L.t("ШІ відповів"), "") } function onVoiceState(t) { capsule.flash("mic", t, "") } }

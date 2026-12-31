@@ -76,9 +76,10 @@ Singleton {
             for (const k in asking.grant) m[k] = asking.grant[k] === true ? true : (m[k] ?? []).concat(asking.grant[k])
             allowed(busyIn, m)
         }
-        talk.write(JSON.stringify({ ask: asking.ask, ok: ok, always: ok && !!always }) + "\n"); asking = null
+        const to = voiceLive ? voice : talk
+        to.write(JSON.stringify({ ask: asking.ask, ok: ok, always: ok && !!always }) + "\n"); asking = null
     }
-    Timer { id: veil; interval: 650; onTriggered: talk.write(JSON.stringify({ ask: "shoot" }) + "\n") }
+    Timer { id: veil; interval: 650; onTriggered: (a.voiceLive ? voice : talk).write(JSON.stringify({ ask: "shoot" }) + "\n") }
     function unveil() { veil.stop(); if (hid) { hid = false; show() } }
     // ── розмови ──
     function fresh() { if (chats[0] && chats[0].msgs.length === 0) { cur = chats[0].id; return } const id = Date.now(); chats = [{ id: id, title: "", msgs: [] }].concat(chats).slice(0, 60); cur = id }
@@ -91,6 +92,7 @@ Singleton {
     function send(text, files) {
         text = text.trim(); files = Array.isArray(files) ? files : []
         if ((!text && !files.length) || !ready) return false
+        hangup("")
         if (!chat) fresh()
         const id = cur; sending = true; Qt.callLater(() => sending = false)
         // попередня відповідь ще йде: репліка чекає своєї черги (wait)
@@ -108,9 +110,14 @@ Singleton {
         pending = pending.filter(x => x !== id)
         if (chats.find(c => c.id === id)?.msgs.some(m => m.wait)) edit(id, l => l.map(m => { if (!m.wait) return m; const x = Object.assign({}, m); delete x.wait; return x }))
         live = pile = step = ""; asking = null; did = []; edge = 0; over = false; busyIn = id; busy = true; talk.ended = false
+        const c = chats.find(c => c.id === id)
+        const l = history(c)
+        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may, voice: spoken || undefined }); talk.running = true
+    }
+    function history(c) {
         // порожні й невдалі відповіді не посилаємо; двоє «user» поспіль зливаємо
         const l = []
-        const c = chats.find(c => c.id === id); let note = ""
+        let note = ""
         for (const m of c.msgs) {
             // що сталося з файлами, модель сама не пам'ятає
             if (m.did?.length) note += "[Driftline: what you did in your previous reply: " + m.did.map(d => d.kind + " " + d.path + (d.back ? " (the user then undid this)" : "")).join("; ") + "]\n\n"
@@ -120,7 +127,7 @@ Singleton {
                 l[l.length - 1].content += "\n\n" + t
             else l.push({ role: m.role, content: t, files: m.files ?? [] })
         }
-        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: c.may, voice: spoken || undefined }); talk.running = true
+        return l
     }
     function finish(bad) {
         if (!busy) return
@@ -132,7 +139,7 @@ Singleton {
         live = ""; answered()
         if (pending.length) next.restart()
     }
-    function stop() { if (!busy) return; const had = live + pile; finish(had.trim() ? "" : L.t("Зупинено")); talk.running = false }
+    function stop() { if (voiceLive) { hangup(""); return } if (!busy) return; const had = live + pile; finish(had.trim() ? "" : L.t("Зупинено")); talk.running = false }
 
     Process {
         id: talk
@@ -143,13 +150,8 @@ Singleton {
         stdout: SplitParser { onRead: line => {
             if (talk.ended) return
             let d; try { d = JSON.parse(line) } catch (e) { return }
-            if (d.ask) { a.asking = d; a.step = ""; a.asked() }
-            else if (d.shoot === true) { a.step = L.t("Працює з екраном"); a.hide(); veil.restart() }
-            else if (d.shoot === false) a.unveil()
-            else if (d.point !== undefined) a.point(d.point)
-            else if (d.step) a.step = a.doing(d.step, d.path)
-            else if (d.did) a.did = a.did.concat(d.did)
-            else if (d.turn) { a.step = ""; if (a.live + a.pile && !/\n\n$/.test(a.live + a.pile)) a.pile += "\n\n" }
+            if (a.work(d)) return
+            if (d.turn) { a.step = ""; if (a.live + a.pile && !/\n\n$/.test(a.live + a.pile)) a.pile += "\n\n" }
             else if (d.t) { a.pile += d.t; if (!flow.running) flow.start() }
             else if (d.done) { talk.ended = true; a.over = true; if (!flow.running) flow.start() }
             else if (d.error) a.finish(a.say(d.error, d.text))
@@ -183,6 +185,74 @@ Singleton {
         }
     }
 
+    // запит дозволу, знімок, курсор і кроки: однаково для чату й живого голосу
+    function work(d) {
+        if (d.ask) { asking = d; step = ""; asked() }
+        else if (d.shoot === true) { step = L.t("Працює з екраном"); hide(); veil.restart() }
+        else if (d.shoot === false) unveil()
+        else if (d.point !== undefined) point(d.point)
+        else if (d.step) step = doing(d.step, d.path)
+        else if (d.did) did = did.concat(d.did)
+        else return false
+        return true
+    }
+    // ── жива розмова (Gemini Live): звук ходить напряму, тут лише текст для чату й дозволи ──
+    property bool voiceLive: false
+    property bool liveUp: false     // з'єднання вже є
+    property string vstate: ""      // start, listen, wait, speak, work
+    property string heard: ""       // що ти щойно сказав
+    property real level: 0          // гучність мікрофона, 0…1
+    signal liveFailed()             // не з'єдналось: вкладка слухає по-старому
+    function talkStart(lang) {
+        if (!ready || by !== "gemini" || voiceLive || voice.running) return false
+        if (busy) stop()
+        if (!chat) fresh()
+        live = pile = step = heard = ""; asking = null; did = []; edge = 0; over = false; busyIn = cur
+        const c = chats.find(c => c.id === cur)
+        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: c.may, lang: lang })
+        liveUp = false; vstate = "start"; voiceLive = true; busy = true; voice.running = true
+        return true
+    }
+    // одна пара «сказав — відповів» стає звичайними репліками розмови
+    function commit(bad) {
+        flow.stop()
+        const said = heard.trim(), back = (live + pile).trim(), l = []
+        if (said) l.push({ role: "user", content: said })
+        if (back || did.length || bad) { const m = { role: "assistant", content: back }; if (bad) m.bad = bad; if (did.length) m.did = did; l.push(m) }
+        live = pile = heard = ""; edge = 0; did = []
+        if (!l.length) return
+        chats = chats.map(c => c.id === busyIn ? Object.assign({}, c, { title: c.title || said.slice(0, 60) || L.t("Розмова голосом"), msgs: c.msgs.concat(l) }) : c)
+        const now = chats.find(c => c.id === busyIn)
+        if (now) chats = [now].concat(chats.filter(c => c.id !== busyIn))
+        saver.restart()
+    }
+    function hangup(bad) {
+        if (!voiceLive) return
+        commit(bad)
+        voiceLive = false; busy = false; vstate = ""; level = 0; asking = null; step = ""; unveil(); point(false)
+        voice.running = false
+        if (pending.length) next.restart()
+    }
+    Process {
+        id: voice
+        property string query
+        command: ["python3", Quickshell.shellPath("scripts/live.py")]; stdinEnabled: true
+        onStarted: { write(query + "\n"); query = "" }
+        stdout: SplitParser { onRead: line => {
+            if (!a.voiceLive) return
+            let d; try { d = JSON.parse(line) } catch (e) { return }
+            if (a.work(d)) return
+            if (d.level !== undefined) a.level = d.level
+            else if (d.state) { a.vstate = d.state; if (d.state !== "work") a.step = "" }
+            else if (d.heard) a.heard += d.heard
+            else if (d.t) { a.pile += d.t; if (!flow.running) flow.start() }
+            else if (d.turn || d.cut) a.commit("")
+            else if (d.ready) a.liveUp = true
+            else if (d.idle) a.hangup("")
+            else if (d.error) { const up = a.liveUp; a.hangup(up ? a.say(d.error, d.text) : ""); if (!up) a.liveFailed() }
+        } }
+        onExited: if (a.voiceLive) { const up = a.liveUp; a.hangup(up ? a.say("lost") : ""); if (!up) a.liveFailed() }
+    }
     function doing(what, path) {
         return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), type_text: L.t("Друкує"), press_keys: L.t("Натискає клавіші"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
     }

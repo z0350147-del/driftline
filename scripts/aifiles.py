@@ -50,6 +50,7 @@ def folder(path):
 class Hands:
     def __init__(self, root, may, ask, shoot, point=lambda p: None):
         self.point, self.view = point, None
+        self.grid = None      # Gemini дає координати не пікселями, а в шкалі 0–1000
         self.root, self.base, self.ask, self.shoot = root, root or home(), ask, shoot
         may = may if isinstance(may, dict) else {}
         self.may = {k: True for k in ("edit", "delete", "move", "run", "screen", "input") if may.get(k) is True}
@@ -270,7 +271,8 @@ class Hands:
         finally: self.shoot(False)
         if not pic: raise No("The screenshot did not work.")
         # щоб клацати по тому, що на знімку: як його точки лягають на екран
-        self.view = (one["name"], one["x"], one["y"], min(one["scale"], 1568 / big), big)
+        w, h = (one["height"], one["width"]) if one.get("transform", 0) % 2 else (one["width"], one["height"])
+        self.view = (one["name"], one["x"], one["y"], min(one["scale"], 1568 / big), w / one["scale"], h / one["scale"])
         names = ", ".join(m["name"] for m in all_)
         return Picture(f"Screenshot of monitor {one['name']}. Monitors: {names}. The Driftline menu with this chat was hidden for it.", base64.b64encode(pic).decode()), {"kind": "screen", "path": one["name"]}
 
@@ -288,9 +290,9 @@ class Hands:
         code = {"left": "0xC0", "right": "0xC1", "middle": "0xC2", "double": "0xC0"}.get(button)
         if not code: raise No("button is left, right, middle or double.")
         if not self.view: raise No("Call see_screen first: coordinates are pixels of that screenshot.")
-        name, mx, my, s, big = self.view
-        px, py = x / s, y / s
-        if not (0 <= px <= big and 0 <= py <= big): raise No("That point is outside the screenshot.")
+        name, mx, my, k, w, h = self.view
+        px, py = (x / self.grid * w, y / self.grid * h) if self.grid else (x / k, y / k)
+        if not (0 <= px < w and 0 <= py < h): raise No("That point is outside the screenshot.")
         if not shutil.which("ydotool") or not os.access("/dev/uinput", os.W_OK): raise No("Clicking needs the ydotool package and access to /dev/uinput. Tell the user.")
         self.screen_ready()
         # курсор ШІ стає на місце ще до питання: видно, куди саме він хоче клацнути
@@ -494,6 +496,15 @@ TOOLS = [
     ("delete_file", "Delete a file or folder. The user can undo it, so prefer it to rm.", {"path": P}, ["path"]),
 ]
 
+
+def tools(grid=None):
+    """Той самий список, але клац описаний у тих координатах, які розуміє модель."""
+    if not grid: return TOOLS
+    def fix(t):
+        if t[0] != "click": return t
+        return (t[0], f"Click on the screen. x and y are from 0 to {grid} across the width and height of the last see_screen picture. The user is asked first.",
+                dict(t[2], x={"type": "integer", "description": f"0 is the left edge, {grid} the right."}, y={"type": "integer", "description": f"0 is the top, {grid} the bottom."}), t[3])
+    return [fix(t) for t in TOOLS]
 
 def schema(t): return {"type": "object", "properties": t[2], "required": t[3], "additionalProperties": False}
 

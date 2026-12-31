@@ -1460,5 +1460,8 @@
 "Клавіші підуть в активне вікно.": "The keys go to the focused window.",
 "Клацнув:": "Clicked:",
 "Надрукував:": "Typed:",
-"Натиснув:": "Pressed:"
+"Натиснув:": "Pressed:",
+"Живий голос зараз недоступний, слухаю по-старому": "Live voice is unavailable right now, listening the old way",
+"Розмова голосом": "Voice chat",
+"Працюю…": "Working…"
 }

@@ -77,8 +77,9 @@ def models(who, key):
     if who == "openai": l = sorted((m for m in l if m[0].startswith(("gpt-", "chatgpt-", "o1", "o3", "o4")) and not any(s in m[0] for s in SKIP)), key=lambda m: -m[1])
     if who == "gemini": l = sorted((m for m in l if m[0].startswith("gemini") and not any(s in m[0] for s in SKIP)), reverse=True)
     l = [m[0] for m in l]
-    want = {"openai": "gpt-6.3-astra", "claude": "claude-opus-5-6", "gemini": "gemini-helium"}.get(who)
-    return l, want if want in l else (l[0] if l else "")
+    # для Gemini спершу швидкі й сталі: найновіші за назвою бувають важкі й не відповідають хвилинами
+    want = {"openai": ["gpt-6.3-astra"], "claude": ["claude-opus-5-6"], "gemini": ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-helium"]}.get(who, [])
+    return l, next((w for w in want if w in l), l[0] if l else "")
 
 
 def events(r):
@@ -286,7 +287,9 @@ def chat(who, key, model, talk, where, may, spoken=""):
     if where:
         root = aifiles.folder(where)
         if not root: return say(error="nodir")
-    hands = aifiles.Hands(root, may, ask, shoot, point); T = aifiles.TOOLS
+    hands = aifiles.Hands(root, may, ask, shoot, point)
+    if who == "gemini": hands.grid = 1000
+    T = aifiles.tools(hands.grid)
     system = SYSTEM + HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.") + (SPOKEN % {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(spoken, "English") if spoken else "")
     if who == "claude":
         body = {"model": model, "max_tokens": 64000, "stream": True, "system": system, "cache_control": {"type": "ephemeral"}, "messages": talk}

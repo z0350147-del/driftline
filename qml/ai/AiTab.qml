@@ -20,11 +20,18 @@ Item {
     readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
     function land() { if (visible && !joining && !choosing) edit.forceActiveFocus() }
-    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() }
+    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap(); enter.restart() }
     // меню закрили: розмова триває, а що відбувається, показує острів
-    onVoiceChanged: { if (voice === "" && brain.running) warm.restart(); if (!visible) tell() }
+    onVoiceChanged: if (voice === "" && brain.running) warm.restart()
+    // що зараз із голосом: живий (Gemini Live) чи по кроках
+    readonly property string mood: Ai.voiceLive ? (({ listen: "listen", speak: "speak", work: "work" })[Ai.vstate] ?? "wait") : voice
+    onMoodChanged: if (!visible) tell()
+    Connections {
+        target: Ai
+        function onLiveFailed() { n.uploadError = L.t("Живий голос зараз недоступний, слухаю по-старому"); n.listen() }
+    }
     function tell() {
-        const t = ({ listen: L.t("Слухаю…"), work: L.t("Розпізнаю…"), wait: L.t("Думаю…"), speak: L.t("Відповідаю…") })[voice]
+        const t = ({ listen: L.t("Слухаю…"), work: Ai.voiceLive ? L.t("Працюю…") : L.t("Розпізнаю…"), wait: L.t("Думаю…"), speak: L.t("Відповідаю…") })[mood]
         Ai.voiceState(t ?? L.t("Розмову завершено"))
     }
     Connections { target: n.s; function onOpenChanged() { if (n.s.open) Qt.callLater(n.land) } }
@@ -69,7 +76,11 @@ Item {
     property string voice: ""       // "listen" слухає, "work" розпізнає, "wait" чекає відповідь, "speak" говорить
     property bool loud: false       // є чим говорити; без цього це просто диктування
     Process { id: can; running: true; command: ["python3", Quickshell.shellPath("scripts/say.py"), "--check", Ai.by]; onExited: code => n.loud = code === 0 }
-    function mic() { if (voice === "") listen(); else hush() }
+    function mic() {
+        if (Ai.voiceLive) Ai.hangup("")
+        else if (voice !== "") hush()
+        else { uploadError = ""; if (!Ai.talkStart(n.cfg.lang || "en")) listen() }
+    }
     function listen() { voice = "listen"; ear.over = false; ear.running = true; if (!can.running) can.running = true; warm.stop(); brain.running = Ai.by !== "gemini" }
     // під час розмови модель лишається в пам'яті: розпізнає вдвічі швидше
     Process { id: brain; command: ["setpriv", "--pdeathsig", "TERM", "whisper-server", "-m", Quickshell.env("HOME") + "/.local/share/whisper/model.bin", "--host", "127.0.0.1", "--port", "8177", "-nt"] }
@@ -143,22 +154,42 @@ Item {
     // ── розмови ──
     // клац повз кнопки не має закривати меню посеред розмови
     MouseArea { anchors.fill: parent; onClicked: if (!n.joining && !n.choosing) edit.forceActiveFocus() }
+    ParallelAnimation {
+        id: enter
+        SequentialAnimation { PropertyAction { target: side; property: "opacity"; value: 0 } ParallelAnimation {
+            NumberAnimation { target: side; property: "opacity"; to: 1; duration: 240 }
+            NumberAnimation { target: sideAt; property: "x"; from: -22; to: 0; duration: 340; easing.type: Easing.OutCubic } } }
+        SequentialAnimation { PropertyAction { target: pane; property: "opacity"; value: 0 } PauseAnimation { duration: 60 } ParallelAnimation {
+            NumberAnimation { target: pane; property: "opacity"; to: 1; duration: 240 }
+            NumberAnimation { target: paneAt; property: "y"; from: 16; to: 0; duration: 340; easing.type: Easing.OutCubic } } }
+    }
     Rectangle {
+        id: side
+        transform: Translate { id: sideAt }
         width: 230; height: n.height; radius: 24; color: Theme.fade(0.055)
         Btn { x: 12; y: 12; width: 206; cfg: n.cfg; on: true; label: L.t("+  Нова розмова"); onClicked: { n.setup = false; pick.visible = false; Ai.fresh(); n.land() } }
         T { visible: Ai.chats.length === 0; x: 14; width: 202; y: 66; text: L.t("Тут будуть твої розмови"); opacity: 0.45; wrapMode: Text.Wrap }
         ListView {
+            id: list
             x: 12; y: 56; width: 206; height: n.height - 116; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
             model: Ai.chats.length
+            Rectangle {
+                parent: list.contentItem; z: -1; width: 206; height: 38; radius: 14; color: Qt.alpha(n.cfg.color1, 0.28)
+                readonly property int at: Ai.chats.findIndex(c => c.id === Ai.cur)
+                visible: at >= 0; y: at * 42
+                Behavior on y { enabled: n.visible; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            }
             delegate: Rectangle {
                 id: row
                 required property int index
                 readonly property var it: Ai.chats[index]
                 readonly property bool sel: it?.id === Ai.cur
                 width: 206; height: 38; radius: 14
-                color: sel ? Qt.alpha(n.cfg.color1, 0.28) : m.containsMouse || dm.containsMouse ? Theme.fade(0.1) : "transparent"
+                color: !sel && (m.containsMouse || dm.containsMouse) ? Theme.fade(0.1) : "transparent"
+                Component.onCompleted: if (n.visible) born.start()
+                NumberAnimation { id: born; target: row; property: "opacity"; from: 0; to: 1; duration: 240 }
                 Behavior on color { ColorAnimation { duration: 160 } }
-                T { x: 14; width: 206 - 28 - (bin.visible ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: row.it?.title || L.t("Нова розмова"); opacity: row.it?.title ? 1 : 0.5; font.bold: row.sel }
+                T { x: m.containsMouse && !row.sel ? 18 : 14; Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } width: 206 - 28 - (bin.visible ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: row.it?.title || L.t("Нова розмова"); opacity: row.it?.title ? 1 : 0.5; font.bold: row.sel }
                 MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.setup = false; pick.visible = false; Ai.cur = row.it.id; n.land() } }
                 Icon { id: bin; visible: m.containsMouse || dm.containsMouse; anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "trash"; opacity: dm.containsMouse ? 1 : 0.5
                     MouseArea { id: dm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.drop(row.it.id) } } }
@@ -184,6 +215,7 @@ Item {
         x: 242; width: 638; height: n.height; radius: 24; color: Theme.fade(0.055)
         readonly property var msgs: Ai.chat?.msgs ?? []
         id: pane
+        transform: Translate { id: paneAt }
         readonly property bool here: Ai.busy && Ai.busyIn === Ai.cur
         readonly property int queued: msgs.filter(m => m.wait).length      // чекають, доки закінчиться відповідь
         DropArea {
@@ -216,12 +248,20 @@ Item {
             Column {
                 id: talk
                 width: 602; spacing: 10
+                transform: Translate { id: page }
+                Connections { target: Ai; function onCurChanged() { if (n.visible) turn.restart() } }
+                ParallelAnimation {
+                    id: turn
+                    NumberAnimation { target: talk; property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: page; property: "y"; from: 14; to: 0; duration: 320; easing.type: Easing.OutCubic }
+                }
                 Repeater { model: pane.msgs.length - pane.queued; AiSay { required property int index; cfg: n.cfg; msg: pane.msgs[index] ?? ({}); last: index === pane.msgs.length - 1 && !pane.here; onAgain: { foot.snap(); Ai.again() } onUndo: Ai.undo(index) } }
-                AiSay { visible: pane.here && (Ai.live !== "" || Ai.did.length > 0); cfg: n.cfg; msg: ({ role: "assistant", content: Ai.live, did: Ai.did }); live: true; edge: Ai.edge }
+                AiSay { visible: pane.here && Ai.voiceLive && Ai.heard !== ""; cfg: n.cfg; msg: ({ role: "user", content: Ai.heard }); arrive: true }
+                AiSay { arrive: true; visible: pane.here && (Ai.live !== "" || Ai.did.length > 0); cfg: n.cfg; msg: ({ role: "assistant", content: Ai.live, did: Ai.did }); live: true; edge: Ai.edge }
                 AiAsk { visible: pane.here && !!Ai.asking; cfg: n.cfg; it: Ai.asking; onAnswer: (ok, always) => Ai.reply(ok, always) }
                 // думає: хвиля з трьох крапель
                 Row {
-                    visible: pane.here && !Ai.asking && (Ai.live === "" || Ai.step !== ""); spacing: 6; height: 30; x: 4
+                    visible: pane.here && !Ai.asking && (Ai.live === "" || Ai.step !== "") && (!Ai.voiceLive || n.mood === "wait" || n.mood === "work"); spacing: 6; height: 30; x: 4
                     Repeater { model: 3; Rectangle {
                         id: dot
                         required property int index
@@ -235,8 +275,13 @@ Item {
             }
         }
         Column {
-            visible: pane.msgs.length === 0 && !pane.here; anchors.horizontalCenter: parent.horizontalCenter; y: (flick.height - height) / 2 + 12; spacing: 10
-            Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 38; height: 38; name: "spark"; tint: n.cfg.color1 }
+            id: blank
+            visible: opacity > 0; opacity: pane.msgs.length === 0 && !pane.here ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } }
+            anchors.horizontalCenter: parent.horizontalCenter; y: (flick.height - height) / 2 + (opacity < 1 ? 26 - 14 * opacity : 12); spacing: 10
+            Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 38; height: 38; name: "spark"; tint: n.cfg.color1
+                // іскра «дихає», доки розмова порожня
+                SequentialAnimation on scale { running: blank.visible && n.visible; loops: Animation.Infinite
+                    NumberAnimation { to: 1.14; duration: 1100; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 1100; easing.type: Easing.InOutSine } } }
             T { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Питай що завгодно"); font { pixelSize: 18; bold: true } }
             T { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Він може глянути на екран, виконати команду чи змінити файл, але спершу спитає"); width: Math.min(implicitWidth, 560); elide: Text.ElideMiddle; opacity: 0.55 }
         }
@@ -251,6 +296,7 @@ Item {
         Rectangle {
             id: box
             x: 12; width: parent.width - 24; height: Math.min(168, Math.max(44, edit.contentHeight + 24) + n.traySpace); y: parent.height - height - 12; radius: 22
+            Behavior on height { enabled: n.visible; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             color: Theme.fade(edit.activeFocus ? 0.12 : 0.08); border { width: edit.activeFocus ? 2 : 0; color: n.cfg.color1 }
             Item {
                 visible: n.traySpace > 0
@@ -310,8 +356,25 @@ Item {
                         if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { e.accepted = true; n.go() }
                     }
                     onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < ef.contentY) ef.contentY = r.y; else if (r.y + r.height > ef.contentY + ef.height) ef.contentY = r.y + r.height - ef.height }
-                    T { visible: edit.text === ""; text: n.voice === "listen" ? L.t("Слухаю… зроби паузу, і я відповім") + (Ai.by === "gemini" ? " · Gemini" : "") : n.voice === "work" ? L.t("Розпізнаю…") : n.voice === "wait" ? L.t("Думаю…") : n.voice === "speak" ? L.t("Відповідаю… можна перебити") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
+                    T { visible: edit.text === ""; text: n.mood === "listen" ? (Ai.voiceLive ? L.t("Слухаю…") + " · Gemini Live" : L.t("Слухаю… зроби паузу, і я відповім")) : n.mood === "work" ? (Ai.voiceLive ? L.t("Працюю…") : L.t("Розпізнаю…")) : n.mood === "wait" ? L.t("Думаю…") : n.mood === "speak" ? L.t("Відповідаю… можна перебити") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
                 }
+            }
+            Row {
+                id: wave
+                readonly property bool on: n.mood !== "" && edit.text === ""
+                visible: opacity > 0; opacity: on ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } }
+                anchors { right: parent.right; rightMargin: 88; verticalCenter: parent.verticalCenter } spacing: 3; height: 28
+                property real t: 0
+                NumberAnimation on t { running: wave.visible && n.visible; loops: Animation.Infinite; from: 0; to: 6.2832; duration: 900 }
+                Repeater { model: 22; Rectangle {
+                    required property int index
+                    // посередині вище; слухаючи, росте від твого голосу, говорячи — сама
+                    property real power: n.mood === "speak" ? 0.75 : n.mood === "listen" ? (Ai.voiceLive ? Math.min(1, 0.15 + Ai.level * 1.8) : 0.35) : 0.14
+                    Behavior on power { NumberAnimation { duration: 140 } }
+                    readonly property real shape: 1 - Math.abs(index - 10.5) / 14
+                    width: 3; radius: 1.5; color: n.cfg.color1; anchors.verticalCenter: parent.verticalCenter
+                    height: 4 + 22 * Math.min(1, power) * shape * (0.55 + 0.45 * Math.abs(Math.sin(wave.t + index * 0.7)))
+                } }
             }
             MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.IBeamCursor; onClicked: edit.forceActiveFocus() }
             // тека, яку бачить ШІ
@@ -330,14 +393,14 @@ Item {
             // мікрофон
             Rectangle {
                 anchors { right: parent.right; rightMargin: 44; bottom: parent.bottom; bottomMargin: 6 } width: 32; height: 32; radius: 16
-                color: n.voice === "listen" ? "#ff453a" : n.voice !== "" ? n.cfg.color1 : mm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
+                color: n.mood === "listen" ? "#ff453a" : n.mood !== "" ? n.cfg.color1 : mm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
                 scale: mm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
                 Rectangle {
-                    anchors.fill: parent; radius: 16; z: -1; color: n.voice === "listen" ? "#ff453a" : n.cfg.color1; visible: n.voice === "listen" || n.voice === "speak"
-                    NumberAnimation on scale { running: (n.voice === "listen" || n.voice === "speak") && n.visible; loops: Animation.Infinite; from: 1; to: 1.6; duration: 900 }
-                    NumberAnimation on opacity { running: (n.voice === "listen" || n.voice === "speak") && n.visible; loops: Animation.Infinite; from: 0.8; to: 0; duration: 900 }
+                    anchors.fill: parent; radius: 16; z: -1; color: n.mood === "listen" ? "#ff453a" : n.cfg.color1; visible: n.mood === "listen" || n.mood === "speak"
+                    NumberAnimation on scale { running: (n.mood === "listen" || n.mood === "speak") && n.visible; loops: Animation.Infinite; from: 1; to: 1.6; duration: 900 }
+                    NumberAnimation on opacity { running: (n.mood === "listen" || n.mood === "speak") && n.visible; loops: Animation.Infinite; from: 0.8; to: 0; duration: 900 }
                 }
-                Icon { anchors.centerIn: parent; width: 17; height: 17; name: "mic"; tint: n.voice === "listen" ? "#ffffff" : n.voice !== "" ? Theme.bg : Theme.text }
+                Icon { anchors.centerIn: parent; width: 17; height: 17; name: "mic"; tint: n.mood === "listen" ? "#ffffff" : n.mood !== "" ? Theme.bg : Theme.text }
                 MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.mic() } }
             }
             Rectangle {

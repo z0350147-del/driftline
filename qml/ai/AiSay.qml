@@ -14,7 +14,9 @@ Item {
     readonly property var look: ({ link: String(cfg.color1), box: String(Qt.tint(Theme.bg, Theme.fade(0.12))) })
     readonly property var tones: { const l = []; for (let i = 0; i < edge; i++) l.push(String(Qt.tint(Theme.bg, Theme.fade(1 - (edge - i) / 7)))); return l }
     // щойно надіслане вистрибує знизу
+    property bool arrive: false     // жива репліка: в'їжджає щоразу, як з'являється
     Component.onCompleted: if (mine && Ai.sending) hop.start()
+    onVisibleChanged: if (arrive && visible) hop.start()
     transform: Translate { id: lift }
     ParallelAnimation {
         id: hop

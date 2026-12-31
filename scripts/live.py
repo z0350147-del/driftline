@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Жива розмова голосом із Gemini Live: мікрофон іде прямо в модель, а її голос грає, щойно прийшов.
+Інструменти й дозволи ті самі, що в чаті (ai.py, aifiles.py).
+stdin: перший рядок {"talk", "dir", "may", "lang"}, далі відповіді на запити дозволу.
+stdout рядками JSON: ready, state, level, heard, t, turn, cut, idle, а також ask, step, did, shoot, point, error."""
+import sys
+sys.dont_write_bytecode = True
+import array, base64, json, os, queue, signal, subprocess, threading, time
+import ai, aifiles, ws
+
+URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key="
+MODELS = ("gemini-3.8-live", "gemini-3.1-flash-live-preview")
+# для перевірок: сервер на цьому ж комп'ютері
+if os.environ.get("DRIFTLINE_AI_BASE", "").startswith("http://127.0.0.1:"): URL = "ws" + os.environ["DRIFTLINE_AI_BASE"][4:] + "/live?key="
+NAME = "{ application.name = Driftline }"
+STEP = 640            # 40 мс при 16 кГц
+QUIET = 45            # стільки тиші, і розмова сама закінчується: мікрофон не лишаємо відкритим
+
+_say, _lock = ai.say, threading.Lock()
+def say(**o):
+    with _lock: _say(**o)
+ai.say = say
+
+sock = None
+playing = queue.Queue()
+work = queue.Queue()
+until = 0.0           # доки ще звучить уже віддане в динаміки
+player = None
+plock = threading.Lock()
+mute = False          # перебили: решту цієї відповіді не граємо
+generating = False    # модель ще шле відповідь
+busy = 0              # скільки інструментів зараз у роботі
+alive = True
+last = time.time()    # коли востаннє хтось говорив
+state = ""
+
+def mood(s):
+    global state
+    if s != state: state = s; say(state=s)
+
+def silence_player():
+    """Замовкаємо негайно: недогране викидаємо разом із програвачем."""
+    global player, until
+    with plock:
+        while not playing.empty():
+            try: playing.get_nowait()
+            except queue.Empty: break
+        if player: player.kill(); player = None
+        until = 0.0
+
+def speaker():
+    global player, until
+    while alive:
+        try: d = playing.get(timeout=0.1)
+        except queue.Empty:
+            if state == "speak" and time.time() > until: mood("listen")
+            continue
+        with plock:
+            if mute: continue
+            if not player or player.poll() is not None:
+                player = subprocess.Popen(["pw-play", "-P", NAME, "--raw", "--rate", "24000", "--channels", "1", "--format", "s16", "--latency", "60ms", "-"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            until = max(time.time(), until) + len(d) / 48000
+            p = player
+        try: p.stdin.write(d); p.stdin.flush()
+        except (OSError, ValueError): pass
+
+def loudness(b):
+    s = array.array("h", b)
+    return (sum(x * x for x in s) / len(s)) ** 0.5 if s else 0.0
+
+def send_audio(b): sock.send({"realtimeInput": {"audio": {"data": base64.b64encode(b).decode(), "mimeType": "audio/pcm;rate=16000"}}})
+
+def mic(rec):
+    """Шле мікрофон. Поки модель говорить, її голос із динаміків не пускаємо назад: перебити можна, лише помітно гучніше."""
+    global mute, last
+    echo, run, kept, n, heard = 0.0, 0, [], 0, 0
+    try:
+        while alive:
+            b = rec.stdout.read(STEP * 2)
+            if len(b) < STEP * 2: break
+            v = loudness(b); n += 1
+            if n % 2 == 0: say(level=round(min(1.0, v / 6000), 2))
+            if busy: send_audio(bytes(len(b))); continue          # чекаємо дозволу: розмова нагорі не повинна його збивати
+            if time.time() < until + 0.25:
+                kept = (kept + [b])[-10:]; heard += 1
+                # перші пів секунди лише міряємо, як гучно динаміки чути в мікрофоні
+                if heard <= 12: echo = max(echo, v)
+                elif v > max(1100, echo * 2.0): run += 1
+                else: run = max(0, run - 1); echo = max(v, echo * 0.98)
+                if run >= 5:
+                    mute = generating; silence_player(); say(cut=True); mood("listen")
+                    for x in kept: send_audio(x)
+                    kept, run, last = [], 0, time.time()
+                else: send_audio(bytes(len(b)))
+                continue
+            echo, run, kept, heard = 0.0, 0, [], 0
+            send_audio(b)
+    except (OSError, ws.Closed): pass
+
+def hands_on(hands):
+    """Інструменти по черзі, в окремій нитці: поки людина думає над дозволом, зв'язок живе."""
+    global busy, last
+    while alive:
+        c = work.get()
+        name, args = c.get("name"), c.get("args") or {}
+        say(step=name, path=str(args.get("command") or args.get("path") or args.get("text") or "")[:200])
+        text, bad, did = aifiles.run(hands, name, args)
+        if did: say(did=did)
+        r = {"id": c.get("id"), "name": name, "response": {"error" if bad else "result": str(text)}}
+        if hasattr(text, "data"): r["parts"] = [{"inlineData": {"mimeType": "image/jpeg", "data": text.data}}]   # інакше знімка модель не бачить
+        try: sock.send({"toolResponse": {"functionResponses": [r]}})
+        except (OSError, ws.Closed): return
+        busy -= 1; last = time.time()
+        if not busy: mood("wait")
+
+def watch():
+    while alive:
+        time.sleep(1)
+        if not busy and time.time() - max(last, until) > QUIET:
+            say(idle=True); stop()
+
+def stop(*a):
+    global alive
+    alive = False
+    if aifiles.Hands.child:
+        try: os.killpg(aifiles.Hands.child.pid, signal.SIGTERM)
+        except OSError: pass
+    silence_player()
+    if rec: rec.kill()
+    os._exit(0)
+
+rec = None
+
+def history(talk):
+    """Розмова, що вже була: щоб голосом можна було продовжити написане."""
+    out = []
+    for m in talk[-20:]:
+        role, text = "model" if m.get("role") == "assistant" else "user", str(m.get("content") or "")[:2000]
+        if not text or (not out and role == "model"): continue
+        if out and out[-1]["role"] == role: out[-1]["parts"][0]["text"] += "\n\n" + text
+        else: out.append({"role": role, "parts": [{"text": text}]})
+    return out
+
+def setup(model, system, turns):
+    s = {"model": "models/" + model,
+         "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}}},
+         "systemInstruction": {"parts": [{"text": system}]},
+         "realtimeInputConfig": {"automaticActivityDetection": {"prefixPaddingMs": 200, "silenceDurationMs": 500}},
+         "inputAudioTranscription": {}, "outputAudioTranscription": {},
+         "contextWindowCompression": {"slidingWindow": {}},
+         "tools": [{"functionDeclarations": [declare(t) for t in aifiles.tools(1000)]}]}
+    if turns: s["historyConfig"] = {"initialHistoryInClientContent": True}
+    return {"setup": s}
+
+def declare(t):
+    d = {"name": t[0], "description": t[1], "behavior": "BLOCKING"}
+    if t[2]: d["parameters"] = {"type": "object", "properties": t[2], "required": t[3]}
+    return d
+
+def connect(key, system, turns):
+    why = None
+    for model in MODELS:
+        try:
+            s = ws.WS(URL + key)
+            s.send(setup(model, system, turns))
+            s.s.settimeout(12)
+            while "setupComplete" not in s.recv(): pass
+            s.s.settimeout(None)
+            if turns: s.send({"clientContent": {"turns": turns, "turnComplete": True}})
+            return s
+        except ws.Closed as e: why = e
+    raise why
+
+def main():
+    global sock, rec, mute, busy, last, generating
+    q = json.loads(sys.stdin.readline())
+    key = ai.keys().get("gemini", "")
+    if not key: return say(error="key")
+    signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop)
+    root = aifiles.folder(q["dir"]) if q.get("dir") else None
+    if q.get("dir") and not root: return say(error="nodir")
+    lang = {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(q.get("lang"), "English")
+    system = (ai.SYSTEM + ai.HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.")
+              + f" This is a live voice conversation. Speak {lang} unless the user clearly speaks or asks for another language. Answer at once, in one to three short spoken sentences, like a friend: no lists, markdown or code. "
+              "The user may mix in English or Russian words and names of programs (Telegram, Discord, Steam, Spotify, Driftline, Hyprland). If you are not sure what was said, ask briefly instead of guessing, above all before acting. "
+              "Before sending a message to someone, check on the screen that the right chat is open. It is now " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
+    hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); hands.grid = 1000
+    try: sock = connect(key, system, history(q.get("talk") or []))
+    except ws.Closed as e: return say(error="server", text=e.why[:200])
+    except OSError: return say(error="net")
+    rec = subprocess.Popen(["pw-record", "-P", NAME, "--rate", "16000", "--channels", "1", "--format", "s16", "--latency", "40ms", "--raw", "-"], stdout=subprocess.PIPE)
+    say(ready=True); mood("listen"); last = time.time()
+    for f, a in ((speaker, ()), (mic, (rec,)), (hands_on, (hands,)), (watch, ())): threading.Thread(target=f, args=a, daemon=True).start()
+    try:
+        while alive:
+            r = sock.recv()
+            c = r.get("serverContent") or {}
+            t = (c.get("inputTranscription") or {}).get("text")
+            if t: say(heard=t); last = time.time()
+            for p in (c.get("modelTurn") or {}).get("parts", []):
+                d = (p.get("inlineData") or {}).get("data")
+                if d: generating = True
+                if d and not mute: mood("speak"); playing.put(base64.b64decode(d)); last = time.time()
+            t = (c.get("outputTranscription") or {}).get("text")
+            if t and not mute: say(t=t)
+            if c.get("interrupted"):
+                silence_player(); say(cut=True); mood("listen"); mute = True
+            if c.get("turnComplete"):
+                mute = generating = False; say(turn="end")
+                if time.time() > until and not busy: mood("listen")
+            if "toolCall" in r:
+                for f in r["toolCall"].get("functionCalls", []): busy += 1; work.put(f)
+                mood("work")
+            if "goAway" in r: break
+    except ws.Closed as e:
+        if alive: say(error="lost" if e.code in (1000, 1006, 1008) else "server", text=e.why[:200])
+    except (OSError, ValueError):
+        if alive: say(error="lost")
+    stop()
+
+if __name__ == "__main__":
+    try: main()
+    except Exception as e: say(error="bad", text=type(e).__name__)
