@@ -690,11 +690,13 @@ ShellRoot {
     PanelWindow {
         id: aiEdge
         screen: Screens.seat
-        anchors { top: true; right: true }
-        implicitWidth: 960; implicitHeight: 460
+        anchors { top: true; right: true; bottom: true; left: true }
         property bool open: false
         property real reveal: open ? 1 : 0
-        readonly property real travel: 908
+        readonly property real panelWidth: 908
+        readonly property real travel: panelWidth + 32
+        readonly property real hiddenX: width + 12
+        readonly property real openX: Math.max(20, width - panelWidth - 20)
         onOpenChanged: { if (open) aiTabEdge.land(); else aiTabEdge.editFocus = false }
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -707,11 +709,11 @@ ShellRoot {
 
         ClippingRectangle {
             id: edgePanel
-            x: 52 + aiEdge.travel * (1 - aiEdge.reveal)
-            y: 12
-            width: 908; height: 408; radius: 32
+            x: aiEdge.openX + (aiEdge.hiddenX - aiEdge.openX) * (1 - aiEdge.reveal)
+            y: 18
+            width: aiEdge.panelWidth; height: 408; radius: 32
             color: root.skin
-            border { width: 1; color: Theme.fade(0.16) }
+            border { width: 1; color: Qt.alpha(cfg.color1, 0.28) }
             visible: aiEdge.reveal > 0.001
             opacity: Math.min(1, aiEdge.reveal * 1.4)
             Behavior on opacity { NumberAnimation { duration: 140 } }
@@ -732,7 +734,7 @@ ShellRoot {
         ClippingRectangle {
             id: edgeHandle
             x: edgePanel.x - width
-            y: edgeDrag.at - height / 2
+            y: Math.max(22, Math.min(aiEdge.height - height - 22, edgeDrag.at - height / 2))
             width: edgeDrag.pressed ? 46 : edgeDrag.containsMouse ? 36 : 24
             height: edgeDrag.pressed ? 112 : 84
             radius: 18
@@ -767,7 +769,7 @@ ShellRoot {
                 onPositionChanged: e => {
                     at = Math.max(56, Math.min(aiEdge.height - 56, mapToItem(aiEdge, e.x, e.y).y))
                     if (!pressed) return
-                    aiEdge.reveal = Math.max(0, Math.min(1, startReveal + (startX - mapToItem(aiEdge, e.x, e.y).x) / aiEdge.travel))
+                    aiEdge.reveal = Math.max(0, Math.min(1, startReveal + (startX - mapToItem(aiEdge, e.x, e.y).x) / Math.max(1, aiEdge.hiddenX - aiEdge.openX)))
                 }
                 onPressed: e => {
                     startReveal = aiEdge.reveal
