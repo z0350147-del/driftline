@@ -25,6 +25,8 @@ unset DRIFT_QUIET DRIFT_PAGE DRIFT_FRESH
 if [ "$1" = restart ]; then
     export DRIFT_QUIET=1 DRIFT_PAGE="${3:-}" DRIFT_FRESH="${4:-}"
     kill -0 "$2" 2> /dev/null && { qs kill --pid "$2" > /dev/null 2>&1; for _ in {1..50}; do kill -0 "$2" 2> /dev/null || break; sleep 0.05; done; }
+    # впавши на виході, Quickshell піднімає себе з тим самим номером, і панелей стає дві
+    qs list --all 2> /dev/null | grep -q "Process ID: $2$" && kill -KILL "$2" 2> /dev/null
 fi
 export DRIFT_SCALE; DRIFT_SCALE=$(sizes "")
 # Qt не приймає для окремого екрана менше за 1: спільним стає найменший розмір, а решту доводимо до свого
