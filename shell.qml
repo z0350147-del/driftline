@@ -95,6 +95,8 @@ ShellRoot {
     signal measured()           // прийшли свіжі дані про систему
     function say(icon, text) { capsule.flash(icon, text, "✓") }
     WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
+    // розмова з ШІ без відкривання меню
+    IpcHandler { target: "voice"; function toggle(): void { root.sit(); dash.talk() } }
     IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else { root.sit(); dash.tab = tab === 9 && !cfg.aiTab ? 0 : tab; root.open = true } } }
     Tools { id: toolsKit; cfg: root.theme; onCapture: (video, quick) => snapper.start(video, quick); onWholeScreen: snapper.full(); onPickColor: pipette.start(); onTold: (icon, text, right) => capsule.flash(icon, text, right) }
     Agenda { id: agendaKit; onDue: (text, time) => capsule.flash("calendar", text, time) }
@@ -250,7 +252,7 @@ ShellRoot {
     Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock") } }
     Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
     // відповідь дописалась, поки меню закрите
-    Connections { target: Ai; function onHide() { if (root.open) { Ai.hid = true; root.open = false } } function onShow() { dash.tab = 9; root.open = true } function onAsked() { if (!root.open) capsule.flash("spark", L.t("ШІ чекає на твій дозвіл"), "") } function onAnswered() { if (!root.open) capsule.flash("spark", L.t("ШІ відповів"), "") } }
+    Connections { target: Ai; function onHide() { if (root.open) { Ai.hid = true; root.open = false } } function onShow() { dash.tab = 9; root.open = true } function onAsked() { if (!root.open) capsule.flash("spark", L.t("ШІ чекає на твій дозвіл"), "") } function onAnswered() { if (!root.open && !Ai.spoken) capsule.flash("spark", L.t("ШІ відповів"), "") } function onVoiceState(t) { capsule.flash("mic", t, "") } }
     // оновлення перезапускає панель, тож має знати, коли не заважає
     Binding { target: Updates; property: "cfg"; value: root.theme }
     UpdateCard { id: updCard; cfg: root.theme; may: Updates.quiet && !root.booting }

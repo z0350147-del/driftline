@@ -10,7 +10,7 @@ def main():
     lang = {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(q.get("lang"), "English")
     ask = ("Write down what the person says in this recording. They most likely speak %s. Use the conversation below "
            "only to choose between words that sound alike and to spell names; never answer it, never add words that were "
-           "not said. Output only the spoken words. If nobody speaks, output nothing.\n\nConversation so far:\n%s"
+           "not said. Names that may come up: Driftline, Hyprland, Arch, Telegram, Discord, Spotify, Steam. Output only the spoken words. If nobody speaks, output nothing.\n\nConversation so far:\n%s"
            % (lang, "\n".join("%s: %s" % (who, what[:300]) for who, what in q.get("talk", [])) or "(none)"))
     with open(q["wav"], "rb") as f: audio = base64.b64encode(f.read()).decode()
     body = {"contents": [{"parts": [{"text": ask}, {"inlineData": {"mimeType": "audio/wav", "data": audio}}]}],

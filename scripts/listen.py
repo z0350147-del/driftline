@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Слухає мікрофон, доки людина говорить. Пише wav і виходить після паузи.
 Код 0: є що розпізнати; 2: нічого не сказали. SIGINT: досить, бери що є.
+«--over»: поки читається відповідь, чекає, чи людина перебиває; тоді друкує «cut». SIGUSR1: дочитали, слухай як завжди.
 
 Мову від шуму відрізняє маленька мережа silero (лежить поруч із piper). Без неї лишається гучність."""
 import array, os, signal, subprocess, sys, wave
@@ -40,18 +41,37 @@ def volume():
         return v > max(350, min(floor * 3, 2500), peak * 0.18)
     return voice
 
-def main(out):
+def rms(b):
+    s = array.array("h", b)
+    return (sum(x * x for x in s) / len(s)) ** 0.5
+
+def main(out, over=False):
     voice = neural() or volume()
     rec = subprocess.Popen(["pw-record", "-P", "{ application.name = Driftline }", "--rate", str(RATE), "--channels", "1", "--format", "s16", "--raw", "-"], stdout=subprocess.PIPE)
-    stop = []
+    stop, ask = [], []
     signal.signal(signal.SIGINT, lambda *a: (stop.append(1), rec.terminate()))
     signal.signal(signal.SIGTERM, lambda *a: (rec.terminate(), sys.exit(2)))
-    got, spoke, quiet, run = [], False, 0, 0
-    for n in range(MOST):
+    signal.signal(signal.SIGUSR1, lambda *a: ask.append(1))
+    got, spoke, quiet, run, echo, heard, n = [], False, 0, 0, 0.0, 0, -1
+    while n < MOST:
         b = rec.stdout.read(STEP * 2)
         if len(b) < STEP * 2: break
         got.append(b)
         on = voice(b)
+        if over:
+            if ask: over, got, run, quiet = False, [], 0, 0; continue
+            # з динаміків мікрофон чує саму відповідь: перебити можна лише помітно гучніше за неї
+            v = rms(b); heard += 1
+            if heard <= 30: echo = max(echo, v); got = got[-25:]; continue
+            # гучніше за відповідь і це голос; короткі паузи між складами лічбу не скидають
+            if v > max(900, echo * 1.8):
+                if on: run += 1
+            else:
+                run = max(0, run - 1); echo = max(v, echo * 0.995)
+            if run >= 6: over, spoke, n = False, True, 0; print("cut", flush=True)
+            else: got = got[-25:]
+            continue
+        n += 1
         run = run + 1 if on else 0; quiet = 0 if on else quiet + 1
         if run >= 6: spoke = True
         if not spoke:
@@ -70,4 +90,4 @@ if __name__ == "__main__":
     # onnxruntime стоїть лише в оточенні piper
     if os.access(PY, os.X_OK) and os.path.exists(MODEL) and sys.prefix != os.path.join(HOME, "venv"):
         os.execv(PY, [PY, __file__] + sys.argv[1:])
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(sys.argv[1], "--over" in sys.argv))

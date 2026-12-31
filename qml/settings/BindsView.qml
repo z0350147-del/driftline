@@ -39,6 +39,7 @@ Flickable {
         ["music", "SUPER + SHIFT + M", L.t("Музика"), "music toggle"],
         ["tray", "SUPER + T", L.t("Програми у фоні"), "tray toggle"],
         ["notes", "SUPER + SHIFT + N", L.t("Сповіщення"), "menu open 3"],
+        ["voice", "SUPER + SHIFT + A", L.t("Говорити з ШІ"), "voice toggle"],
         ["shot", "Print", L.t("Знімок або відео екрана"), "tools shot"],
         ["shotFull", "SUPER + Print", L.t("Знімок екрана"), "tools shotFull"],
         ["ocr", "SUPER + SHIFT + T", L.t("Текст із картинки"), "tools ocr"],

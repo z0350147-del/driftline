@@ -41,6 +41,7 @@ Singleton {
     property var did: []            // що вже змінено в цій відповіді
     property var undoing: null
     signal answered()
+    signal voiceState(string text)   // розмова голосом при закритому меню
     signal asked()
     signal hide()                   // меню має сховатись, бо він дивиться на екран
     signal show()

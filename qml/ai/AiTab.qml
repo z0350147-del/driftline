@@ -20,7 +20,13 @@ Item {
     readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
     function land() { if (visible && !joining && !choosing) edit.forceActiveFocus() }
-    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() } else if (!Ai.hid) hush()
+    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() }
+    // меню закрили: розмова триває, а що відбувається, показує острів
+    onVoiceChanged: { if (voice === "" && brain.running) warm.restart(); if (!visible) tell() }
+    function tell() {
+        const t = ({ listen: L.t("Слухаю…"), work: L.t("Розпізнаю…"), wait: L.t("Думаю…"), speak: L.t("Відповідаю…") })[voice]
+        Ai.voiceState(t ?? L.t("Розмову завершено"))
+    }
     Connections { target: n.s; function onOpenChanged() { if (n.s.open) Qt.callLater(n.land) } }
     onJoiningChanged: Qt.callLater(land)
 
@@ -64,11 +70,10 @@ Item {
     property bool loud: false       // є чим говорити; без цього це просто диктування
     Process { id: can; running: true; command: ["python3", Quickshell.shellPath("scripts/say.py"), "--check", Ai.by]; onExited: code => n.loud = code === 0 }
     function mic() { if (voice === "") listen(); else hush() }
-    function listen() { voice = "listen"; ear.running = true; if (!can.running) can.running = true; warm.stop(); brain.running = Ai.by !== "gemini" }
+    function listen() { voice = "listen"; ear.over = false; ear.running = true; if (!can.running) can.running = true; warm.stop(); brain.running = Ai.by !== "gemini" }
     // під час розмови модель лишається в пам'яті: розпізнає вдвічі швидше
     Process { id: brain; command: ["setpriv", "--pdeathsig", "TERM", "whisper-server", "-m", Quickshell.env("HOME") + "/.local/share/whisper/model.bin", "--host", "127.0.0.1", "--port", "8177", "-nt"] }
     Timer { id: warm; interval: 60000; onTriggered: brain.running = false }
-    onVoiceChanged: if (voice === "" && brain.running) warm.restart()
     function hush() {
         voice = ""; Ai.spoken = ""
         ear.running = false; stt.running = false; mouth.running = false
@@ -85,11 +90,15 @@ Item {
         const m = Ai.chat?.msgs[Ai.chat.msgs.length - 1]
         if (m?.role !== "assistant" || !m.content || m.bad) { hush(); return }
         voice = "speak"; mouth.words = m.content; mouth.stdinEnabled = true; mouth.running = true
+        ear.over = true; ear.running = true      // чекаємо, чи не перебиють
     }
     Connections { target: Ai; function onAnswered() { Qt.callLater(n.answer) } }
     Process {
         id: ear
-        command: ["python3", Quickshell.shellPath("scripts/listen.py"), n.wav]
+        property bool over: false
+        command: ["python3", Quickshell.shellPath("scripts/listen.py"), n.wav].concat(over ? ["--over"] : [])
+        // перебили: замовкаємо й дослуховуємо
+        stdout: SplitParser { onRead: l => { if (l === "cut" && n.voice === "speak") { n.voice = "listen"; mouth.running = false } } }
         onExited: code => { if (n.voice !== "listen") return; if (code === 0) { n.voice = "work"; n.recognise() } else n.hush() }
     }
     // з Gemini слухає сам Gemini (знає, про що розмова), інакше whisper на цьому ПК
@@ -114,7 +123,7 @@ Item {
         property string words
         command: ["python3", Quickshell.shellPath("scripts/say.py"), Ai.by]; stdinEnabled: true
         onStarted: { write(JSON.stringify(words) + "\n"); stdinEnabled = false }
-        onExited: if (n.voice === "speak") n.listen()
+        onExited: if (n.voice === "speak") { n.voice = "listen"; if (ear.running) ear.signal(10); else n.listen() }
     }
     function addFiles(urls) {
         const list = Array.from(urls).map(String)
@@ -301,7 +310,7 @@ Item {
                         if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { e.accepted = true; n.go() }
                     }
                     onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < ef.contentY) ef.contentY = r.y; else if (r.y + r.height > ef.contentY + ef.height) ef.contentY = r.y + r.height - ef.height }
-                    T { visible: edit.text === ""; text: n.voice === "listen" ? L.t("Слухаю… зроби паузу, і я відповім") + (Ai.by === "gemini" ? " · Gemini" : "") : n.voice === "work" ? L.t("Розпізнаю…") : n.voice === "wait" ? L.t("Думаю…") : n.voice === "speak" ? L.t("Відповідаю… 🎙 завершує розмову") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
+                    T { visible: edit.text === ""; text: n.voice === "listen" ? L.t("Слухаю… зроби паузу, і я відповім") + (Ai.by === "gemini" ? " · Gemini" : "") : n.voice === "work" ? L.t("Розпізнаю…") : n.voice === "wait" ? L.t("Думаю…") : n.voice === "speak" ? L.t("Відповідаю… можна перебити") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
                 }
             }
             MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.IBeamCursor; onClicked: edit.forceActiveFocus() }

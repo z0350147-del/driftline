@@ -93,7 +93,7 @@ Item {
         id: list
         x: 260; width: 620; height: 300; clip: true; spacing: 8
         model: ScriptModel { values: n.groups.map(g => g.app) }
-        Timer { id: wipe; interval: 300 + 70 * Math.max(0, Math.min(n.groups.length, 5) - 1); onTriggered: { n.s.keepNotes([]); n.sweeping = false } }
+        Timer { id: wipe; interval: 300 + 70 * Math.max(0, Math.min(n.groups.length, 5) - 1); onTriggered: { n.s.keepNotes([]); Qt.callLater(() => n.sweeping = false) } }
         // прибрали одну групу: картка відлітає, решта під'їжджають
         remove: Transition { NumberAnimation { property: "x"; to: 660; duration: n.sweeping ? 0 : 280; easing.type: Easing.InCubic } NumberAnimation { property: "opacity"; to: 0; duration: n.sweeping ? 0 : 280 } }
         add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } NumberAnimation { property: "scale"; from: 0.85; to: 1; duration: 420; easing.type: Easing.OutBack } }
@@ -112,7 +112,7 @@ Item {
             width: 620; height: 64 + inner.height
             transform: [ Appear { side: true; from: 70; delay: Math.min(grp.index, 5) * 60; key: n.visible }, Translate { id: fly } ]
             SequentialAnimation {
-                running: n.sweeping; onStopped: { fly.x = 0; grp.opacity = 1 }
+                running: n.sweeping      // назад не повертаємо: картку зараз приберуть разом зі сповіщенням
                 PauseAnimation { duration: Math.min(grp.index, 4) * 70 }
                 ParallelAnimation {
                     NumberAnimation { target: fly; property: "x"; to: 660; duration: 300; easing.type: Easing.InBack; easing.overshoot: 1.4 }

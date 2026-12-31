@@ -1442,5 +1442,9 @@
 "Нотатку видалено": "Note deleted",
 "Слухаю… зроби паузу, і я відповім": "Listening… pause and I will answer",
 "Думаю…": "Thinking…",
-"Відповідаю… 🎙 завершує розмову": "Answering… 🎙 ends the conversation"
+"Відповідаю… 🎙 завершує розмову": "Answering… 🎙 ends the conversation",
+"Відповідаю… можна перебити": "Answering… you can interrupt",
+"Відповідаю…": "Answering…",
+"Розмову завершено": "Conversation ended",
+"Говорити з ШІ": "Talk to the AI"
 }

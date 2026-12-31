@@ -468,6 +468,8 @@ Item {
     // крапки приватності: на краю острова, тому їх видно і в спокої, і під час подій
     Column {
         x: c.width + 5; y: 18 - height / 2 + (c.act ? 6 : 0); spacing: 3
+        // у відкритому меню острів широкий, і крапки опинялись би аж біля краю
+        opacity: c.s.open ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 160 } }
         Repeater {
             model: c.s.privacy.dots
             Rectangle {
