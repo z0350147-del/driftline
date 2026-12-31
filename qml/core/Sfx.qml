@@ -29,8 +29,10 @@ Singleton {
         typed = t; last = (last + 1 + Math.floor(Math.random() * 3)) % 4
         play(del ? "keydel" : "key" + (last + 1))
     }
+    // панель може перезапуститись сама (зник монітор, впала): вдруге за сеанс вітання не грає
     // вітання довге, тому його тримаємо й глушимо, коли пропустили
-    Process { id: hello; command: ["pw-play", "--volume", String(x.cfg?.uiVolume ?? 0.4), Quickshell.shellPath("assets/sounds/welcome.ogg")] }
+    Process { id: hello; command: ["sh", "-c", "m=\"$XDG_RUNTIME_DIR/driftline-greeted-$HYPRLAND_INSTANCE_SIGNATURE\"; [ -e \"$m\" ] && exit; : > \"$m\"; exec pw-play --volume \"$1\" \"$2\"", "hi",
+        String(x.cfg?.uiVolume ?? 0.4), Quickshell.shellPath("assets/sounds/welcome.ogg")] }
     function greet(on) { hello.running = on && x.cfg?.uiSounds === true }
     function now(n) { Quickshell.execDetached(["pw-play", "--volume", String(cfg?.uiVolume ?? 0.4), Quickshell.shellPath("assets/sounds/" + n + ".wav")]) }
     function panel(open) { if (open) next = "open"; else if (next !== "open") next = "close"; soon.restart() }

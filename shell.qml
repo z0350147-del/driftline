@@ -732,7 +732,7 @@ ShellRoot {
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
     LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
-    LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: hello.active = false } }
+    LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: { hello.active = false; Screens.fresh = false } } }
     Idle { cfg: root.theme; onLockRequested: locker.lock() }
     PowerMenu { id: powers; cfg: root.theme; onLockRequested: locker.lock() }
     WidgetDesk { id: desk; screen: Screens.home; cfg: root.theme; s: root; h: widgetData; onChanged: (k, l) => root.save(k, l); onMenu: (x, y, d) => deskMenu.show(x, y, d); onLooksWanted: l => prefs.openLooks(l ? 1 : 0) }

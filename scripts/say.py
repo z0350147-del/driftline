@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Читає уголос текст зі stdin голосом piper. «--check»: чи є чим говорити."""
-import json, os, re, signal, subprocess, sys
+"""Читає уголос текст зі stdin. Відповідь Gemini читає його ж голос (ключ той самий, нікуди нового
+текст не йде), решту читає piper на цьому ПК. «--check»: чи є чим говорити."""
+import base64, json, os, re, signal, subprocess, sys, urllib.request
 
 HOME = os.path.expanduser("~/.local/share/piper")
 PIPER = os.path.join(HOME, "venv/bin/piper")
@@ -24,20 +25,54 @@ def plain(t):
         t = t[:cut + 1] if cut > 200 else t[:900]
     return t
 
+def key():
+    try: return json.load(open(os.path.expanduser("~/.local/state/driftline/ai-keys.json"))).get("gemini", "")
+    except (OSError, ValueError): return ""
+
+def player(rate, **kw):
+    return subprocess.Popen(["pw-play", "--raw", "--rate", str(rate), "--channels", "1", "--format", "s16", "-"], **kw)
+
+def gemini(text, k):
+    """Голос Gemini, грає з першого ж шматка. False, якщо не зазвучав."""
+    base = os.environ.get("DRIFTLINE_AI_BASE") or "https://generativelanguage.googleapis.com"
+    body = {"contents": [{"parts": [{"text": text}]}], "generationConfig": {"responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}}}}
+    req = urllib.request.Request(base + "/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse",
+                                 json.dumps(body).encode(), {"x-goog-api-key": k, "Content-Type": "application/json"})
+    play = None
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            for line in r:
+                if not line.startswith(b"data:"): continue
+                for c in json.loads(line[5:]).get("candidates", []):
+                    for p in c.get("content", {}).get("parts", []):
+                        if "inlineData" not in p: continue
+                        play = play or player(24000, stdin=subprocess.PIPE)
+                        play.stdin.write(base64.b64decode(p["inlineData"]["data"])); play.stdin.flush()
+    except (OSError, ValueError, KeyError): pass
+    if not play: return False
+    play.stdin.close(); play.wait()
+    return True
+
 def main():
-    if not os.access(PIPER, os.X_OK) or not (voice("uk") or voice("en")): return 1
+    here = os.access(PIPER, os.X_OK) and bool(voice("uk") or voice("en"))
+    k = key() if sys.argv[-1] == "gemini" else ""
+    if not here and not k: return 1
     if "--check" in sys.argv: return 0
     text = plain(json.loads(sys.stdin.readline()))
     if not text: return 0
-    lang = "uk" if re.search("[а-яіїєґ]", text, re.I) else "en"
-    path, extra = voice(lang) or voice("en") or voice("uk")
     os.setpgrp()
     def quit(*a):
         signal.signal(signal.SIGTERM, signal.SIG_IGN); os.killpg(0, signal.SIGTERM); os._exit(0)
     signal.signal(signal.SIGTERM, quit)
+    # не вийшло (немає мережі, вичерпано ліміт): читає piper
+    if k and gemini(text, k): return 0
+    if not here: return 1
+    lang = "uk" if re.search("[а-яіїєґ]", text, re.I) else "en"
+    path, extra = voice(lang) or voice("en") or voice("uk")
     make = subprocess.Popen([PIPER, "-m", path, *extra, "--output-raw"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     rate = json.load(open(path + ".json"))["audio"]["sample_rate"]
-    play = subprocess.Popen(["pw-play", "--raw", "--rate", str(rate), "--channels", "1", "--format", "s16", "-"], stdin=make.stdout)
+    play = player(rate, stdin=make.stdout)
     make.stdout.close()
     # український голос не знає великих літер
     make.stdin.write((text.lower() + "\n").encode()); make.stdin.close()

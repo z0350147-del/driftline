@@ -4,14 +4,14 @@
 import array, signal, subprocess, sys, wave
 
 RATE, STEP = 16000, 1600          # 0.1 с
-PAUSE, WAIT, MOST = 13, 120, 600  # у кроках: пауза в кінці, чекання першого слова, найдовше
+PAUSE, WAIT, MOST = 9, 120, 600  # у кроках: пауза в кінці, чекання першого слова, найдовше
 
 def loud(b):
     s = array.array("h", b)
     return (sum(x * x for x in s) / max(1, len(s))) ** 0.5
 
 def main(out):
-    rec = subprocess.Popen(["pw-record", "--rate", str(RATE), "--channels", "1", "--format", "s16", "--raw", "-"], stdout=subprocess.PIPE)
+    rec = subprocess.Popen(["pw-record", "-P", "{ application.name = Driftline }", "--rate", str(RATE), "--channels", "1", "--format", "s16", "--raw", "-"], stdout=subprocess.PIPE)
     stop = []
     signal.signal(signal.SIGINT, lambda *a: (stop.append(1), rec.terminate()))
     signal.signal(signal.SIGTERM, lambda *a: (rec.terminate(), sys.exit(2)))

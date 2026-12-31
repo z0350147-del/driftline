@@ -62,9 +62,13 @@ Item {
     readonly property string wav: Quickshell.env("XDG_RUNTIME_DIR") + "/driftline-ask.wav"
     property string voice: ""       // "listen" слухає, "work" розпізнає, "wait" чекає відповідь, "speak" говорить
     property bool loud: false       // є чим говорити; без цього це просто диктування
-    Process { running: true; command: ["python3", Quickshell.shellPath("scripts/say.py"), "--check"]; onExited: code => n.loud = code === 0 }
+    Process { id: can; running: true; command: ["python3", Quickshell.shellPath("scripts/say.py"), "--check", Ai.by]; onExited: code => n.loud = code === 0 }
     function mic() { if (voice === "") listen(); else hush() }
-    function listen() { voice = "listen"; ear.running = true }
+    function listen() { voice = "listen"; ear.running = true; if (!can.running) can.running = true; warm.stop(); brain.running = true }
+    // під час розмови модель лишається в пам'яті: розпізнає вдвічі швидше
+    Process { id: brain; command: ["setpriv", "--pdeathsig", "TERM", "whisper-server", "-m", Quickshell.env("HOME") + "/.local/share/whisper/model.bin", "--host", "127.0.0.1", "--port", "8177", "-nt"] }
+    Timer { id: warm; interval: 60000; onTriggered: brain.running = false }
+    onVoiceChanged: if (voice === "" && brain.running) warm.restart()
     function hush() {
         voice = ""; Ai.spoken = false
         ear.running = false; stt.running = false; mouth.running = false
@@ -90,14 +94,14 @@ Item {
     }
     Process {
         id: stt
-        command: ["sh", "-c", "whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f -- \"$1\"", "stt", n.wav,
+        command: ["sh", "-c", "curl -sf -m 30 -F file=@\"$1\" -F language=\"$2\" -F response_format=text http://127.0.0.1:8177/inference || whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f -- \"$1\"", "stt", n.wav,
             n.cfg.voiceLang && n.cfg.voiceLang !== "auto" ? n.cfg.voiceLang : n.cfg.lang || "auto"]
         stdout: StdioCollector { onStreamFinished: if (n.voice === "work") n.heard(text) }
     }
     Process {
         id: mouth
         property string words
-        command: ["python3", Quickshell.shellPath("scripts/say.py")]; stdinEnabled: true
+        command: ["python3", Quickshell.shellPath("scripts/say.py"), Ai.by]; stdinEnabled: true
         onStarted: { write(JSON.stringify(words) + "\n"); stdinEnabled = false }
         onExited: if (n.voice === "speak") n.listen()
     }
