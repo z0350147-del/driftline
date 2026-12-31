@@ -53,6 +53,21 @@ Scope {
     property rect drop
     property real stick: 0
     readonly property real gap: 22
+    // друга картка: її прямокутник, низ верхньої, відстань між ними й "липкість" під час злиття
+    property rect tail
+    property real headBottom: 0
+    property real fuse: 0
+    readonly property real sep: 8
+    // чекає третє: найстаріша зливається раніше і звільняє місце
+    Timer {
+        interval: 3000; repeat: true; running: server.trackedNotifications.values.length > 2
+        onTriggered: {
+            for (let i = 0; i < 2; i++) {
+                const c = rep.itemAt(i)
+                if (c && !c.pinned) { c.close(true); break }
+            }
+        }
+    }
     signal absorbed()
     property rect lost
     property real gone: 0
@@ -78,22 +93,54 @@ Scope {
             stick: eat.running ? 56 * (1 - root.gone) : root.stick; color: root.skin
         }
 
-        Column {
+        // нижня картка: теж "вода", щоб вона могла влитися у верхню
+        Goo {
+            visible: win.pair
+            island: root.drop; islandRadius: 38
+            drop: root.tail; stick: root.fuse; color: root.skin
+        }
+
+        readonly property bool pair: root.docked && rep.count > 1
+
+        Item {
             id: column
-            width: 500; spacing: 8
+            width: 500; height: childrenRect.height
             x: root.docked ? Math.max(12, Math.min(win.width - width - 12, root.island.x + root.island.width / 2 - width / 2))
                : root.side === "left" ? 12 : win.width - width - 12
             y: root.docked ? root.island.y + root.island.height + root.gap : 58
-            move: Transition { NumberAnimation { properties: "y"; duration: root.cfg.animationMs; easing.type: Easing.OutCubic } }
 
             Repeater {
+                id: rep
                 model: server.trackedNotifications
+                // розкладаємо на наступному такті, коли count та index уже зійшлись,
+                // і завжди спершу верхню: нижня їде слідом за її краєм
+                function arrange() {
+                    const n = Math.min(count, 2)
+                    for (let slot = 0; slot < n; slot++) itemAt(root.docked ? n - 1 - slot : slot)?.place(slot)
+                }
+                onItemAdded: Qt.callLater(arrange)
+                onItemRemoved: Qt.callLater(arrange)
                 Rectangle {
                     id: card
                     required property var modelData
                     required property int index
                     readonly property bool typing: root.replying === modelData
-                    readonly property bool first: index === 0 && root.docked
+                    // видно не більше двох, решта чекає своєї черги
+                    readonly property bool shown: index < 2 && slot >= 0
+                    // 0 верхня, 1 нижня; на острові найновіша зверху
+                    property int slot: -1
+                    property bool appeared: false
+                    function place(s) {
+                        if (!appeared) {
+                            appeared = true; eat.stop()
+                            // p скидаємо до того, як картка стане верхньою, щоб нижня не стрибнула
+                            if (root.docked && s === 0) { p = 0; out.start() }
+                        }
+                        slot = s
+                    }
+                    readonly property bool first: root.docked && shown && slot === 0
+                    readonly property bool pinned: typing || offer
+                    visible: shown
                     // нова версія Driftline: замість галочки кнопка, яку треба затиснути
                     readonly property bool offer: modelData.hints[Updates.mark] === "update" && Updates.can && (Updates.fresh || Updates.busy)
 
@@ -107,13 +154,33 @@ Scope {
                     readonly property real rise: p * (1 - soft((exit - 0.25) / 0.75))
                     NumberAnimation { id: out; target: card; property: "p"; from: 0; to: 1; duration: 950; easing.type: Easing.InOutSine }
                     NumberAnimation { id: back; target: card; property: "exit"; to: 1; duration: 780; onFinished: { if (card.first) root.absorbed(); card.finish() } }
-                    Component.onCompleted: { eat.stop(); if (first) out.start() }
+                    // m: злиття з іншою карткою
+                    property real m: 0
+                    NumberAnimation { id: merge; target: card; property: "m"; from: 0; to: 1; duration: 620; easing.type: Easing.InOutCubic; onFinished: card.finish() }
+                    Timer { id: retry; interval: 80; onTriggered: card.close(card.timedOut) }
+                    readonly property bool leaving: back.running || merge.running
+
+                    // low: наскільки картка опущена під верхню
+                    property real low: 0
+                    NumberAnimation { id: promote; target: card; property: "low"; to: 0; duration: 420; easing.type: Easing.OutCubic }
+                    onSlotChanged: {
+                        if (slot !== 1) { promote.start(); return }
+                        promote.stop(); low = 1
+                        // прийшло нове, поки ця ховалась в острів: тоді вона вливається в нову
+                        if (root.docked && back.running) { back.stop(); exit = 0; merge.start() }
+                    }
+
                     function close(timeout) {
-                        if (back.running) return
+                        if (leaving) return
                         timedOut = timeout
-                        if (root.docked) back.start(); else finish()
+                        if (!root.docked) { finish(); return }
+                        const other = rep.count > 1 ? rep.itemAt(index === 0 ? 1 : 0) : null
+                        if (!other) back.start()
+                        else if (other.leaving) retry.restart()
+                        else merge.start()
                     }
                     function finish() { if (timedOut) modelData?.expire(); else modelData?.dismiss() }
+                    function lerp(a, b) { return a + (b - a) * m }
 
                     readonly property real spread: {
                         const q = Math.max(0, Math.min(1, (p - 0.3) / 0.7)) - 1
@@ -121,17 +188,19 @@ Scope {
                     }
                     property real full: typing ? 140 : 84
                     Behavior on full { NumberAnimation { duration: 360; easing.type: Easing.OutBack } }
-                    width: 96 + (column.width - 96) * spread
-                    height: 32 + (full - 32) * spread
+                    readonly property real baseW: 96 + (column.width - 96) * spread
+                    readonly property real baseH: 32 + (full - 32) * spread
+                    width: lerp(baseW, 150)
+                    height: lerp(baseH, 40)
                     radius: Math.min(38, height / 2); clip: true
                     x: (column.width - width) / 2
+                    // куди вливається: у нижній край верхньої або у верхній край нижньої
+                    y: lerp(low * Math.max(0, root.headBottom + root.sep), slot === 1 ? root.headBottom - 46 : baseH + root.sep + 6)
                     readonly property real lift: first ? -(root.gap + 32) * (1 - rise) : 0
                     transform: Translate { y: card.lift }
-                    color: first ? "transparent" : root.skin
-                    NumberAnimation on scale { running: !card.first; from: 0.6; to: 1; duration: 460; easing.type: Easing.OutBack }
-                    NumberAnimation on opacity { id: fadeIn; running: !card.first; from: 0; to: 1; duration: 220 }
-                    Binding { target: card; property: "opacity"; when: !card.first && card.exit > 0; value: 1 - card.squeeze }
-                    Binding { target: card; property: "scale"; when: !card.first && card.exit > 0; value: 1 - 0.3 * card.squeeze }
+                    color: root.docked ? "transparent" : root.skin
+                    NumberAnimation on scale { running: !root.docked && card.shown; from: 0.6; to: 1; duration: 460; easing.type: Easing.OutBack }
+                    NumberAnimation on opacity { running: !root.docked && card.shown; from: 0; to: 1; duration: 220 }
                     Component.onDestruction: {
                         if (root.replying === modelData) root.replying = null
                         // програма сама закрила сповіщення: крапля все одно повертається в острів
@@ -140,6 +209,9 @@ Scope {
 
                     Binding { target: root; property: "drop"; when: card.first; restoreMode: Binding.RestoreNone; value: Qt.rect(column.x + card.x, column.y + card.y + card.lift, card.width, card.height) }
                     Binding { target: root; property: "stick"; when: card.first; restoreMode: Binding.RestoreNone; value: 56 * (1 - Math.max(0, Math.min(1, (card.rise - 0.88) / 0.12))) * card.soft(card.rise / 0.4) }
+                    Binding { target: root; property: "headBottom"; when: card.shown && card.slot === 0; restoreMode: Binding.RestoreNone; value: card.lift + Math.min(card.baseH, card.full) }
+                    Binding { target: root; property: "tail"; when: card.shown && card.slot === 1; restoreMode: Binding.RestoreNone; value: Qt.rect(column.x + card.x, column.y + card.y, card.width, card.height) }
+                    Binding { target: root; property: "fuse"; when: merge.running; value: 56 * card.soft(card.m / 0.3) * (1 - card.soft((card.m - 0.75) / 0.25)) }
 
                     // мікрофон: запис, потім розпізнавання будь-якою мовою
                     readonly property string wav: Quickshell.env("XDG_RUNTIME_DIR") + "/driftline-voice.wav"
@@ -174,11 +246,11 @@ Scope {
                     Item {
                     id: body
                     x: (card.width - width) / 2; width: column.width; height: parent.height
-                    opacity: Math.max(0, Math.min(1, (card.p - 0.7) / 0.3)) * (1 - card.soft(card.exit / 0.22))
+                    opacity: Math.max(0, Math.min(1, (card.p - 0.7) / 0.3)) * (1 - card.soft(card.exit / 0.22)) * (1 - card.soft(card.m / 0.35))
                     // клац по картці відкриває програму, а якщо вона вміє, то й сам чат
                     MouseArea {
                         id: into
-                        width: parent.width; height: 84; hoverEnabled: true; enabled: !card.offer && !card.typing && !back.running
+                        width: parent.width; height: 84; hoverEnabled: true; enabled: !card.offer && !card.typing && !card.leaving
                         readonly property var note: ({ desk: card.modelData.desktopEntry, app: card.modelData.appName })
                         readonly property var act: card.modelData.actions.find(a => a.identifier === "default") ?? null
                         readonly property bool can: !!act || Apps.known(note)
@@ -237,8 +309,8 @@ Scope {
 
                     }
                     // поки пишеш, сповіщення не зникає
-                    Timer { id: life; interval: (card.offer ? Math.max(20, root.opts.notifSec) : root.opts.notifSec) * 1000; running: !card.typing && !(card.offer && (hold.holding || Updates.busy)); onTriggered: card.close(true) }
-                    Connections { target: card.modelData; function onBodyChanged() { back.stop(); card.exit = 0; life.restart() } }
+                    Timer { id: life; interval: (card.offer ? Math.max(20, root.opts.notifSec) : root.opts.notifSec) * 1000; running: card.shown && !card.typing && !(card.offer && (hold.holding || Updates.busy)); onTriggered: card.close(true) }
+                    Connections { target: card.modelData; function onBodyChanged() { back.stop(); merge.stop(); retry.stop(); card.exit = 0; card.m = 0; life.restart() } }
                 }
             }
         }

@@ -6,26 +6,30 @@ Rectangle {
     id: p
     property var cfg
     property bool canLeave: false
+    property int corner: 0
     property string at: ""
     readonly property string sel: at || Ai.by || "openai"
     readonly property bool typing: visible && (key.activeFocus || Ai.checking)
     readonly property bool local: sel === "ollama"
     readonly property bool owned: Ai.has.indexOf(sel) >= 0
     readonly property bool set: local ? !!Ai.known.ollama || Ai.by === "ollama" : owned
+    onVisibleChanged: { key.text = ""; Ai.fault = ""; if (visible) { at = ""; Qt.callLater(peek); deal.restart() } }
+    property real dealt: 1      // картки й моделі з'являються по черзі
+    NumberAnimation { id: deal; target: p; property: "dealt"; from: 0; to: 1; duration: 520 }
+    function step(i) { return Math.max(0, Math.min(1, dealt * 2.4 - i * 0.14)) }
     signal leave()
     signal opened(string url)
     width: 638; height: 380; radius: 24; color: Theme.fade(0.055)
-    onVisibleChanged: { key.text = ""; Ai.fault = ""; if (visible) { at = ""; Qt.callLater(peek) } }
     Connections { target: Ai; function onJoined() { if (p.visible) p.leave() } }
     // сховане поле не має далі ловити літери
     onSetChanged: if (set) key.focus = false
-    onSelChanged: { key.text = ""; Ai.fault = ""; Qt.callLater(peek) }
+    onSelChanged: { key.text = ""; Ai.fault = ""; deal.restart(); Qt.callLater(peek) }
     // список моделей беремо свіжий, але лише коли є з чим іти
     function peek() { if (visible && set && !Ai.known[sel] && !Ai.checking) Ai.ask("models", sel) }
     function go() { if (local) Ai.ask("models", "ollama"); else if (key.text.trim()) { Ai.ask("key", sel, key.text); key.text = "" } }
 
     T { x: 22; y: 20; text: L.t("Хто відповідатиме"); font { pixelSize: 18; bold: true } }
-    Btn { visible: p.canLeave; anchors.right: parent.right; anchors.rightMargin: 16; y: 14; cfg: p.cfg; icon: "back"; label: L.t("До розмови"); onClicked: p.leave() }
+    Btn { visible: p.canLeave; anchors.right: parent.right; anchors.rightMargin: 16 + p.corner; y: 14; cfg: p.cfg; icon: "back"; label: L.t("До розмови"); onClicked: p.leave() }
     Row {
         x: 20; y: 60; spacing: 10
         Repeater {
@@ -33,7 +37,9 @@ Rectangle {
             Rectangle {
                 id: card
                 required property var modelData
+                required property int index
                 readonly property bool on: p.sel === modelData[0]
+                opacity: p.step(index); transform: Translate { y: 14 * (1 - p.step(card.index)) }
                 width: 142; height: 66; radius: 20; color: on ? Qt.alpha(p.cfg.color1, 0.26) : cm.containsMouse ? Theme.fade(0.12) : Theme.fade(0.07); border { width: on ? 2 : 0; color: p.cfg.color1 }
                 Behavior on color { ColorAnimation { duration: 160 } }
                 scale: cm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
@@ -80,6 +86,9 @@ Rectangle {
             Flow {
                 id: names
                 width: 598; spacing: 6
+                // перемкнув того, хто відповідає: список в'їжджає заново
+                move: Transition { NumberAnimation { properties: "x,y"; duration: 240; easing.type: Easing.OutCubic } }
+                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240 } NumberAnimation { property: "scale"; from: 0.7; to: 1; duration: 320; easing.type: Easing.OutBack } }
                 Repeater { model: Ai.known[p.sel] ?? []; Btn { required property string modelData; cfg: p.cfg; label: modelData; on: Ai.by === p.sel && Ai.model === modelData; onClicked: { Ai.use(p.sel); Ai.choose(modelData); p.leave() } } }
             }
         }

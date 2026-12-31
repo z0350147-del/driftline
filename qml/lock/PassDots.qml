@@ -14,8 +14,7 @@ PassBase {
             property real fall: on ? 0 : 1
             Behavior on p { NumberAnimation { duration: cell.on ? 130 : w.bad ? 420 : 160 } }
             Behavior on fall { enabled: cell.on; NumberAnimation { duration: 480; easing.type: Easing.OutBounce } }
-            x: w.start + (index + 0.5) * w.step; y: w.height / 2 - 34 * (on ? fall : 0) - 12 * w.hop(index) + (w.bad && !on ? (1 - p) * 40 : 0)
-            Behavior on x { enabled: cell.p > 0.05; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            x: w.glide + (index + 0.5) * w.step; y: w.height / 2 - 34 * (on ? fall : 0) - 12 * w.hop(index) + (w.bad && !on ? (1 - p) * 40 : 0)
             visible: p > 0.01 && !w.blind; opacity: p
             onOnChanged: if (on) ring.restart()
             Rectangle {

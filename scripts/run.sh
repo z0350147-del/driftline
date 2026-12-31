@@ -24,7 +24,12 @@ DRIFT_HOME=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get
 unset DRIFT_QUIET DRIFT_PAGE DRIFT_FRESH
 if [ "$1" = restart ]; then
     export DRIFT_QUIET=1 DRIFT_PAGE="${3:-}" DRIFT_FRESH="${4:-}"
-    kill -0 "$2" 2> /dev/null && { qs kill --pid "$2" > /dev/null 2>&1; for _ in {1..50}; do kill -0 "$2" 2> /dev/null || break; sleep 0.05; done; }
+    # чемно (qs kill) не можна: через помилку Qt Quickshell часто падає на виході, показує вікно «crashed» і піднімає себе вдруге
+    if [[ $(cat "/proc/$2/comm" 2> /dev/null) =~ ^(qs|quickshell)$ ]]; then
+        kids=$(pgrep -P "$2"); kill -KILL "$2"
+        [ -z "$kids" ] || kill $kids 2> /dev/null
+        for _ in {1..40}; do kill -0 "$2" 2> /dev/null || break; sleep 0.05; done
+    fi
 fi
 export DRIFT_SCALE; DRIFT_SCALE=$(sizes "")
 # Qt не приймає для окремого екрана менше за 1: спільним стає найменший розмір, а решту доводимо до свого

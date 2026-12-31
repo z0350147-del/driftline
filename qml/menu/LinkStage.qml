@@ -7,50 +7,59 @@ import qs.qml.core
 Item {
     id: m
     property var cfg
+    property var s
+    property var h
     property string mode
     property var vpn
     property int start: -1      // з якої вкладки відкрити
     signal back()
     readonly property bool wifi: mode === "wifi"
     readonly property var bt: Bluetooth.defaultAdapter
+    property bool late: false       // адаптер вставили вже після запуску панелі: Quickshell його не бачить, доки не запустити її наново
     property bool radio: false
+    property bool managed: true     // NetworkManager запущений; без нього nmcli нічого не може
+    property bool iwd: false        // мережею вже керує iwd: другого поруч не вмикаємо
     property var nets: []
     property string asking: ""
     property string status: ""
     // справжнє з’єднання: раз на секунду, поки меню відкрите
     property bool hasWifi: false
-    property var net: ({ iface: "", ip: "", gw: "", link: "", dns: "", ping: "", rx: 0, tx: 0 })
+    property var net: ({ iface: "", ip: "", gw: "", link: "", dns: "", ping: "" })
+    property real got: 0         // байтів з увімкнення комп’ютера
+    property real gave: 0
     property real down: 0
     property real up: 0
     property var hist: new Array(60).fill(0)
-    property var last: null
     readonly property bool cable: wifi && !hasWifi
     function rate(b) { return b >= 1e6 ? (b / 1e6).toFixed(1) + L.t(" МБ/с") : Math.round(b / 1e3) + L.t(" КБ/с") }
     function size(b) { return b >= 1e9 ? (b / 1e9).toFixed(2) + L.t(" ГБ") : (b / 1e6).toFixed(1) + L.t(" МБ") }
+    function syncRates() {
+        if (!m.s || !m.h) return
+        m.down = m.s.down * 1e6
+        m.up = m.s.up * 1e6
+        m.got = m.s.gotAll; m.gave = m.s.gaveAll
+        m.hist = m.h.history("down").slice(-60).map(v => v * 1e6)
+    }
+    Connections {
+        target: m.s
+        ignoreUnknownSignals: true
+        function onMeasured() { if (m.visible && m.wifi) m.syncRates() }
+    }
     Process {
         id: probe
         command: ["sh", "-c", "export LC_ALL=C; r=$(ip route show default | head -n1); i=$(echo \"$r\" | awk '{print $5}'); g=$(echo \"$r\" | awk '{print $3}'); "
             + "if ls -d /sys/class/net/*/wireless >/dev/null 2>&1; then echo 1; else echo 0; fi; printf '%s\\n' \"$i\" \"$g\"; "
-            + "[ -n \"$i\" ] || exit 0; cat /sys/class/net/$i/statistics/rx_bytes /sys/class/net/$i/statistics/tx_bytes; "
-            + "printf '%s\\n' \"$(ip -4 -o addr show dev $i | awk '{print $4; exit}')\" \"$(cat /sys/class/net/$i/speed 2>/dev/null)\" \"$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf)\" \"$(ping -c1 -W1 $g | sed -n 's/.*time=\\([0-9.]*\\).*/\\1/p')\""]
+            + "[ -n \"$i\" ] || exit 0; "
+            + "printf '%s\\n' \"$(ip -4 -o addr show dev $i | awk '{print $4; exit}')\" \"$(sed -n /^[1-9]/p /sys/class/net/$i/speed 2>/dev/null)\" \"$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf)\" \"$(ping -c1 -W1 $g | sed -n 's/.*time=\\([0-9.]*\\).*/\\1/p')\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n")
                 m.hasWifi = l[0] === "1"
-                const n = { iface: l[1] || "", gw: l[2] || "", rx: Number(l[3] || 0), tx: Number(l[4] || 0), ip: l[5] || "", link: l[6] || "", dns: l[7] || "", ping: l[8] || "" }
-                const now = Date.now(), p = m.last
-                if (p && p.iface === n.iface) {
-                    const sec = Math.max(0.2, (now - p.at) / 1000)
-                    m.down = Math.max(0, (n.rx - p.rx) / sec)
-                    m.up = Math.max(0, (n.tx - p.tx) / sec)
-                    m.hist = m.hist.slice(1).concat(m.down)
-                }
-                m.last = { iface: n.iface, rx: n.rx, tx: n.tx, at: now }
-                m.net = n
+                m.net = { iface: l[1] || "", gw: l[2] || "", ip: l[3] || "", link: l[4] || "", dns: l[5] || "", ping: l[6] || "" }
             }
         }
     }
-    Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: m.visible && m.wifi; onRunningChanged: if (running) m.last = null; onTriggered: probe.running = true }
+    Timer { interval: 5000; repeat: true; triggeredOnStart: true; running: m.visible && m.wifi; onTriggered: { m.syncRates(); probe.running = true } }
     readonly property bool powered: wifi ? radio : !!bt?.enabled
     readonly property var items: wifi ? nets : Bluetooth.devices.values.slice().sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired))
     readonly property var active: items.find(i => i.connected) ?? null
@@ -69,11 +78,12 @@ Item {
 
     Process {
         id: scan
-        command: ["sh", "-c", "export LC_ALL=C; nmcli radio wifi; nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list"]
+        command: ["sh", "-c", "export LC_ALL=C; systemctl is-active NetworkManager; systemctl is-active iwd; nmcli radio wifi; nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n")
-                m.radio = lines.shift() === "enabled"
+                m.managed = lines.shift() === "active"; m.iwd = lines.shift() === "active"
+                m.radio = lines[0] === "enabled"; if (lines[0] === "enabled" || lines[0] === "disabled") lines.shift()
                 const seen = {}
                 for (const l of lines) {
                     const p = l.split(":")
@@ -92,20 +102,29 @@ Item {
         property string ssid
         property bool secure
         onExited: code => {
-            m.status = code === 0 ? "" : L.t("Не вдалося")
-            if (code !== 0 && secure) m.asking = ssid
+            const ask = code !== 0 && secure
+            m.status = code === 0 || (ask && !command.includes("password")) ? "" : L.t("Не вдалося")   // пароля ще не питали: це не помилка
+            if (ask) m.asking = ssid
             scan.running = true
         }
     }
     function run(args, ssid, secure) {
         if (nm.running) return
-        nm.ssid = ssid; nm.secure = secure; nm.command = ["nmcli"].concat(args)
+        nm.ssid = ssid; nm.secure = secure; nm.command = args[0] === "pkexec" ? args : ["nmcli"].concat(args)
         status = L.t("Зачекай…"); nm.running = true
     }
+    Process {
+        id: plug
+        command: ["sh", "-c", "ls /sys/class/bluetooth 2>/dev/null | grep -q hci && systemctl is-active -q bluetooth"]
+        onExited: code => m.late = code === 0 && !m.bt
+    }
+    Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: m.visible && !m.wifi && !m.bt; onTriggered: plug.running = true }
     function rescan() { scan.running = true }
     function power() {
-        if (wifi) run(["radio", "wifi", radio ? "off" : "on"], "", false)
+        if (wifi && !managed) { if (!iwd) run(["pkexec", "systemctl", "enable", "--now", "NetworkManager"], "", false) }
+        else if (wifi) run(["radio", "wifi", radio ? "off" : "on"], "", false)
         else if (bt) bt.enabled = !bt.enabled
+        else if (late) Screens.lost = true      // запустить наново, щойно можна: не під час запису й не на блокуванні
     }
     function pick(i) {
         if (wifi) {

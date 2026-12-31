@@ -362,7 +362,7 @@ Scope {
                             x: root.typed ? wave.end : beads.width / 2 - 48
                             anchors.verticalCenter: parent.verticalCenter; width: 2; height: 26; radius: 1
                             color: root.a; visible: (wave.caret || !root.typed) && !root.peek && !pam.active && !root.leaving
-                            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            Behavior on x { enabled: !root.typed; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                             SequentialAnimation on opacity {
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: 450 }

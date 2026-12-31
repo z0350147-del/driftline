@@ -32,6 +32,9 @@ Singleton {
     }
     readonly property var space: Hyprland.monitors.values.find(o => o.name === home?.name)?.activeWorkspace ?? Hyprland.focusedWorkspace
     readonly property bool covered: space?.hasFullscreen ?? false
+    // на всіх екранах із віджетами є вікна: стіл майже не видно, тож проміжні кадри не малюємо
+    property bool locked: false
+    readonly property bool hidden: !locked && (many ? all : [home]).every(o => (spaceOf(o)?.toplevels.values.length ?? 0) > 0)
 
     function parse(t) { const r = {}; for (const p of t.split(";")) { const i = p.lastIndexOf("="); if (i > 0) r[p.slice(0, i)] = Number(p.slice(i + 1)) } return r }
     readonly property var now: parse(Quickshell.env("DRIFT_SCALE") ?? "")
@@ -46,6 +49,7 @@ Singleton {
     readonly property var clean: ({ QT_SCALE_FACTOR: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCALE_FACTOR") : Quickshell.env("DRIFT_QT") || null,
         QT_SCREEN_SCALE_FACTORS: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCREEN_SCALE_FACTORS") : Quickshell.env("DRIFT_QTS") || null,
         DRIFT_SCALE: null, DRIFT_QT: null, DRIFT_QTS: null, DRIFT_QUIET: null, DRIFT_PAGE: null, DRIFT_FRESH: null, DRIFT_HOME: null })
+    function folder(path) { run(["bash", Quickshell.shellPath("scripts/open.sh"), "files", path]) }
     function run(command, dir) { const c = { command: command, environment: clean }; if (dir) c.workingDirectory = dir; Quickshell.execDetached(c) }
     function open(app) { if (app) { if (app.command) run(app.command, app.workingDirectory); else app.execute() } }
 

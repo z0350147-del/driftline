@@ -9,6 +9,12 @@ Scope {
     property var cfg
     readonly property var freqs: [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
     property var gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    readonly property var presets: [
+        ["Рівно", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["Бас", [7, 8, 6, 3, 0, 0, 0, 0, 0, 0]],
+        ["Верхи", [0, 0, 0, 0, 0, 1, 2, 4, 5, 5]], ["Вокал", [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]],
+        ["Поп", [-1, 0, 2, 3, 4, 3, 1, 0, -1, -1]], ["Рок", [4, 3, 2, 0, -1, 0, 2, 3, 4, 4]],
+        ["Джаз", [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]], ["Класика", [3, 3, 2, 1, 0, 0, 0, 1, 2, 3]]
+    ]
     property bool failed: false
     readonly property real bass: Number(cfg.eqBass ?? 5)
     onBassChanged: push()

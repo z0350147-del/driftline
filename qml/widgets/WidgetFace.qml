@@ -17,9 +17,10 @@ Item {
     readonly property bool wave: d?.type === "viz" && d?.look === "wave"
     property real k: d?.k ?? 1
     readonly property var look: WidgetKit.look(d?.type, d?.look)
-    readonly property bool bare: d?.bare === true
+    readonly property bool own: look[5] === true       // малює себе сам, картка не потрібна
+    readonly property bool bare: d?.bare === true || own
     readonly property string file: ({ clock: "Clock", analog: "Analog", calendar: "Calendar", year: "Year", sun: "Sun", player: "Player", viz: "Viz", lyrics: "Lyrics", cpu: "Meter", gpu: "Meter", ram: "Meter", disk: "Meter", temp: "Meter", net: "Net", uptime: "Uptime", weather: "Weather", wellbeing: "Well", power: "Power", agenda: "Agenda", note: "Note", user: "User", logo: "Logo",
-        moon: "Moon", time: "Time", until: "Until", world: "World", focus: "Focus", volume: "Volume", toggles: "Toggles", spaces: "Spaces", battery: "Battery", system: "System", water: "Water", photo: "Photo", notifs: "Notifs", forecast: "Forecast", apps: "Apps" })[d?.type] ?? ""
+        moon: "Moon", time: "Time", until: "Until", world: "World", focus: "Focus", volume: "Volume", toggles: "Toggles", spaces: "Spaces", battery: "Battery", system: "System", water: "Water", photo: "Photo", notifs: "Notifs", forecast: "Forecast", apps: "Apps", mem: "Mem", board: "Board", shape: "Shape" })[d?.type] ?? ""
     // зміна вигляду: картка плавно міняє форму, старий вміст від'їжджає, новий приїжджає з іншого боку
     property int dir: 1
     property bool up: false
@@ -76,7 +77,7 @@ Item {
         width: f.seen[2]; height: f.seen[3]
         x: Math.round((f.width - width) / 2 + slide * f.k); y: Math.round((f.height - height) / 2); scale: f.k * pop
         // без фону текст лежить на шпалері, тінь тримає його читабельним
-        layer.enabled: f.bare && !f.wave
+        layer.enabled: f.bare && !f.wave && !(f.own && f.d?.bare !== true)
         // картинку робимо одразу потрібного розміру: інакше збільшений віджет розмитий
         layer.textureSize: Qt.size(Math.ceil(width * Math.max(1, f.k) * Screen.devicePixelRatio), Math.ceil(height * Math.max(1, f.k) * Screen.devicePixelRatio))
         layer.smooth: true

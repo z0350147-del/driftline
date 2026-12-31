@@ -26,6 +26,12 @@ Scope {
         }
     }
 
+    // ── хто займає пам'ять: питають віджети, поки їх видно, а кілька разом питають один раз ──
+    property var mem: null
+    property real memAt: 0
+    function askMem() { if (eaters.running || Date.now() - memAt < 4000) return; memAt = Date.now(); eaters.running = true }
+    Process { id: eaters; command: ["python3", Quickshell.shellPath("scripts/mem.py")]; stdout: StdioCollector { onStreamFinished: try { x.mem = JSON.parse(text) } catch (e) {} } }
+
     // ── вода: щодня з нуля ──
     property string waterDay: ""
     property int waterRaw: 0

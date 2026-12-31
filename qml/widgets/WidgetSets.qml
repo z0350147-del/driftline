@@ -29,7 +29,11 @@ Singleton {
         { id: "day", name: L.t("Робочий день"), sub: L.t("Справи, фокус, погода й вода"),
             desk: [["clock", "digits", 40, 60, 1.1], ["calendar", "month", 40, 280, 1.2], ["agenda", "list", 40, 640, 1.2], ["weather", "hours", 1439, 60, 1.05], ["forecast", "curve", 1440, 250, 1.1], ["focus", "card", 1496, 460, 1.2], ["water", "drops", 1506, 626, 1.1], ["until", "bar", 1506, 764, 1.1], ["note", "glass", 1572, 906, 1.1]] },
         { id: "space", name: L.t("Космос"), sub: L.t("Місяць, орбіти й світовий час"),
-            desk: [["moon", "disc", 70, 80, 1.8, true], ["sun", "arc", 60, 450, 1.2], ["moon", "week", 60, 880, 1.1], ["clock", "words", 720, 360, 1.45, true], ["year", "dots", 760, 640, 1, true], ["time", "orbit", 1490, 80, 1.5], ["world", "row", 1354, 860, 1.1]] }
+            desk: [["moon", "disc", 70, 80, 1.8, true], ["sun", "arc", 60, 450, 1.2], ["moon", "week", 60, 880, 1.1], ["clock", "words", 720, 360, 1.45, true], ["year", "dots", 760, 640, 1, true], ["time", "orbit", 1490, 80, 1.5], ["world", "row", 1354, 860, 1.1]] },
+        { id: "board", name: L.t("Табло"), sub: L.t("Чорні панелі з крапок, як на вокзалі"),
+            desk: [["board", "time", 80, 137, 1.3], ["board", "date", 631, 137, 1.3], ["board", "ram", 80, 413, 1.3], ["board", "load", 356, 413, 1.3], ["board", "music", 80, 689, 1.3], ["board", "weather", 631, 689, 1.3]] },
+        { id: "shapes", name: L.t("Фігури"), sub: L.t("Кольорові форми замість карток"),
+            desk: [["shape", "clock", 744, 150, 1.8], ["shape", "date", 420, 300, 1.25], ["shape", "ram", 1225, 296, 1.25], ["shape", "weather", 300, 690, 1.2], ["player", "block", 740, 670, 1.05], ["shape", "load", 1215, 690, 1.1]] }
     ]
     readonly property var locks: [
         { id: "dawn", name: L.t("День і хвиля"), sub: L.t("Великий день, час і жива хвиля"),
