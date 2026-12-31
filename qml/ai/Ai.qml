@@ -223,13 +223,35 @@ Singleton {
     property string heard: ""       // що ти щойно сказав
     property real level: 0          // гучність мікрофона, 0…1
     signal liveFailed()             // не з'єдналось: вкладка слухає по-старому
-    function talkStart(lang) {
+    // ── ім'я: чекає «Дріфті» на цьому ПК, доки ніхто не розмовляє ──
+    property bool wake: false       // увімкнено в налаштуваннях і зараз можна слухати
+    property string wakeLang: "en"
+    property bool waking: false     // щойно покликали: розмова ось-ось почнеться
+    property bool deaf: false       // немає чим слухати, вдруге не пробуємо
+    signal called(string first)
+    onWakeChanged: deaf = false
+    Process {
+        id: ear
+        running: a.wake && a.ready && !a.voiceLive && !voice.running && !a.waking && !a.deaf && !nap.running
+        command: ["python3", Quickshell.shellPath("scripts/wake.py"), a.wakeLang]
+        stdout: SplitParser { onRead: line => {
+            let d; try { d = JSON.parse(line) } catch (e) { return }
+            if (d.name) a.voiceState(L.t("Слухаю…"))
+            else if (d.go !== undefined) { a.waking = true; rouse.restart(); a.called(d.go) }
+            else if (d.error) { a.deaf = true; Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Не можу слухати ім’я"), L.t("Потрібен whisper і його модель на цьому ПК")]) }
+        } }
+        onExited: nap.restart()
+    }
+    Timer { id: nap; interval: 2000 }                                  // мікрофон зник чи щось упало: не крутимось без упину
+    Timer { id: rouse; interval: 8000; onTriggered: a.waking = false }  // розмова так і не почалась
+    onLiveUpChanged: if (liveUp && waking) { waking = false; Sfx.play("on") }
+    function talkStart(lang, first) {
         if (!ready || voiceLive || voice.running) return false
         if (busy) stop()
         if (!chat) fresh()
         live = pile = step = heard = ""; asking = null; did = []; edge = 0; over = false; busyIn = cur
         const c = chats.find(c => c.id === cur)
-        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate }); voice.who = by
+        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, first: first || undefined }); voice.who = by
         liveUp = false; vstate = "start"; voiceLive = true; busy = true; voice.running = true
         return true
     }

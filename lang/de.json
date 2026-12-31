@@ -1534,5 +1534,11 @@
 "ШІ знову питатиме": "Die KI fragt wieder",
 "Що йому можна сказати": "Was du sagen kannst",
 "вікна й програми": "Fenster und Programme",
-"усе (з налаштувань)": "alles (aus den Einstellungen)"
+"усе (з налаштувань)": "alles (aus den Einstellungen)",
+"Відгукуватись на «Дріфті»": "Auf „Drifty“ reagieren",
+"Мікрофон увімкнено постійно, але до імені все лишається на цьому ПК": "Das Mikrofon bleibt an, aber bis zum Namen bleibt alles auf diesem PC",
+"«Дріфті, включи музику»": "„Drifty, mach Musik an“",
+"Можна назвати ім’я й одразу попросити": "Name sagen und gleich fragen",
+"Не можу слухати ім’я": "Kann nicht auf den Namen hören",
+"Потрібен whisper і його модель на цьому ПК": "Dafür braucht es whisper und sein Modell auf diesem PC"
 }

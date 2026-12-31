@@ -15,7 +15,8 @@ def neural():
     """Функція «це голос?» на silero або None."""
     try:
         import numpy as np, onnxruntime as ort
-        net = ort.InferenceSession(MODEL, providers=["CPUExecutionProvider"])
+        opt = ort.SessionOptions(); opt.intra_op_num_threads = opt.inter_op_num_threads = 1      # мережа крихітна, гурт ядер лише гріє процесор
+        net = ort.InferenceSession(MODEL, opt, providers=["CPUExecutionProvider"])
     except Exception:
         return None
     state, ctx, on = np.zeros((2, 1, 128), np.float32), np.zeros(64, np.float32), [False]

@@ -219,12 +219,12 @@ def thinking(q):
     global turn
     while L.alive:
         raw = said.get()
-        try: text = re.sub(r"\[[^\]]*\]|\([^)]*\)", "", ears(raw)).strip()
+        try: text = re.sub(r"\[[^\]]*\]|\([^)]*\)", "", raw if isinstance(raw, str) else ears(raw)).strip()
         except (OSError, ValueError): L.say(error="net"); L.stop()
         if not text or GHOST.match(text):
             if not turn: L.mood("listen")
             continue
-        aifiles.trace("heard", len(raw) // (RATE * 2), "s")
+        if not isinstance(raw, str): aifiles.trace("heard", len(raw) // (RATE * 2), "s")
         L.say(heard=text); w = norm(text)
         if w in BYE: L.say(idle=True); L.stop()
         # одне коротке слово посеред роботи може бути лише «стоп», навіть якщо розчулось інакше
@@ -292,6 +292,7 @@ def main(by, q):
     if not brain() and who != "openai": return L.say(error="ears")
     L.rec = subprocess.Popen(["pw-record", "-P", L.NAME, *(["--target", "driftline_aec_source"] if L.aec else []), "--rate", str(RATE), "--channels", "1", "--format", "s16", "--latency", "64ms", "--raw", "-"], stdout=subprocess.PIPE)
     L.say(ready=True); L.mood("listen"); L.last = time.time()
+    if q.get("first"): L.mood("wait"); said.put(str(q["first"])[:1000])      # покликали на ім'я й одразу попросили
     for f, a in ((reader, ()), (L.speaker, ()), (speak, ()), (thinking, (q,)), (L.watch, ())): threading.Thread(target=f, args=a, daemon=True).start()
     threading.Thread(target=lambda: list(piper("так." if lang == "uk" else "ok.")) if who != "openai" else None, daemon=True).start()      # голос теж прогріваємо
     hearing(L.rec)

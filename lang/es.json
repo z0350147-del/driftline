@@ -1534,5 +1534,11 @@
 "ШІ знову питатиме": "La IA volverá a preguntar",
 "Що йому можна сказати": "Qué puedes decirle",
 "вікна й програми": "ventanas y programas",
-"усе (з налаштувань)": "todo (desde ajustes)"
+"усе (з налаштувань)": "todo (desde ajustes)",
+"Відгукуватись на «Дріфті»": "Responder a «Drifty»",
+"Мікрофон увімкнено постійно, але до імені все лишається на цьому ПК": "El micrófono sigue encendido, pero nada sale de este PC hasta que digas el nombre",
+"«Дріфті, включи музику»": "«Drifty, pon música»",
+"Можна назвати ім’я й одразу попросити": "Di el nombre y pide de una vez",
+"Не можу слухати ім’я": "No puedo escuchar el nombre",
+"Потрібен whisper і його модель на цьому ПК": "Necesita whisper y su modelo en este PC"
 }

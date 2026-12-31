@@ -1534,5 +1534,11 @@
 "ШІ знову питатиме": "The AI will ask again",
 "Що йому можна сказати": "What you can say",
 "вікна й програми": "windows and programs",
-"усе (з налаштувань)": "everything (from settings)"
+"усе (з налаштувань)": "everything (from settings)",
+"Відгукуватись на «Дріфті»": "Wake up to “Drifty”",
+"Мікрофон увімкнено постійно, але до імені все лишається на цьому ПК": "The microphone stays on, but nothing leaves this PC until you say the name",
+"«Дріфті, включи музику»": "“Drifty, play some music”",
+"Можна назвати ім’я й одразу попросити": "Say the name and ask in one go",
+"Не можу слухати ім’я": "Can’t listen for the name",
+"Потрібен whisper і його модель на цьому ПК": "It needs whisper and its model on this PC"
 }

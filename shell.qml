@@ -438,6 +438,7 @@ ShellRoot {
             property bool aiFree: false         // ШІ ніколи не питає дозволу
             property bool aiRisky: false        // навіть про небезпечне
             property bool aiNarrate: true
+            property bool aiWake: false         // відгукується на «Дріфті»: мікрофон увімкнено постійно
             property string aiTone: "Kore"
             property bool driftTerm: false
             property bool aiTab: true           // вкладка «ШІ» в меню
@@ -748,6 +749,9 @@ ShellRoot {
     Binding { target: Ai; property: "risky"; value: cfg.aiFree && cfg.aiRisky }
     Binding { target: Ai; property: "narrate"; value: cfg.aiNarrate }
     Binding { target: Ai; property: "tone"; value: cfg.aiTone }
+    Binding { target: Ai; property: "wakeLang"; value: cfg.voiceLang && cfg.voiceLang !== "auto" ? cfg.voiceLang : cfg.lang || "en" }
+    Binding { target: Ai; property: "wake"; value: cfg.aiWake && file.loaded && !root.locked && !toolsKit.recording }
+    Connections { target: Ai; function onCalled(first) { if (!root.locked && !Ai.voiceLive) { root.sit(); dash.talk(first) } } }
     AiAskFloat { cfg: root.theme; shown: !(root.open && dash.tab === 9) }
     LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
     LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: { hello.active = false; Screens.fresh = false } } }

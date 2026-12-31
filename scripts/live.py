@@ -2,7 +2,7 @@
 """Жива розмова голосом. live.py gemini: мікрофон іде прямо в модель (Gemini Live), а її голос грає, щойно прийшов.
 live.py claude | openai | ollama: те саме для решти робить talk.py.
 Інструменти й дозволи ті самі, що в чаті (ai.py, aifiles.py).
-stdin: перший рядок {"talk", "dir", "may", "lang", "voice", "narrate", "model"}, далі відповіді на запити дозволу.
+stdin: перший рядок {"talk", "dir", "may", "lang", "voice", "narrate", "model", "first"}, далі відповіді на запити дозволу.
 stdout рядками JSON: ready, state, level, heard, t, turn, cut, idle, а також ask, step, did, shoot, point, error."""
 import sys
 sys.dont_write_bytecode = True
@@ -273,6 +273,8 @@ def main(q):
     aec = echo_cancel()
     rec = subprocess.Popen(["pw-record", "-P", NAME, *(["--target", "driftline_aec_source"] if aec else []), "--rate", "16000", "--channels", "1", "--format", "s16", "--latency", "64ms", "--raw", "-"], stdout=subprocess.PIPE)
     say(ready=True); mood("listen"); last = time.time()
+    first = str(q.get("first") or "")[:1000]      # покликали на ім'я й одразу попросили
+    if first: say(heard=first); since += first; mood("wait"); sock.send({"realtimeInput": {"text": first}})
     for f, a in ((speaker, ()), (mic, (rec,)), (hands_on, (hands,)), (watch, ())): threading.Thread(target=f, args=a, daemon=True).start()
     try:
         while alive:

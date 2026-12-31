@@ -25,7 +25,7 @@ Column {
     }
     property bool shots: false
     Timer { id: waitShut; property string what; interval: 520; onTriggered: if (what === "color") dash.s.tools.pickColor(); else if (what === "full") dash.s.tools.wholeScreen(); else dash.s.tools.capture(what === "record", what === "text" ? "text" : "") }
-    function talk() { aiTab.mic() }
+    function talk(first) { aiTab.mic(first) }
     function hushVoice() { aiTab.hush() }     // екран заблоковано: мікрофон не лишаємо
     readonly property bool typing: calendarTab.typing || notesTab.typing || aiTab.typing
 
