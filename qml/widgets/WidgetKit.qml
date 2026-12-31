@@ -57,7 +57,8 @@ Singleton {
     // готові скрипти «Консолі»: [кнопка, скрипт]. Перший рядок «# …» стає заголовком віджета,
     // а рядки «назва: значення» вигляд «Статус» позначає кольором
     readonly property var scripts: [
-        ["SSH", "# SSH\ns=ssh; systemctl cat sshd >/dev/null 2>&1 && s=sshd\necho \"$s: $(systemctl is-active $s)\"\necho \"" + L.t("порт 22") + ": $(ss -Hltn 'sport = :22' | grep -q . && echo open || echo closed)\"\necho \"" + L.t("підключень") + ": $(ss -Htn state established 'sport = :22' | wc -l)\""],
+        // та сама перевірка їде на сервер через bash -s; $2 віднімає власне з'єднання віджета
+        ["SSH", "# SSH\nhost=\"\"   # " + L.t("порожньо: цей комп'ютер") + "\nport=22\nuser=$USER\n\ncheck() {\n  s=ssh; systemctl cat sshd >/dev/null 2>&1 && s=sshd\n  echo \"$s: $(systemctl is-active $s)\"\n  echo \"" + L.t("порт") + " $1: $(ss -Hltn \"sport = :$1\" | grep -q . && echo open || echo closed)\"\n  echo \"" + L.t("підключень") + ": $(( $(ss -Htn state established \"sport = :$1\" | wc -l) - $2 ))\"\n}\n\nif [ -z \"$host\" ]; then check \"$port\" 0; exit; fi\nssh -o BatchMode=yes -o ConnectTimeout=5 -p \"$port\" \"$user@$host\" bash -s <<< \"$(declare -f check); check $port 1\" || echo \"$host: offline\""],
         [L.t("Сервер"), "# " + L.t("Сервер") + "\nh=user@example.com\nif r=$(ssh -o BatchMode=yes -o ConnectTimeout=5 \"$h\" uptime -p 2>&1); then\n  echo \"$h: online\"\nelse\n  echo \"$h: offline\"\nfi\necho \"$r\""],
         [L.t("Служби"), "# " + L.t("Служби") + "\nfor s in sshd NetworkManager bluetooth docker; do\n  echo \"$s: $(systemctl is-active $s)\"\ndone"],
         [L.t("Порти"), "# " + L.t("Порти") + "\nss -Hltn | awk '{print $4}' | sort -u | head -n 10"]
