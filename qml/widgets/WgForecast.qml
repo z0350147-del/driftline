@@ -23,7 +23,7 @@ Item {
     Item {
         visible: v.look === "curve" && !!v.x_; anchors.fill: parent
         T { x: 22; y: 14; text: L.t("Найближчі години"); font.bold: true } T { anchors.right: parent.right; anchors.rightMargin: 22; y: 10; text: v.s.temp.replace("C", ""); color: v.accent; font { pixelSize: 22; bold: true } }
-        WgLine { x: 28; y: 66; width: 344; height: 62; tint: v.accent; values: v.temps.map(t => (t - v.low) / Math.max(1, v.high - v.low)) }
+        WgLine { x: 28; y: 66; width: 344; height: 62; tint: v.accent; values: v.temps.map(t => (t - v.low) / Math.max(1, v.high - v.low)); live: v.live }
         Repeater { model: v.temps.length; Item { id: p; required property int index; x: 28 + 344 * index / 7
             T { x: -20; width: 40; y: 46; horizontalAlignment: Text.AlignHCenter; text: Math.round(v.temps[p.index]) + "°"; font { pixelSize: 11; bold: true } }
             T { x: -20; width: 40; y: 140; horizontalAlignment: Text.AlignHCenter; text: v.x_.hourly.time[p.index].slice(11, 13); font.pixelSize: 11; opacity: 0.5 } } }

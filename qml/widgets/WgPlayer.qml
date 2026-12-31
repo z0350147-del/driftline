@@ -21,6 +21,7 @@ Item {
     readonly property string who: Song.artist(p) || (Song.title(p) ? "" : L.t("Нічого не грає"))
     readonly property real k: p && p.length > 0 ? Math.min(1, p.position / p.length) : 0
     Timer { interval: 1000; repeat: true; running: v.live && v.visible && v.on; onTriggered: v.p.positionChanged() }
+    Loader { anchors.fill: parent; active: v.look === "block"; sourceComponent: WgBlock { p: v.p; accent: v.accent; on: v.on; title: v.title; who: v.who } }
     component Art: ClippingRectangle {
         color: Theme.fade(0.12)
         Icon { anchors.centerIn: parent; width: parent.width * 0.35; height: width; name: "note"; opacity: 0.6 }

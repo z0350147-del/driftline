@@ -49,7 +49,8 @@ Scope {
     function tell(icon, text, now, old) { const n = now.find(x => old.indexOf(x) < 0); if (n && ready) started(icon, text, n) }
     property var oldMic: []
     property var oldCam: []
-    onMicChanged: { tell("mic", L.t("Мікрофон"), mic, oldMic); oldMic = mic }
+    // власна розмова голосом: крапка горить, а повідомлення поверх меню не треба
+    onMicChanged: { tell("mic", L.t("Мікрофон"), mic.filter(x => x !== "Driftline"), oldMic); oldMic = mic }
     onCamChanged: { tell("video", L.t("Камера"), cam, oldCam); oldCam = cam }
     onCastChanged: if (cast && on && ready && !recording) started("desk", L.t("Екран показують"), "")
 }

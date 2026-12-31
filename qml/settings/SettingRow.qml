@@ -30,9 +30,9 @@ Rectangle {
         const a = Array.from(cfg.columns)
         changed("columns", on ? a.filter(c => c !== o.key) : a.concat(o.key))
     }
-    width: 808; height: head ? 44 : o.type === "lockpick" ? 150 : o.type === "passpick" ? 290 : o.type === "calsync" ? (sync.item?.tall ?? 200) : o.type === "city" ? (town.item?.tall ?? 118) : o.type === "layouts" ? (boards.item?.tall ?? 200) : o.type === "menutabs" ? (bar.item?.tall ?? 398) : o.type === "fx" ? 674 : o.type === "saved" ? 82 : 66
-    topLeftRadius: first ? 20 : 4; topRightRadius: topLeftRadius
-    bottomLeftRadius: last ? 20 : 4; bottomRightRadius: bottomLeftRadius
+    width: 808; height: head ? 34 : o.type === "lockpick" ? 150 : o.type === "passpick" ? 290 : o.type === "calsync" ? (sync.item?.tall ?? 200) : o.type === "city" ? (town.item?.tall ?? 118) : o.type === "layouts" ? (boards.item?.tall ?? 200) : o.type === "menutabs" ? (bar.item?.tall ?? 398) : o.type === "fx" ? 674 : o.type === "saved" ? 82 : 54
+    topLeftRadius: first ? 18 : 4; topRightRadius: topLeftRadius
+    bottomLeftRadius: last ? 18 : 4; bottomRightRadius: bottomLeftRadius
     color: head ? "transparent" : hover.hovered && !wide ? Theme.fade(0.1) : Theme.fade(0.055)
     Behavior on color { ColorAnimation { duration: 180 } }
     HoverHandler { id: hover }
@@ -41,23 +41,23 @@ Rectangle {
     transform: Translate { id: shift; y: 18 }
     SequentialAnimation {
         running: true
-        PauseAnimation { duration: Math.min(card.index, 12) * 28 }
+        PauseAnimation { duration: Math.max(0, Math.min(card.index, 12)) * 18 }
         ParallelAnimation {
             NumberAnimation { target: card; property: "opacity"; to: 1; duration: 220 }
-            NumberAnimation { target: shift; property: "y"; to: 0; duration: 360; easing.type: Easing.OutCubic }
+            NumberAnimation { target: shift; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
         }
     }
     MouseArea { anchors.fill: parent; enabled: card.sw; onClicked: card.flip() }
 
     // ── назва, пояснення, «як було» ──
-    readonly property real inset: o.type === "saved" ? 146 : 22
+    readonly property real inset: o.type === "saved" ? 146 : 20
     readonly property bool solo: !head && !wide && sub === ""
     T {
         id: title
-        x: card.head ? 6 : card.inset; y: card.head ? 20 : card.wide ? 14 : card.solo ? (card.height - height) / 2 : card.height / 2 - 20
-        text: card.o.title ?? ""; font { pixelSize: card.head ? 13 : 15; bold: true } opacity: card.head ? 0.55 : 1
+        x: card.head ? 6 : card.inset; y: card.head ? 11 : card.wide ? 14 : card.solo ? (card.height - height) / 2 : card.height / 2 - 19
+        text: card.o.title ?? ""; font { pixelSize: card.head ? 12 : card.wide ? 15 : 14; bold: true } opacity: card.head ? 0.55 : 1
     }
-    T { x: card.inset; y: card.wide ? 36 : card.height / 2 + 3; visible: !card.head && card.sub !== ""; width: Math.max(120, 808 - card.inset - 34 - side.width); text: card.sub; font.pixelSize: 12; opacity: 0.6 }
+    T { x: card.inset; y: card.wide ? 36 : card.height / 2 + 2; visible: !card.head && card.sub !== ""; width: Math.max(120, 808 - card.inset - 34 - side.width); text: card.sub; font.pixelSize: 12; opacity: 0.6 }
     Rectangle {
         x: title.x + title.width + 10; y: title.y - 1; width: 22; height: 22; radius: 11; color: Theme.fade(rm.containsMouse ? 0.2 : 0.09)
         scale: card.touched && hover.hovered ? 1 : 0; visible: scale > 0
@@ -70,11 +70,12 @@ Rectangle {
     // ── керування праворуч ──
     Row {
         id: side
-        anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+        anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
         visible: !card.head && !card.wide
         Loader {
             active: card.o.type === "choice" || card.o.type === "preset"; visible: active
             sourceComponent: Segment {
+                tall: 28
                 cfg: card.cfg
                 model: card.o.choices ?? [[L.t("Спокійно"), 300], [L.t("Жваво"), 450], [L.t("Пружно"), 600]]
                 value: card.cfg[card.o.key ?? "animationMs"]
@@ -88,12 +89,12 @@ Rectangle {
             sourceComponent: Row {
                 spacing: 14
                 Slide {
-                    cfg: card.cfg; width: 300; anchors.verticalCenter: parent.verticalCenter
+                    cfg: card.cfg; width: 240; anchors.verticalCenter: parent.verticalCenter
                     value: (card.cfg[card.o.key] - card.o.min) / (card.o.max - card.o.min)
                     onMoved: v => card.changed(card.o.key, Number((card.o.min + v * (card.o.max - card.o.min)).toFixed(card.o.dec)))
                 }
                 Rectangle {
-                    width: 84; height: 32; radius: 16; color: Theme.fade(0.08); anchors.verticalCenter: parent.verticalCenter
+                    width: 72; height: 28; radius: 14; color: Theme.fade(0.08); anchors.verticalCenter: parent.verticalCenter
                     property real n: Number(card.cfg[card.o.key])
                     Behavior on n { SmoothedAnimation { velocity: -1; duration: 160 } }
                     T { anchors.centerIn: parent; font.bold: true; text: parent.n === 0 && card.o.zero ? card.o.zero : card.o.max <= 1 ? Math.round(parent.n * 100) + "%" : parent.n.toFixed(card.o.dec) + (card.o.unit ? " " + card.o.unit : "") }
@@ -102,15 +103,15 @@ Rectangle {
         }
         Rectangle {
             visible: card.sw; anchors.verticalCenter: parent.verticalCenter
-            width: 54; height: 32; radius: 16; color: card.on ? card.cfg.color1 : Theme.fade(0.16)
+            width: 46; height: 26; radius: 13; color: card.on ? card.cfg.color1 : Theme.fade(0.16)
             Behavior on color { ColorAnimation { duration: 220 } }
             // кулька тягнеться краплею, поки їде
             Rectangle {
-                property real a: card.on ? 26 : 4
+                property real a: card.on ? 23 : 3
                 property real b: a
                 Behavior on a { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
                 Behavior on b { NumberAnimation { duration: 340; easing.type: Easing.OutBack } }
-                y: 4; x: Math.min(a, b); width: 24 + Math.abs(a - b); height: 24; radius: 12; color: card.on ? Theme.bg : Theme.text
+                y: 3; x: Math.min(a, b); width: 20 + Math.abs(a - b); height: 20; radius: 10; color: card.on ? Theme.bg : Theme.text
             }
         }
         Row {
@@ -132,17 +133,17 @@ Rectangle {
     }
     // ── переходи шпалер: наведи й побачиш ──
     Loader {
-        active: card.o.type === "fx"; x: 16; y: 14
+        asynchronous: true; active: card.o.type === "fx"; x: 16; y: 14
         sourceComponent: FxPick { cfg: card.cfg; onPicked: k => card.changed("wallAnim", k) }
     }
     // ── як виглядає набраний пароль ──
     Loader { id: boards; active: card.o.type === "layouts"; x: 16; sourceComponent: LayoutPick { cfg: card.cfg } }
     Loader { id: bar; active: card.o.type === "menutabs"; x: 16; sourceComponent: MenuTabs { cfg: card.cfg; onChanged: (k, v) => card.changed(k, v) } }
     Loader { id: town; active: card.o.type === "city"; x: 16; sourceComponent: CityPick { cfg: card.cfg; onPicked: p => card.changed("_place", p) } }
-    Loader { active: card.o.type === "passpick"; x: 16; y: 62; sourceComponent: PassPick { cfg: card.cfg; onPicked: k => card.changed("lockPass", k) } }
+    Loader { asynchronous: true; active: card.o.type === "passpick"; x: 16; y: 62; sourceComponent: PassPick { cfg: card.cfg; onPicked: k => card.changed("lockPass", k) } }
     Loader { id: sync; active: card.o.type === "calsync"; sourceComponent: CalSync { cfg: card.cfg } }
     Loader {
-        active: card.o.type === "lockpick"
+        asynchronous: true; active: card.o.type === "lockpick"
         x: 16; y: 54; width: 776; height: 82
         // заокруглений край, а коліщатко ловимо самі: ListView не гортає боком
         sourceComponent: ClippingRectangle {

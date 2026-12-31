@@ -22,8 +22,7 @@ PassBase {
             readonly property bool on: index < w.count
             property real p: on ? 1 : 0
             Behavior on p { NumberAnimation { duration: cell.on ? 120 : w.bad ? 120 + cell.index % 6 * 80 : 140 } }
-            x: w.start + (index + 0.5) * w.step; y: w.height / 2
-            Behavior on x { enabled: cell.p > 0.05; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            x: w.glide + (index + 0.5) * w.step; y: w.height / 2
             visible: p > 0.01 && !w.blind; opacity: p
             Text {
                 readonly property string sign: { w.tick; return cell.visible ? w.glyph(cell.index) : "" }

@@ -1,37 +1,28 @@
 import Quickshell.Widgets
 import QtQuick
-import QtQuick.Effects
 import qs.qml.core
 
-// живе прев'ю: показує, як буде виглядати те, що зараз налаштовуєш
+// живе прев'ю сповіщень: де з'являться й скільки висітимуть
 ClippingRectangle {
     id: p
     property var cfg
-    property int page
     radius: 24; color: "#141019"
-    readonly property string wall: (page === 10 && cfg.lockWall) || cfg.wallpaper
 
-    Image { id: bg; anchors.fill: parent; visible: false; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900; source: p.wall ? "file://" + encodeURI(p.wall) : "" }
-    MultiEffect {
-        anchors.fill: parent; source: bg; autoPaddingEnabled: false
-        blurEnabled: p.page !== 7; blurMax: 40
-        blur: p.page === 10 ? p.cfg.lockBlur : 0.7
-        brightness: p.page === 7 ? -0.05 : -0.2
-    }
+    Image { id: bg; anchors.fill: parent; opacity: 0.85; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900; source: Thumbs.url(p.cfg.wallpaper) }
 
     component W: Text { color: "#ffffff"; textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 12 }
 
     // ── сповіщення ──
     Item {
         id: notif
-        anchors.fill: parent; visible: p.page === 7
+        anchors.fill: parent
         readonly property string pos: p.cfg.notifPos
         readonly property bool docked: pos === "island"
         readonly property real at: p.cfg.islandPos === "left" ? 0 : p.cfg.islandPos === "right" ? 1 : 0.5
-        property bool shown: true
-        onPosChanged: { shown = false; loop.restart(); soon.restart() }
-        Timer { id: soon; interval: 250; onTriggered: notif.shown = true }
-        Timer { id: loop; interval: 2600; repeat: true; running: notif.visible; onTriggered: notif.shown = !notif.shown }
+        // з'являється раз і лишається; наново лише коли міняєш місце
+        property bool shown: false
+        onPosChanged: { shown = false; soon.restart() }
+        Timer { id: soon; interval: 300; running: true; onTriggered: notif.shown = true }
 
         Rectangle {
             x: 10 + (parent.width - width - 20) * notif.at; y: 8; width: 110; height: 24; radius: 12; color: "#000000"
@@ -69,31 +60,6 @@ ClippingRectangle {
             anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 34
             width: info.implicitWidth + 24; height: 26; radius: 13; color: "#cc000000"
             W { id: info; anchors.centerIn: parent; text: p.cfg.dnd ? L.t("Не турбувати: вікон і звуку не буде") : L.t("Висить ") + p.cfg.notifSec + L.t(" с") + (p.cfg.notifSound ? L.t(", зі звуком") : L.t(", без звуку")) }
-        }
-    }
-
-    // ── замок і бездіяльність ──
-    Item {
-        anchors.fill: parent; visible: p.page === 10
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter; y: 8; spacing: 2
-            W { anchors.horizontalCenter: parent.horizontalCenter; text: "12:45"; font { pixelSize: 40; weight: Font.Light } }
-            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 190; height: 28; radius: 14; color: "#a60d0b14"; border { width: 1; color: p.cfg.color1 }
-                W { anchors.centerIn: parent; text: L.t("Пароль"); opacity: 0.6 } }
-        }
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 56; spacing: 8
-            Repeater {
-                model: [["lock", L.t("Екран блокування"), p.cfg.lockMin], ["sun", L.t("Екран гасне"), p.cfg.screenMin], ["moon", L.t("Сон"), p.cfg.sleepMin]]
-                Rectangle {
-                    required property var modelData
-                    width: 190; height: 44; radius: 14; color: "#cc0d0b14"
-                    opacity: modelData[2] > 0 ? 1 : 0.55
-                    Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: parent.modelData[0]; tint: parent.modelData[2] > 0 ? p.cfg.color1 : "#ffffff" }
-                    W { x: 46; y: 6; text: parent.modelData[1]; font.bold: true }
-                    W { x: 46; y: 24; text: parent.modelData[2] > 0 ? L.t("через ") + parent.modelData[2] + L.t(" хв") : L.t("вимкнено"); opacity: 0.7 }
-                }
-            }
         }
     }
 }

@@ -23,8 +23,7 @@ PassBase {
             property real p: on ? 1 : 0
             Behavior on p { NumberAnimation { duration: cell.on ? 460 : w.bad ? 480 : 190; easing.type: cell.on ? Easing.OutBack : w.bad ? Easing.InCubic : Easing.InCubic; easing.overshoot: 2.2 } }
             readonly property real drop: w.bad && !on ? 1 - p : 0
-            x: w.start + (index + 0.5) * w.step; y: w.height / 2 + drop * 46 - 13 * w.hop(index)
-            Behavior on x { enabled: cell.p > 0.05; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            x: w.glide + (index + 0.5) * w.step; y: w.height / 2 + drop * 46 - 13 * w.hop(index)
             visible: p > 0.01 && !w.blind
             opacity: Math.min(1, p * 1.5)
             rotation: drop * (index % 2 ? 90 : -90) + (w.bad ? 0 : (1 - p) * -200) + 180 * w.melt

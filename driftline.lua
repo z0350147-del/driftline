@@ -138,6 +138,7 @@ local built = {
     { "music", "SUPER + SHIFT + M", "music toggle" },
     { "tray", "SUPER + T", "tray toggle" },
     { "notes", "SUPER + SHIFT + N", "menu open 3" },
+    { "voice", "SUPER + SHIFT + A", "voice toggle" },
     { "shot", "Print", "tools shot", { locked = true } },
     { "shotFull", "SUPER + Print", "tools shotFull", { locked = true } },
     { "ocr", "SUPER + SHIFT + T", "tools ocr" },

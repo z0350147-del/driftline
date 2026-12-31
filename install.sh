@@ -14,7 +14,7 @@ SLACK_REPO=${DRIFTLINE_SLACK_REPO:-https://github.com/z0350147-del/driftline-sla
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}; HYPR=$CONF/hypr; LUA=$HYPR/hyprland.lua; LINK=$HYPR/driftline.lua
 LOG=${XDG_STATE_HOME:-$HOME/.local/state}/driftline-install.log
 SAMPLE=/usr/share/hypr/hyprland.lua
-PKGS="quickshell hyprland cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils xdg-user-dirs upower bluez pacman-contrib gsettings-desktop-schemas adwaita-icon-theme qt6-imageformats"
+PKGS="quickshell hyprland poppler cava grim slurp wl-clipboard cliphist imagemagick ffmpeg gpu-screen-recorder satty tesseract tesseract-data-eng matugen hyprsunset ddcutil wlopm networkmanager libnotify pipewire pipewire-audio wireplumber python python-dateutil curl git xdg-utils xdg-user-dirs upower bluez pacman-contrib gsettings-desktop-schemas adwaita-icon-theme qt6-imageformats"
 # те, без чого голий Arch лишиться з мертвими клавішами або квадратиками замість літер
 any() { local c; for c in "$@"; do command -v "$c" > /dev/null && return; done; return 1; }
 any kitty foot ghostty alacritty wezterm konsole ptyxis gnome-terminal xfce4-terminal xterm || PKGS+=" kitty"
@@ -23,7 +23,7 @@ any driftline-slack dolphin nautilus thunar nemo pcmanfm-qt pcmanfm || [ -e "$HO
 [ -n "$(fc-list :lang=und-zsye family 2> /dev/null)" ] || PKGS+=" noto-fonts-emoji"
 case ${LANG:-} in uk*) PKGS+=" tesseract-data-ukr" ;; de*) PKGS+=" tesseract-data-deu" ;; es*) PKGS+=" tesseract-data-spa" ;; pl*) PKGS+=" tesseract-data-pol" ;; esac
 TERM_PKGS="kitty fish starship fastfetch ttf-jetbrains-mono-nerd"
-SLACK_PKGS="python-gobject libarchive udisks2 poppler qt6-multimedia xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk"
+SLACK_PKGS="python-gobject libarchive udisks2 qt6-multimedia xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk"
 
 # вибір на другому екрані; порожнє означає «вирішить сама оболонка»
 pick_lang= pick_screen= pick_others=all pick_size=100 pick_keys=1
@@ -253,9 +253,12 @@ setup() { # 0: далі; 1: назад у меню
 STEPS=() NAMES=() STATE=()
 step() { NAMES+=("$1"); STEPS+=("$2"); STATE+=(wait); }
 do_packages() {
-    sudo -n pacman -S --needed --noconfirm $PLAN || return
+    # система давно не оновлювалась, і людина погодилась оновити її разом із цим
+    if [ $upgrade = 1 ]; then sudo -n pacman -Syu --needed --noconfirm $PLAN || return; else sudo -n pacman -S --needed --noconfirm $PLAN || return; fi
     # щойно поставлений Bluetooth сам не вмикається; без адаптера служба просто не запуститься
     [[ " $PLAN " != *" bluez "* ]] || sudo -n systemctl enable --now bluetooth.service || true
+    # NetworkManager теж: без нього меню Wi-Fi порожнє. Якщо мережею вже хтось керує, не чіпаємо, щоб не обірвати зв'язок
+    [[ " $PLAN " != *" networkmanager "* ]] || systemctl is-active -q systemd-networkd iwd dhcpcd connman || sudo -n systemctl enable --now NetworkManager.service || true
 }
 clone() { # у тимчасову теку поряд: обірване завантаження не лишає половини
     mkdir -p "$(dirname "$2")"; rm -rf "$2.part"
@@ -270,11 +273,20 @@ do_choices() { # shell.qml прочитає це при найпершому з�
 do_slack() { clone "$SLACK_REPO" "$slack" Pane.qml; }
 do_slack_setup() { bash "$slack/install.sh" && { hyprctl reload || true; }; }   # reload: з'являється Super + E
 pull() { git -C "$1" fetch --progress origin main && git -C "$1" merge --ff-only FETCH_HEAD; }
+here() { # номери панелей саме з цієї теки. Не за назвою процесу: після падіння вона інша, а driftline-slack починається так само
+    qs list --all --json 2> /dev/null | python3 -c 'import json, os, sys
+try: l = json.load(sys.stdin)
+except ValueError: l = []
+for i in l:
+    if os.path.realpath(i["config_path"]) == os.path.realpath(sys.argv[1] + "/shell.qml"): print(i["pid"])' "$dir" 2> /dev/null
+}
 do_update() {
-    local on=0; started && on=1
+    local old; old=$(here | head -1)
+    # заміна файлів одразу перечитує панель і обірвала б запис екрана
+    [ -z "$old" ] || [ "$(timeout 3 qs ipc --pid "$old" call updates calm 2> /dev/null)" != no ] || { echo "Driftline is busy"; return 1; }
     pull "$dir" || return
     # панель перезапускаємо, щоб не лишилась наполовину стара
-    [ $on = 0 ] || { qs kill -p "$dir"; sleep 1; setsid bash "$dir/scripts/run.sh" > /dev/null 2>&1 < /dev/null & }
+    [ -z "$old" ] || { setsid bash "$dir/scripts/run.sh" restart "$old" > /dev/null 2>&1 < /dev/null & }
     [ $linked = 0 ] || hyprctl reload || true
 }
 do_slack_update() { pull "$slack" && bash "$slack/install.sh"; }
@@ -289,12 +301,15 @@ do_config() {
     # дописуємо, а не переписуємо: hyprland.lua може бути посиланням у теку з dotfiles
     printf '\n-- Driftline\nrequire("driftline")\n' >> "$LUA"
 }
+# пакетів, які знає ця система, на серверах уже нема: списки застарілі або їх ще не завантажували
+stale() { [ $upgrade = 0 ] && [[ $FAILED == *do_packages* ]] && grep -qE '404|failed retrieving file|target not found|database file for .* does not exist' "$LOG.failed" 2> /dev/null; }
 why() { # що пішло не так простими словами
     local t; t=$(tail -n 40 "$LOG" 2> /dev/null)
     case "$t" in
+        *"Driftline is busy"*) echo "The screen is locked or being recorded. Finish that, then start again." ;;
         *"a password is required"*) echo "The password was not accepted in time. Start again." ;;
         *"unable to lock database"*) echo "Another package manager is running. Wait for it, then start again." ;;
-        *"404"* | *"failed retrieving file"*) echo "Some packages could not be downloaded. Update the system first with: sudo pacman -Syu" ;;
+        *"404"* | *"failed retrieving file"* | *"target not found"* | *"database file for"*) [ $upgrade = 1 ] && echo "Some packages could not be downloaded. Check the internet and start again." || echo "Your system is out of date, so some packages are no longer on the servers. It has to be updated first (sudo pacman -Syu)." ;;
         *"Not possible to fast-forward"* | *"iverging"* | *"would be overwritten"*) echo "Your copy differs from the one on GitHub, so it was left as it is." ;;
         *"are in conflict"* | *"conflicting"*) echo "One of the packages conflicts with something you have. Install it by hand to choose which one stays." ;;
         *"Could not resolve host"* | *"unable to access"*) echo "GitHub could not be reached. Check the internet and start again." ;;
@@ -338,10 +353,10 @@ run() {
     done
 }
 
-started() { pgrep -xu "$(id -u)" -a qs 2> /dev/null | grep -qF -- "$dir"; }
+started() { [ -n "$(here)" ]; }
 finish() {
     local can=0; [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && ! started && can=1
-    [ $dry = 1 ] && can=0
+    [ $dry = 1 ] || [ $upgrade = 1 ] && can=0   # після оновлення системи спершу перезавантаження
     while :; do
         size; draw_steps 100
         if [ -n "$FAILED" ]; then wrap "$bad_slack $REASON Driftline works without it. Start this again to retry." "$BAD"; put ""; fi
@@ -350,6 +365,7 @@ finish() {
         put "${B}Driftline is ready."; put ""
         if [ $want_auto = 1 ] || [ $linked = 1 ]; then put "Super + D          find and open apps"; { [ $had = 0 ] && [ $pick_keys = 1 ] && put "Super + Q          terminal"; }; put "Super + ,          settings"; put "Super + F1         guide to everything else"
         else put "Start it with      qs -p ${dir/#$HOME/\~}"; put "Settings           Settings in the island menu"; fi
+        [ $upgrade = 1 ] && { put ""; wrap "The system was updated too, so restart the computer first." "$A"; }
         put ""; wrap "Change things in Settings. The settings.json file appears in ${dir/#$HOME/\~} after the first start." "$D"
         [ $want_slack = 1 ] && [ -z "$FAILED" ] && wrap "Log out and back in once, so every app starts using Slackwater." "$D"
         [ -n "$bars" ] && wrap "Turn off $bars, or it will overlap with Driftline." "$A"
@@ -364,7 +380,10 @@ failed() {
     while :; do
         size; draw_steps 0; wrap "$REASON" "$BAD"; put ""
         while IFS= read -r l; do put "$D${l:0:W}"; done < <(tr '\r' '\n' < "$LOG.failed" | grep -v '^ *$' | tail -n 6)
-        put ""; put "${D}Whole log: ${LOG/#$HOME/\~}.failed"; put ""; put "${D}Enter goes back to the menu   Q quits"; flush; key
+        put ""; put "${D}Whole log: ${LOG/#$HOME/\~}.failed"; put ""
+        if stale; then put "${B}Enter updates the whole system and goes on"; put "${D}Esc goes back to the menu   Q quits"; else put "${D}Enter goes back to the menu   Q quits"; fi
+        flush; key
+        if stale; then case $K in enter) upgrade=1 again=1; return ;; esc) return ;; esac; fi
         case $K in enter) return ;; q | Q | esc) quit "" 1 ;; esac
     done
 }
@@ -372,9 +391,11 @@ failed() {
 mkdir -p "$(dirname "$LOG")" || exit 1
 TMP=$(mktemp -d) || exit 1
 trap 'leave_ui; rm -rf "$TMP"' EXIT
+upgrade=0 again=0
 while :; do
-    look
-    if [ $yes = 1 ]; then
+    [ $again = 1 ] || { look; upgrade=0; }
+    if [ $again = 1 ]; then again=0   # те саме, що вибрали, але з оновленням системи
+    elif [ $yes = 1 ]; then
         [ -z "$blocked" ] || { echo "$blocked"; exit 1; }
         [ $arch = 1 ] || [ -z "$(missing)" ] || { echo "Install these first: $(missing)"; exit 1; }
         if [ $act = update ]; then

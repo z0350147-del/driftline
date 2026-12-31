@@ -200,9 +200,9 @@ Item {
             }
             text: w.cable ? L.t("Кабель") : w.active ? w.active.name : "Wi-Fi"; font { pixelSize: 17; bold: true } }
         T { x: 16; y: 328; width: 278; horizontalAlignment: Text.AlignHCenter; opacity: 0.65; color: w.wrong !== "" ? "#ff8b96" : Theme.text
-            text: w.cable ? (w.linked ? L.t("Під’єднано") : L.t("Не під’єднано")) : w.wrong !== "" ? L.t("Не вдалося. Перевір пароль") : w.busy ? L.t("Зачекай…") : !w.stage.powered ? L.t("Вимкнено") : w.active ? L.t("Під’єднано") : L.t("Не під’єднано") }
+            text: w.cable ? (w.linked ? L.t("Під’єднано") : L.t("Не під’єднано")) : w.wrong !== "" ? L.t("Не вдалося. Перевір пароль") : w.busy ? L.t("Зачекай…") : !w.stage.managed ? (w.stage.iwd ? L.t("Мережею керує iwd") : L.t("NetworkManager вимкнено")) : !w.stage.powered ? L.t("Вимкнено") : w.active ? L.t("Під’єднано") : L.t("Не під’єднано") }
         T { x: 16; y: 348; width: 278; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 11; opacity: 0.5
-            text: w.cable ? "↓ " + w.stage.rate(w.stage.down) + "    ↑ " + w.stage.rate(w.stage.up) : w.active ? L.t("Сигнал ") + Math.round(w.strength) + "%" : "" }
+            text: w.cable ? "↓ " + w.stage.rate(w.stage.down) + "    ↑ " + w.stage.rate(w.stage.up) : w.active ? L.t("Сигнал ") + Math.round(w.strength) + "%" : !w.stage.managed && !w.stage.iwd ? L.t("Натисни кнопку, щоб увімкнути") : "" }
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; y: 378; spacing: 10
@@ -408,7 +408,7 @@ Item {
                 Repeater {
                     model: [[L.t("Інтерфейс"), w.stage.net.iface], [L.t("IP-адреса"), w.stage.net.ip], [L.t("Роутер"), w.stage.net.gw], ["DNS", w.stage.net.dns],
                         [L.t("Швидкість лінка"), w.stage.net.link ? w.stage.net.link + L.t(" Мбіт/с") : ""], [L.t("Пінг до роутера"), w.stage.net.ping ? w.stage.net.ping + L.t(" мс") : ""],
-                        [L.t("Отримано"), w.stage.size(w.stage.net.rx)], [L.t("Надіслано"), w.stage.size(w.stage.net.tx)]]
+                        [L.t("Отримано"), w.stage.size(w.stage.got)], [L.t("Надіслано"), w.stage.size(w.stage.gave)]]
                     Rectangle {
                         id: info
                         required property var modelData

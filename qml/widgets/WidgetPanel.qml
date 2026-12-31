@@ -211,6 +211,7 @@ Rectangle {
             Rectangle {
                 id: plate
                 readonly property bool yes: p.kept?.bare !== true
+                visible: p.kind !== "shape" && !(p.kind === "player" && p.kept?.look === "block")
                 width: parent.width; height: 48; radius: 24; color: pm.containsMouse ? "#2c2c2e" : "#1c1c1e"
                 Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: L.t("Картка під віджетом"); color: "#ffffff"; font.pixelSize: 13 }
                 Rectangle { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 28; radius: 14; color: plate.yes ? p.cfg.color1 : "#48484a"; Behavior on color { ColorAnimation { duration: 200 } }

@@ -18,7 +18,7 @@ Item {
     readonly property var rows: [["cpu", L.t("Процесор")], ["gpu", L.t("Відеокарта")], ["ram", L.t("Пам’ять")], ["disk", L.t("Диск")]]
     Item {
         visible: v.look === "rings"; anchors.fill: parent
-        Repeater { model: v.rows; WgRing { required property var modelData; required property int index; anchors.fill: parent; calm: 0.015; inset: 12 + index * 17; thick: 12; tint: Qt.alpha(v.accent, 1 - index * 0.2); value: v.h.value(modelData[0]) } }
+        Repeater { model: v.rows; WgRing { required property var modelData; required property int index; anchors.fill: parent; calm: 0.015; inset: 12 + index * 17; thick: 12; tint: Qt.alpha(v.accent, 1 - index * 0.2); value: v.h.value(modelData[0]); live: v.live } }
         T { anchors.centerIn: parent; text: v.s.cpuTemp + "°"; font { pixelSize: 20; bold: true } }
     }
     Column {

@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# stats.sh [layout]: процесор, пам'ять, диск, мережа, відеокарта, температури й, якщо просили, розкладка.
-# Запускається щодві секунди, тому майже все читає сам bash, без дочірніх процесів
+# stats.sh [quick] [layout]: процесор, пам'ять, диск, мережа, відеокарта, температури й, якщо просили, розкладка.
+# Майже все читає сам bash, без дочірніх процесів. quick коротше тримає GPU-вибірку для живого показу.
 shopt -s nullglob
+quick=0; want_layout=0
+for arg; do
+    [ "$arg" = quick ] && quick=1
+    [ "$arg" = layout ] && want_layout=1
+done
 read -r l < /proc/stat; echo "$l"
 while read -r k v _; do case $k in MemTotal:) t=$v ;; MemAvailable:) echo "$t $v"; break ;; esac; done < /proc/meminfo
 { read -r _; read -r _ size used _; } < <(df -P /); echo "$used $size"
@@ -29,8 +34,13 @@ for d in /sys/class/drm/card*/device; do
         { read -r b < "$d/gpu_busy_percent"; } 2>/dev/null
         if [[ $b =~ ^[0-9]+$ ]]; then
             [ -n "${z:-}" ] || exec {z}<> <(:)
-            for _ in 1 2 3 4 5 6 7 8 9; do read -rt 0.02 -u "$z"; read -r x < "$d/gpu_busy_percent" && b=$((b + x)); done 2>/dev/null
-            b=$((b / 10))
+            samples=1; runs=9; delay=0.02
+            [ "$quick" = 1 ] && { runs=2; delay=0.01; }
+            for ((j = 0; j < runs; j++)); do
+                read -rt "$delay" -u "$z"
+                read -r x < "$d/gpu_busy_percent" && [[ $x =~ ^[0-9]+$ ]] && { b=$((b + x)); samples=$((samples + 1)); }
+            done 2>/dev/null
+            b=$((b / samples))
         fi
         for f in "$d"/hwmon/hwmon*/temp1_input; do { read -r t < "$f"; } 2>/dev/null; break; done
     fi
@@ -52,5 +62,5 @@ heat() { # перший датчик процесора, який знайдет
 }
 heat
 echo "$gt"
-[ "$1" = layout ] && hyprctl -j devices | python3 -c 'import json,sys; k=json.load(sys.stdin)["keyboards"]; print(next((x["active_keymap"] for x in k if x.get("main")), "?"))'
+[ "$want_layout" = 1 ] && hyprctl -j devices | python3 -c 'import json,sys; k=json.load(sys.stdin)["keyboards"]; print(next((x["active_keymap"] for x in k if x.get("main")), "?"))'
 exit 0

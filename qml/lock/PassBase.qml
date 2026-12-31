@@ -18,13 +18,18 @@ Item {
     // після перевірки поле вже порожнє, а показ ще не скінчився
     property int held: 0
     signal hit(bool more)
-    onLengthChanged: { const was = held; if (length > 0) { held = length; hit(length > was || was === 0) } }
+    onLengthChanged: { const was = held; if (length === 0) seen = 0; if (length > 0) { held = length; hit(length > was || was === 0) } }
     onGoodChanged: if (!good) held = 0
     readonly property int count: Math.min(good ? held : length, 32)
     readonly property int lay: count || Math.min(held, 32)
     readonly property real step: Math.min(pitch, (width - 16) / Math.max(1, lay))
     readonly property real start: (width - lay * step) / 2
-    property real end: count ? start + count * step + 4 : width / 2 - 48
+    // ряд їде цілим: якби кожен символ рухався сам, при швидкому наборі вони налазили б один на одного
+    property real glide: start
+    property int seen: 0            // скільки вже стояло: перший символ не їде, а просто з'являється
+    onStartChanged: { slide.stop(); const was = seen; seen = count; if (was > 0 && count > 0) { slide.to = start; slide.start() } else glide = start }
+    NumberAnimation { id: slide; target: w; property: "glide"; duration: 160; easing.type: Easing.OutCubic }
+    readonly property real end: count ? glide + count * step + 4 : width / 2 - 48
     property real rush: 0           // біжить, поки перевіряємо
     NumberAnimation on rush { running: w.visible && w.busy; from: 0; to: Math.PI * 2; duration: 760; loops: Animation.Infinite }
     property real hot: busy ? 1 : 0; Behavior on hot { NumberAnimation { duration: 260 } }

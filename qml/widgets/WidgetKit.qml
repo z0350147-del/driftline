@@ -3,9 +3,9 @@ import Quickshell
 import QtQuick
 import qs.qml.core
 
-// каталог віджетів. Вигляд: [код, назва, ширина, висота, круглий]
+// каталог віджетів. Вигляд: [код, назва, ширина, висота, круглий, малює себе без картки]
 Singleton {
-    readonly property var cats: [L.t("Час"), L.t("Медіа"), L.t("Система"), L.t("Корисне"), L.t("Особисте")]
+    readonly property var cats: [L.t("Час"), L.t("Медіа"), L.t("Система"), L.t("Корисне"), L.t("Особисте"), L.t("Табло"), L.t("Фігури")]
     readonly property var types: [
         { id: "clock", name: L.t("Годинник"), cat: 0, looks: [["poster", L.t("Великий день"), 1000, 270], ["big", L.t("Великий час"), 1000, 380], ["left", L.t("Зліва"), 760, 330], ["chip", L.t("Плашка"), 280, 88], ["digits", L.t("Цифри"), 340, 180], ["stack", L.t("Стовпчик"), 200, 270], ["flip", L.t("Перекидне табло"), 340, 160], ["words", L.t("Словами"), 330, 160], ["ring", L.t("Секунди"), 220, 220, true]] },
         { id: "analog", name: L.t("Стрілки"), cat: 0, looks: [["classic", L.t("Класика"), 220, 220, true], ["arcs", L.t("Дуги"), 220, 220, true], ["numbers", L.t("З цифрами"), 220, 220, true]] },
@@ -16,13 +16,14 @@ Singleton {
         { id: "time", name: L.t("Незвичні годинники"), cat: 0, looks: [["orbit", L.t("Орбіти"), 240, 240, true], ["scale", L.t("Шкала дня"), 424, 116], ["binary", L.t("Двійковий"), 210, 190]] },
         { id: "until", name: L.t("Скільки лишилось"), cat: 0, looks: [["days", L.t("Дні"), 220, 200], ["chip", L.t("Плашка"), 280, 88], ["ring", L.t("Кільце"), 180, 180, true], ["bar", L.t("Смужка"), 340, 110]] },
         { id: "world", name: L.t("Світовий час"), cat: 0, looks: [["list", L.t("Список"), 300, 220], ["row", L.t("Циферблати"), 460, 140]] },
-        { id: "player", name: L.t("Плеєр"), cat: 1, looks: [["card", L.t("Картка"), 380, 150], ["wide", L.t("Широкий"), 640, 172], ["vinyl", L.t("Платівка"), 230, 280], ["cover", L.t("Обкладинка"), 250, 250], ["strip", L.t("Смужка"), 340, 80]] },
+        { id: "player", name: L.t("Плеєр"), cat: 1, looks: [["card", L.t("Картка"), 380, 150], ["wide", L.t("Широкий"), 640, 172], ["vinyl", L.t("Платівка"), 230, 280], ["cover", L.t("Обкладинка"), 250, 250], ["strip", L.t("Смужка"), 340, 80], ["block", L.t("Блок"), 420, 180, false, true]] },
         { id: "viz", name: L.t("Візуалізатор"), cat: 1, looks: [["bars", L.t("Смужки"), 420, 130], ["wave", L.t("Хвиля"), 1200, 160], ["dots", L.t("Крапки"), 420, 130], ["ring", L.t("Коло"), 230, 230, true]] },
         { id: "lyrics", name: L.t("Текст пісні"), cat: 1, looks: [["lines", L.t("Рядки"), 380, 230], ["now", L.t("Поточний рядок"), 460, 120], ["cover", L.t("З обкладинкою"), 440, 170]] },
         { id: "volume", name: L.t("Гучність"), cat: 1, looks: [["pill", L.t("Стовпчик"), 90, 240], ["ring", L.t("Кільце"), 180, 180, true], ["bar", L.t("Смужка"), 320, 90]] },
         { id: "cpu", name: L.t("Процесор"), cat: 2, looks: meters },
         { id: "gpu", name: L.t("Відеокарта"), cat: 2, looks: meters },
         { id: "ram", name: L.t("Пам’ять"), cat: 2, looks: meters },
+        { id: "mem", name: L.t("Оперативка докладно"), cat: 2, looks: [["apps", L.t("Хто їсть пам’ять"), 340, 246], ["mosaic", L.t("Мозаїка"), 345, 225], ["stick", L.t("Планка"), 420, 152], ["layers", L.t("З чого складається"), 340, 222]] },
         { id: "disk", name: L.t("Диск"), cat: 2, looks: meters },
         { id: "temp", name: L.t("Температура"), cat: 2, looks: meters },
         { id: "net", name: L.t("Мережа"), cat: 2, looks: [["bars", L.t("Стовпчики"), 320, 140], ["line", L.t("Графік"), 340, 150], ["arrows", L.t("Швидкість"), 260, 120]] },
@@ -43,7 +44,9 @@ Singleton {
         { id: "logo", name: "Driftline", cat: 4, looks: [["mark", L.t("Лого"), 180, 180, true], ["name", L.t("Назва"), 300, 90], ["both", L.t("Разом"), 260, 270]] },
         { id: "focus", name: L.t("Таймер для роботи"), cat: 4, looks: [["ring", L.t("Кільце"), 200, 200, true], ["card", L.t("Картка"), 320, 120]] },
         { id: "water", name: L.t("Вода за день"), cat: 4, looks: [["glass", L.t("Склянка"), 170, 220], ["drops", L.t("Краплі"), 340, 106]] },
-        { id: "photo", name: L.t("Фото"), cat: 4, looks: [["frame", L.t("Рамка"), 320, 220], ["polaroid", L.t("Полароїд"), 220, 260], ["circle", L.t("Коло"), 200, 200, true]] }
+        { id: "photo", name: L.t("Фото"), cat: 4, looks: [["frame", L.t("Рамка"), 320, 220], ["polaroid", L.t("Полароїд"), 220, 260], ["circle", L.t("Коло"), 200, 200, true]] },
+        { id: "board", name: L.t("Табло"), cat: 5, looks: [["time", L.t("Час"), 408, 196, false, true], ["date", L.t("Число"), 196, 196, false, true], ["ram", L.t("Пам’ять"), 196, 196, false, true], ["load", L.t("Навантаження"), 408, 196, false, true], ["music", L.t("Музика"), 408, 196, false, true], ["weather", L.t("Погода"), 196, 196, false, true]] },
+        { id: "shape", name: L.t("Фігури"), cat: 6, looks: [["clock", L.t("Час"), 240, 240, true, true], ["date", L.t("Число"), 220, 220, true, true], ["ram", L.t("Пам’ять"), 230, 230, true, true], ["load", L.t("Навантаження"), 420, 160, false, true], ["weather", L.t("Погода"), 340, 170, false, true]] }
     ]
     readonly property var meters: [["ring", L.t("Кільце"), 170, 170], ["chip", L.t("Плашка"), 280, 88], ["wave", L.t("Вода"), 170, 170, true], ["graph", L.t("Графік"), 270, 130], ["bar", L.t("Смужка"), 270, 90]]
     // з чим можна взаємодіяти поза редактором

@@ -181,7 +181,7 @@ Scope {
             onAct: w => {
                 const f = d?.file ?? ""
                 if (w === "open") Screens.run(["xdg-open", f])
-                else if (w === "folder") Screens.run(["xdg-open", f.slice(0, f.lastIndexOf("/"))])
+                else if (w === "folder") Screens.folder(f.slice(0, f.lastIndexOf("/")))
                 else if (w === "edit") cap.draw(f, f)
                 else if (w === "delete") Quickshell.execDetached(["gio", "trash", f])
                 open = false

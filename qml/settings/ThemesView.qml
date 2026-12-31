@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Widgets
 import qs.qml.core
 
 Item {
@@ -9,6 +8,7 @@ Item {
     property string query
     signal picked(var theme)
     signal matugen()
+    signal tint(var what)
     signal auto(bool on)
 
     // з якої теми починається кожна група (за порядком у themes.txt)
@@ -82,7 +82,7 @@ Item {
             id: row
             required property var modelData
             width: 808
-            height: modelData.type === "head" ? 26 : modelData.type === "matu" ? 108 : 92
+            height: modelData.type === "head" ? 26 : modelData.type === "matu" ? 148 : 92
 
             AutoTheme { visible: row.modelData.type === "auto"; cfg: tv.cfg; onSwitched: on => tv.auto(on) }
             Row {
@@ -92,28 +92,7 @@ Item {
                 T { visible: !!row.modelData.count; y: 2; text: row.modelData.count ?? ""; opacity: 0.45 }
             }
 
-            ClippingRectangle {
-                visible: row.modelData.type === "matu"
-                width: 808; height: 108; radius: 24; color: tv.cfg.background
-                Image {
-                    anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900
-                    source: row.modelData.type === "matu" && tv.cfg.wallpaper ? "file://" + encodeURI(tv.cfg.wallpaper) : ""
-                    scale: mm.containsMouse ? 1.05 : 1
-                    Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
-                }
-                Rectangle { anchors.fill: parent; color: "#99000000" }
-                T { x: 22; y: 24; text: "Matugen"; color: "#ffffff"; font { pixelSize: 24; bold: true } }
-                T { x: 22; y: 62; text: tv.cfg.matugen ? L.t("Увімкнено: кольори беруться зі шпалери") : L.t("Клацни, щоб узяти кольори зі шпалери"); color: "#ddffffff" }
-                Row {
-                    anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter; spacing: -10
-                    Repeater {
-                        model: [tv.cfg.color1, tv.cfg.textColor, "#" + tv.cfg.background.slice(-6)]
-                        Rectangle { required property var modelData; width: 40; height: 40; radius: 20; color: modelData; border { width: 2; color: "#ffffff" } }
-                    }
-                }
-                Rectangle { anchors.fill: parent; radius: 24; color: "transparent"; border { width: tv.cfg.matugen ? 3 : 0; color: tv.cfg.color1 } }
-                MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); tv.matugen() } }
-            }
+            Loader { active: row.modelData.type === "matu"; sourceComponent: WallTheme { cfg: tv.cfg; shown: tv.visible; onTaken: tv.matugen(); onTuned: what => tv.tint(what) } }
 
             Row {
                 spacing: 8

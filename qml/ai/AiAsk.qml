@@ -12,6 +12,16 @@ Rectangle {
         edit: ["pen", L.t("Змінити файл"), "", L.t("усі зміни файлів")], "new": ["file", L.t("Створити файл"), "", L.t("усі зміни файлів")],
         "delete": ["trash", L.t("Видалити"), L.t("Повернути можна буде під відповіддю."), L.t("усі видалення")], move: ["folder", L.t("Перенести"), "", L.t("усі перенесення")],
         run: ["bolt", L.t("Виконати команду"), L.t("Команда може все, що можеш ти, і кнопка «Повернути» її не скасує."), L.t("усі команди")],
+        click: ["cursor", L.t("Клацнути"), L.t("Курсор на екрані показує, куди саме."), L.t("миша й клавіатура")],
+        scroll: ["cursor", L.t("Прогорнути"), L.t("Курсор на екрані показує, куди саме."), L.t("миша й клавіатура")],
+        type: ["keys", L.t("Надрукувати"), L.t("Текст піде в активне вікно."), L.t("миша й клавіатура")],
+        keys: ["keys", L.t("Натиснути клавіші"), L.t("Клавіші підуть в активне вікно."), L.t("миша й клавіатура")],
+        close: ["window", L.t("Закрити вікно"), "", L.t("вікна й програми")], window: ["grid", L.t("Змінити вікно"), "", L.t("вікна й програми")],
+        app: ["apps", L.t("Відкрити програму"), "", L.t("вікна й програми")], link: ["globe", L.t("Відкрити сторінку"), "", L.t("вікна й програми")],
+        media: ["note", L.t("Керувати музикою"), "", L.t("вікна й програми")], sound: ["volume", L.t("Змінити звук чи яскравість"), "", L.t("вікна й програми")],
+        panel: ["island", L.t("Скористатись панеллю"), "", L.t("вікна й програми")], remind: ["bell", L.t("Поставити нагадування"), "", L.t("вікна й програми")],
+        settings: ["desk", L.t("Змінити налаштування"), "", L.t("зміни налаштувань")],
+        copy: ["clip", L.t("Скопіювати текст"), "", L.t("вікна й програми")], info: ["desk", L.t("Подивитись стан комп’ютера"), to, L.t("вікна й програми")],
         screen: ["eye", L.t("Подивитись на екран"), L.t("Меню на мить сховається.") + " " + to, L.t("екран")],
         open: ["folder", L.t("Відкрити"), (it?.grant?.key ? L.t("Там можуть бути ключі або паролі.") + " " : Ai.dir ? L.t("Це поза вибраною текою.") + " " : "") + to, it?.scope ?? ""]
     })[kind] ?? ["help", "", "", ""]
@@ -54,13 +64,13 @@ Rectangle {
     T {
         id: note
         x: 16; y: 42 + (list.visible ? list.height + 6 : 0); width: c.width - 32; wrapMode: Text.Wrap; elide: Text.ElideNone; opacity: 0.65; font.pixelSize: 12
-        text: (list.visible && list.contentHeight > list.height + 2 ? L.t("Гортай, щоб побачити все.") + " " : "") + (c.about[2] ? c.about[2] + " " : "") + L.t("«Не питати знову» в цій розмові дозволить: ") + c.about[3] + "."
+        text: (list.visible && list.contentHeight > list.height + 2 ? L.t("Гортай, щоб побачити все.") + " " : "") + (c.it?.danger ? c.kind !== "run" ? L.t("Це критична дія: дозвіл потрібен щоразу.") : L.t("Це небезпечна команда: після неї комп’ютер може вимкнутись або щось стертись. Про такі питаю щоразу.") : (c.about[2] ? c.about[2] + " " : "") + L.t("«Не питати знову» в цій розмові дозволить: ") + c.about[3] + ".")
     }
     Row {
         id: btns
         anchors { right: parent.right; rightMargin: 12; bottom: parent.bottom; bottomMargin: 10 } spacing: 8; enabled: !calm.running
         Btn { cfg: c.cfg; label: L.t("Не треба"); onClicked: c.answer(false, false) }
-        Btn { cfg: c.cfg; label: L.t("Не питати знову"); onClicked: c.answer(true, true) }
+        Btn { visible: !c.it?.danger; cfg: c.cfg; label: L.t("Не питати знову"); onClicked: c.answer(true, true) }
         Btn { cfg: c.cfg; on: true; icon: "check"; label: L.t("Дозволити"); onClicked: c.answer(true, false) }
     }
 }

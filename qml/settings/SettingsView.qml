@@ -15,7 +15,7 @@ Rectangle {
     signal picked(var theme)
     signal changed(string key, var value)
     signal closeRequested()
-    width: 1092; height: 796; radius: 32
+    width: 1076; height: 760; radius: 30
     color: Theme.bg
     border { width: 1; color: Theme.fade(0.14) }
 
@@ -38,10 +38,16 @@ Rectangle {
     function light(t) { return parseInt(t[1].slice(0, 2), 16) > 128 }
     readonly property var shownThemes: themes.filter(t => (filter === 0 || (filter === 2) === light(t)) && t[0].toLowerCase().includes(query))
     readonly property bool showPreview: query === "" && [2, 3, 4, 7, 10, 15].indexOf(page) >= 0
-    readonly property int bodyY: showPreview ? 244 : page === 20 && query === "" ? 76 + cursors.tall : 68
+    readonly property int previewTall: page === 4 ? 254 : page === 10 ? 216 : 160      // меню й замок вищі за острів
+    readonly property int bodyY: showPreview ? 70 + previewTall : page === 20 && query === "" ? 64 + cursors.tall : 56
     function reset() { side.text = "" }
-    function go(p) { reset(); if (p !== page) page = p; forceActiveFocus() }
-    function step(n) { const o = SettingsKit.order; go(o[(o.indexOf(page) + n + o.length) % o.length]) }
+    property int aim: -1            // куди йдемо, поки стара сторінка гасне
+    function go(p) {
+        reset(); forceActiveFocus()
+        if (p !== page) { aim = p; leave.dir = SettingsKit.order.indexOf(p) >= SettingsKit.order.indexOf(page) ? 1 : -1; leave.restart() }
+        else if (aim >= 0) { aim = -1; leave.stop(); enter.restart() }
+    }
+    function step(n) { const o = SettingsKit.order; go(o[(o.indexOf(aim >= 0 ? aim : page) + n + o.length) % o.length]) }
 
     // почав друкувати: пішов пошук. Стрілки вгору й униз гортають сторінки
     Keys.onPressed: e => {
@@ -58,41 +64,54 @@ Rectangle {
     SettingsSide {
         id: side
         height: parent.height; topLeftRadius: view.radius; bottomLeftRadius: view.radius; z: 1
-        cfg: view.cfg; page: view.page; counts: view.counts
+        cfg: view.cfg; page: view.aim >= 0 ? view.aim : view.page; counts: view.counts
         onGo: p => view.go(p)
         onClosed: view.closeRequested()
     }
 
     Item {
         id: main
-        x: 260; y: 20; width: 808; height: view.height - 36
+        x: 244; y: 20; width: 808; height: view.height - 36
         transform: Translate { id: slideIn }
-        // сторінка приїжджає з того боку, куди рухаєшся меню
+        // стара сторінка відпливає, нова приїжджає з того боку, куди рухаєшся меню
+        SequentialAnimation {
+            id: leave
+            property int dir: 1
+            ParallelAnimation {
+                NumberAnimation { target: main; property: "opacity"; to: 0; duration: 150 }
+                NumberAnimation { target: slideIn; property: "y"; to: -18 * leave.dir; duration: 150; easing.type: Easing.InCubic }
+            }
+            ScriptAction { script: { // спершу сторінка, потім aim: інакше плашка в меню на мить вертається назад
+                if (view.aim >= 0) view.page = view.aim; view.aim = -1 } }
+        }
         ParallelAnimation {
             id: enter
             property int dir: 1
             NumberAnimation { target: main; property: "opacity"; from: 0; to: 1; duration: 260 }
             NumberAnimation { target: slideIn; property: "y"; from: 34 * enter.dir; to: 0; duration: Math.max(260, view.cfg.animationMs); easing.type: Easing.OutCubic }
+            NumberAnimation { target: plate; property: "scale"; from: 0.5; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
+            NumberAnimation { target: plate; property: "rotation"; from: -35 * enter.dir; to: 0; duration: 420; easing.type: Easing.OutBack }
+            NumberAnimation { target: demo; property: "scale"; from: 0.95; to: 1; duration: 420; easing.type: Easing.OutCubic }
         }
-        Connections { target: view; function onPageChanged() { const o = SettingsKit.order; enter.dir = o.indexOf(view.page) >= o.indexOf(view.was) ? 1 : -1; view.was = view.page; enter.restart() } }
+        Connections { target: view; function onPageChanged() { if (view.aim >= 0 && view.aim !== view.page) { view.aim = -1; leave.stop() } const o = SettingsKit.order; enter.dir = o.indexOf(view.page) >= o.indexOf(view.was) ? 1 : -1; view.was = view.page; enter.restart() } }
 
         // ── заголовок ──
         Rectangle {
-            width: 46; height: 46; radius: 16; color: view.cfg.color1
+            id: plate; width: 42; height: 42; radius: 14; color: view.cfg.color1
             Icon { id: badge; anchors.centerIn: parent; width: 24; height: 24; name: view.query ? "search" : SettingsKit.pages[view.page][0]; tint: Theme.bg; onNameChanged: nod.restart() }
             SequentialAnimation { id: nod
                 NumberAnimation { target: badge; property: "rotation"; from: -28; to: 0; duration: 620; easing.type: Easing.OutElastic } }
         }
-        T { x: 60; y: 1; text: view.query ? L.t("Пошук") : SettingsKit.pages[view.page][1]; font { pixelSize: 23; bold: true } }
-        T { x: 60; y: 31; text: view.query ? (view.found.length ? L.t("Знайдено: ") + view.found.length : view.shownThemes.length ? L.t("Знайдено тем: ") + view.shownThemes.length : L.t("Спробуй інше слово")) : SettingsKit.pages[view.page][2]; opacity: 0.55 }
+        T { x: 56; y: -1; text: view.query ? L.t("Пошук") : SettingsKit.pages[view.page][1]; font { pixelSize: 21; bold: true } }
+        T { x: 56; y: 26; font.pixelSize: 12; text: view.query ? (view.found.length ? L.t("Знайдено: ") + view.found.length : view.shownThemes.length ? L.t("Знайдено тем: ") + view.shownThemes.length : L.t("Спробуй інше слово")) : SettingsKit.pages[view.page][2]; opacity: 0.55 }
         Row {
-            anchors.right: parent.right; y: 2; spacing: 10
-            Segment { visible: view.page === 1 && !view.query; cfg: view.cfg; value: view.wallTab; onPicked: v => view.wallTab = v; model: [[L.t("Галерея"), 0], [L.t("Переходи"), 1]] }
-            Segment { visible: view.page === 12 && !view.query; cfg: view.cfg; value: view.looksTab; onPicked: v => view.looksTab = v; model: [[L.t("Робочий стіл"), 0], [L.t("Екран блокування"), 1], [L.t("Збережені"), 2]] }
-            Segment { visible: view.page === 15 && !view.query; cfg: view.cfg; value: view.dockTab; onPicked: v => view.dockTab = v; model: [[L.t("Вигляд"), 0], [L.t("Програми"), 1]] }
-            Segment { visible: view.page === 0 && !view.query; cfg: view.cfg; value: view.filter; onPicked: v => view.filter = v; model: [[L.t("Усі"), 0], [L.t("Темні"), 1], [L.t("Світлі"), 2]] }
+            anchors.right: parent.right; y: 2; spacing: 8
+            Segment { tall: 30; visible: view.page === 1 && !view.query; cfg: view.cfg; value: view.wallTab; onPicked: v => view.wallTab = v; model: [[L.t("Галерея"), 0], [L.t("Переходи"), 1]] }
+            Segment { tall: 30; visible: view.page === 12 && !view.query; cfg: view.cfg; value: view.looksTab; onPicked: v => view.looksTab = v; model: [[L.t("Робочий стіл"), 0], [L.t("Екран блокування"), 1], [L.t("Збережені"), 2]] }
+            Segment { tall: 30; visible: view.page === 15 && !view.query; cfg: view.cfg; value: view.dockTab; onPicked: v => view.dockTab = v; model: [[L.t("Вигляд"), 0], [L.t("Програми"), 1]] }
+            Segment { tall: 30; visible: view.page === 0 && !view.query; cfg: view.cfg; value: view.filter; onPicked: v => view.filter = v; model: [[L.t("Усі"), 0], [L.t("Темні"), 1], [L.t("Світлі"), 2]] }
             Rectangle {
-                width: 42; height: 42; radius: 21; color: Theme.fade(close.containsMouse ? 0.16 : 0.08)
+                width: 38; height: 38; radius: 19; color: Theme.fade(close.containsMouse ? 0.16 : 0.08)
                 Behavior on color { ColorAnimation { duration: 160 } }
                 T { anchors.centerIn: parent; text: "✕"; font.pixelSize: 15; rotation: close.containsMouse ? 90 : 0; Behavior on rotation { NumberAnimation { duration: 300; easing.type: Easing.OutBack } } }
                 MouseArea { id: close; anchors.fill: parent; hoverEnabled: true; onClicked: view.closeRequested() }
@@ -101,11 +120,15 @@ Rectangle {
 
         // ── живий приклад ──
         Loader {
+            id: demo
+            asynchronous: true
             active: view.showPreview
-            y: 68; width: 808; height: 160
-            sourceComponent: view.page === 15 ? dockPreview : view.page === 7 || view.page === 10 ? otherPreview : islandPreview
+            y: 56; width: 808; height: view.previewTall
+            sourceComponent: view.page === 15 ? dockPreview : view.page === 4 ? menuPreview : view.page === 7 ? otherPreview : view.page === 10 ? lockPreview : islandPreview
             Component { id: islandPreview; IslandPreview { cfg: view.cfg; page: view.page } }
-            Component { id: otherPreview; SettingsPreview { cfg: view.cfg; page: view.page } }
+            Component { id: menuPreview; MenuPreview { cfg: view.cfg } }
+            Component { id: otherPreview; SettingsPreview { cfg: view.cfg } }
+            Component { id: lockPreview; LockPreview { cfg: view.cfg } }
             Component { id: dockPreview; DockPreview { cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) } }
         }
 
@@ -113,40 +136,54 @@ Rectangle {
         Flickable {
             id: list
             y: view.bodyY - 10; width: 808; height: parent.height - y; clip: true; boundsBehavior: Flickable.StopAtBounds
-            visible: view.rows.length > 0
+            visible: view.rows.length > 0 && !(view.page === 20 && view.query === "" && cursors.ai)      // рядки про твій курсор
             contentHeight: col.height + 14
             // список перебудовується лише коли справді змінились пункти, а не значення
             property string sig: JSON.stringify(view.rows)
             property var steady: []
-            onSigChanged: { steady = view.rows; contentY = 0 }
-            Component.onCompleted: steady = view.rows
+            onSigChanged: renew()
+            Component.onCompleted: renew()
+            // по кілька рядків за кадр: уся сторінка разом зупиняла рух на десяту секунди
+            function renew() { bricks.clear(); steady = view.rows; contentY = 0; lay() }
+            function lay() { for (let i = 0; i < 2 && bricks.count < steady.length; i++) bricks.append({}) }
+            ListModel { id: bricks; dynamicRoles: true }
+            FrameAnimation { running: bricks.count < list.steady.length; onTriggered: list.lay() }
             Column {
                 id: col
-                y: list.steady[0]?.type === "head" ? -8 : 10; width: 808; spacing: 2
+                y: list.steady[0]?.type === "head" ? -2 : 10; width: 808; spacing: 2
                 Repeater {
-                    model: list.steady
+                    model: bricks
                     SettingRow {
-                        required property var modelData
-                        cfg: view.cfg; o: modelData
+                        readonly property var row: list.steady[index] ?? ({})
+                        cfg: view.cfg; o: row
                         first: index === 0 || list.steady[index - 1]?.type === "head"
                         last: index === list.steady.length - 1 || list.steady[index + 1]?.type === "head"
-                        from: view.query ? SettingsKit.pages[modelData.p]?.[1] ?? "" : ""
+                        from: view.query ? SettingsKit.pages[row.p]?.[1] ?? "" : ""
                         onChanged: (k, v) => view.changed(k, v)
                     }
                 }
             }
         }
 
-        CursorPage { id: cursors; y: 68; width: 808; visible: view.query === "" && view.page === 20; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
+        CursorPage { id: cursors; y: 56; width: 808; visible: view.query === "" && view.page === 20; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         LooksPage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showLooks; cfg: view.cfg; desk: view.desk; lock: view.looksTab === 1; onChanged: (k, v) => view.changed(k, v) }
-        BindsView { y: view.bodyY; width: 808; height: parent.height - y; cfg: view.cfg; visible: view.page === 13 && view.query === "" }
+        BindsView { id: binds; onLeave: view.closeRequested(); y: view.bodyY; width: 808; height: parent.height - y; cfg: view.cfg; visible: view.page === 13 && view.query === "" }
         DockPicker { id: picker; y: view.bodyY; width: 808; height: parent.height - y; visible: view.showPicker; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
-        ThemesView { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showThemes; cfg: view.cfg; themes: view.shownThemes; query: view.query; onPicked: t => view.picked(t); onMatugen: view.changed("_matugen", true); onAuto: on => view.changed("_autoTheme", on) }
+        ThemesView { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showThemes; cfg: view.cfg; themes: view.shownThemes; query: view.query; onPicked: t => view.picked(t); onMatugen: view.changed("_matugen", true); onTint: what => view.changed("_tint", what); onAuto: on => view.changed("_autoTheme", on) }
         WallPage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showWalls; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         GuidePage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.query === "" && view.page === 16; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         UpdatePage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.query === "" && view.page === 17; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         AddonsPage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showAddons; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
         ProfilePage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showProfile; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
+        // рядки м'яко тануть біля краю, а не ріжуться навпіл
+        component Edge: Rectangle {
+            property var of
+            property bool low: true
+            x: 0; width: 808; height: 26; visible: opacity > 0; y: low ? of.y + of.height - height : of.y
+            opacity: of.visible && !(low ? of.atYEnd : of.atYBeginning) ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 160 } }
+            gradient: Gradient { GradientStop { position: low ? 0 : 1; color: Qt.alpha(Theme.bg, 0) } GradientStop { position: low ? 1 : 0; color: Theme.bg } }
+        }
+        Edge { of: list } Edge { of: list; low: false } Edge { of: binds } Edge { of: binds; low: false }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter; y: 300; spacing: 12
             visible: view.query !== "" && view.rows.length === 0 && view.shownThemes.length === 0

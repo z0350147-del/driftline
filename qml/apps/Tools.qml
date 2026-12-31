@@ -67,21 +67,27 @@ Scope {
     property real brightness: -1
     property int most: 100
     property int sent: -1
+    // glide: те, що зараз іде в залізо. Підсвітка ноутбука пише швидко, тож веземо її плавно;
+    // монітору по DDC потрібні сотні мілісекунд на команду, йому віддаємо одразу кінцеве
+    property real glide: -1
+    Behavior on glide { id: soften; enabled: t.lamp !== ""; SmoothedAnimation { id: slide; duration: 120; velocity: -1 } }
+    onGlideChanged: push()
     function setBrightness(v) {
         if (brightness < 0) return
-        brightness = Math.max(lamp ? 0.01 : 0, Math.min(1, v)); pause.restart()   // ноутбук на нулі гасне зовсім
+        if (lamp && !slide.running) { soften.enabled = false; glide = sent / most; soften.enabled = Qt.binding(() => t.lamp !== "") }
+        brightness = Math.max(lamp ? 0.01 : 0, Math.min(1, v))   // ноутбук на нулі гасне зовсім
+        glide = brightness
     }
     function push() {
-        const n = Math.max(lamp ? 1 : 0, Math.round(brightness * most))
-        if (setter.running || n === sent) return
+        const n = Math.max(lamp ? 1 : 0, Math.round(glide * most))
+        if (glide < 0 || setter.running || n === sent) return
         sent = n
         setter.command = lamp ? ["bash", light, "set", lamp, String(n)] : ["ddcutil", "setvcp", "10", String(n), "--noverify"]
         setter.running = true
     }
-    Timer { id: pause; interval: 120; onTriggered: t.push() }
     Process { id: setter; onExited: t.push() }
     // яскравість ноутбука міняють і повз нас: звіряємось, коли відкривають меню
-    function reread() { if (lamp && !setter.running && !pause.running) probe.running = true }
+    function reread() { if (lamp && !setter.running && !slide.running) probe.running = true }
     Process {
         id: probe
         running: true
