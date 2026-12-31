@@ -98,7 +98,7 @@ ShellRoot {
     WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
     // розмова з ШІ без відкривання меню
     IpcHandler { target: "voice"; function toggle(): void { if (cfg.aiPlace === "off") return; root.sit(); dash.talk() } }
-    IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else if (tab === 9 && cfg.aiPlace !== "both" && cfg.aiPlace !== "island") root.sideChat(); else { root.sit(); dash.tab = tab; root.open = true } } }
+    IpcHandler { target: "menu"; function open(tab: int): void { if (root.open && dash.tab === tab) root.open = false; else if (tab === 9 && cfg.aiPlace === "off") prefs.openPage(23); else if (tab === 9 && cfg.aiPlace !== "both" && cfg.aiPlace !== "island") root.sideChat(); else { root.sit(); dash.tab = tab; root.open = true } } }
     Tools { id: toolsKit; cfg: root.theme; onCapture: (video, quick) => snapper.start(video, quick); onWholeScreen: snapper.full(); onPickColor: pipette.start(); onTold: (icon, text, right) => capsule.flash(icon, text, right) }
     Agenda { id: agendaKit; onDue: (text, time) => capsule.flash("calendar", text, time) }
     // історія сповіщень переживає перезапуск; лежить у теці стану, не в проєкті
@@ -261,7 +261,7 @@ ShellRoot {
     Connections { target: snapper; function onUpChanged() { if (snapper.up) Sfx.panel(true) } function onMadeChanged() { if (snapper.made) Sfx.play("shot") } }
     Connections { target: deskMenu; function onOpenChanged() { Sfx.panel(deskMenu.open) } }
     Connections { target: desk; function onEditChanged() { Sfx.panel(desk.edit) } }
-    Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock"); if (locker.locked) { Ai.hangup(""); dash.hushVoice(); aiSide = "" } } }
+    Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock"); if (locker.locked) { Ai.hangup(""); dash.hushVoice(); aiSide = ""; aiBack = "" } } }
     Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
     // відповідь дописалась, поки меню закрите
     // на якому моніторі витягнуто бічне вікно ШІ; aiBack — куди його вернути після знімка екрана
@@ -270,6 +270,12 @@ ShellRoot {
     onAiSideChanged: if (aiSide) aiBack = ""
     readonly property bool aiSided: cfg.aiPlace === "side" || cfg.aiPlace === "both"
     onAiSidedChanged: if (!aiSided) { aiSide = ""; aiBack = "" }
+    // монітор від'єднали: інакше чат лічився б відкритим там, де його вже нема
+    readonly property string aiSpots: Screens.all.map(o => o.name).join("|")
+    onAiSpotsChanged: { const l = aiSpots.split("|"); if (l.indexOf(aiSide) < 0) aiSide = ""; if (l.indexOf(aiBack) < 0) aiBack = "" }
+    // «Без ШІ» посеред розмови: замовкає й перестає слухати
+    readonly property bool aiOff: cfg.aiPlace === "off"
+    onAiOffChanged: if (aiOff && file.loaded) { Ai.stop(); dash.hushVoice() }
     function sideChat() { aiSide = aiSide || !aiSided ? "" : (Screens.many ? Hyprland.focusedMonitor?.name ?? "" : Screens.home.name); if (aiSide) open = false }
     IpcHandler { target: "aiside"; function toggle(): void { root.sideChat() } }
     Connections {
@@ -279,14 +285,14 @@ ShellRoot {
             else if (root.open) { Ai.hid = true; root.open = false }
         }
         function onShow() { if (root.aiBack && root.aiSided) root.aiSide = root.aiBack; else if (MenuKit.shown(cfg, 9)) { dash.tab = 9; root.open = true } }
-        function onAnswered() { if (!root.open && !root.aiSide && !Ai.spoken) capsule.flash("spark", L.t("ШІ відповів"), "") }
+        function onAnswered() { if (!root.aiOff && !root.open && !root.aiSide && !Ai.spoken) capsule.flash("spark", L.t("ШІ відповів"), "") }
         function onVoiceState(t) { if (!root.aiSide) capsule.flash("mic", t, "") }
     }
     // оновлення перезапускає панель, тож має знати, коли не заважає
     Binding { target: Updates; property: "cfg"; value: root.theme }
     UpdateCard { id: updCard; cfg: root.theme; may: Updates.quiet && !root.booting }
     Binding { target: Updates; property: "calm"; value: !root.locked && !toolsKit.recording }
-    Binding { target: Updates; property: "quiet"; value: Updates.calm && !root.open && !prefs.open && !snapper.up && !desk.edit && !launcher.open && !capsule.timing && !ToplevelManager.activeToplevel?.fullscreen }
+    Binding { target: Updates; property: "quiet"; value: Updates.calm && !root.open && !root.aiSide && !prefs.open && !snapper.up && !desk.edit && !launcher.open && !capsule.timing && !ToplevelManager.activeToplevel?.fullscreen }
     Binding { target: Theme; property: "bg"; value: "#" + cfg.background.slice(-6) }
 
     // віджети мають власний файл і пишуться одразу

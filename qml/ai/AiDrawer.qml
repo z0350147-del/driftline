@@ -12,7 +12,7 @@ Scope {
     property var s
     property var screen
     property bool may: true         // не на весь екран і не під час запуску
-    readonly property bool open: s.aiSide === screen.name
+    readonly property bool open: !!screen && s.aiSide === screen.name
     property real k: 0              // наскільки витягнуто вікно: 0..1
     property var host               // вкладка ШІ в меню: голос живе там
 
@@ -34,7 +34,7 @@ Scope {
         screen: d.screen
         visible: d.may
         anchors { top: true; left: true }
-        margins.top: Math.max(56, Math.round(d.screen.height * 0.3 - zone.h / 2)) - 8
+        margins.top: Math.max(56, Math.round((d.screen?.height ?? 1080) * 0.3 - zone.h / 2)) - 8
         implicitWidth: zone.w + 40; implicitHeight: zone.h + 16
         exclusiveZone: Screens.over
         color: "transparent"
@@ -50,7 +50,7 @@ Scope {
 
         Item {
             id: zone
-            readonly property real fit: Math.min(1, (d.screen.width - 20) / 908)
+            readonly property real fit: Math.min(1, ((d.screen?.width ?? 1920) - 20) / 908)
             readonly property real w: 908 * fit
             readonly property real h: 408 * fit
             readonly property real r: 46 * fit

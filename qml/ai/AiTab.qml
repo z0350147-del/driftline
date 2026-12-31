@@ -25,6 +25,7 @@ Item {
     onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap(); enter.restart() }
     // меню закрили: розмова триває, а що відбувається, показує острів
     onVoiceChanged: if (voice === "" && brain.running) warm.restart()
+    Connections { target: Ai; enabled: !!n.host; function onLiveFailed() { n.uploadError = L.t("Живий голос зараз недоступний, слухаю по-старому") } }
     // що зараз із голосом: живий (Gemini Live) чи по кроках
     readonly property string mood: Ai.voiceLive ? (({ listen: "listen", speak: "speak", work: "work" })[Ai.vstate] ?? "wait") : host ? host.voice : voice
     onMoodChanged: if (!host && !visible) tell()
