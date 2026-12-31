@@ -15,12 +15,13 @@ Item {
     property bool reading: false
     property bool sendAfterLoad: false
     property string uploadError: ""
+    property bool editFocus: true
     readonly property int traySpace: attached.length > 0 || reading || uploadError !== "" ? 52 : 0
     readonly property bool joining: setup || !Ai.ready
     readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
-    function land() { if (visible && !joining && !choosing) edit.forceActiveFocus() }
-    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() }
+    function land() { if (visible && !joining && !choosing && editFocus) edit.forceActiveFocus() }
+    onVisibleChanged: if (visible) { editFocus = true; setup = false; pick.visible = false; Qt.callLater(land); foot.snap() }
     Connections { target: n.s; function onOpenChanged() { if (n.s.open) Qt.callLater(n.land) } }
     onJoiningChanged: Qt.callLater(land)
 

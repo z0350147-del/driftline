@@ -691,72 +691,90 @@ ShellRoot {
         id: aiEdge
         screen: Screens.seat
         anchors { top: true; right: true }
-        implicitWidth: 150; implicitHeight: Math.round(screen.height / 2)
+        implicitWidth: 960; implicitHeight: 460
+        property bool open: false
+        property real reveal: open ? 1 : 0
+        readonly property real travel: 908
+        onOpenChanged: { if (open) aiTabEdge.land(); else aiTabEdge.editFocus = false }
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        mask: Region { item: edgeLine; Region { item: edgeHandle } }
+        WlrLayershell.keyboardFocus: open && (!Ai.busy || Ai.asking) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        mask: Region { item: edgePanel; Region { item: edgeHandle } }
         exclusiveZone: 0
 
-        Item {
-            anchors.fill: parent
-            readonly property bool ready: !root.booting && !root.open && !root.locked
+        Behavior on reveal { enabled: !edgeDrag.pressed; NumberAnimation { duration: 440; easing.type: Easing.OutCubic } }
+        onScreenChanged: { reveal = open ? 1 : 0; edgeDrag.at = height / 2 }
+
+        ClippingRectangle {
+            id: edgePanel
+            x: 52 + aiEdge.travel * (1 - aiEdge.reveal)
+            y: 12
+            width: 908; height: 408; radius: 32
+            color: root.skin
+            border { width: 1; color: Theme.fade(0.16) }
+            visible: aiEdge.reveal > 0.001
+            opacity: Math.min(1, aiEdge.reveal * 1.4)
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            AiTab {
+                id: aiTabEdge
+                x: 14; y: 14
+                cfg: root.theme; s: root
+                visible: aiEdge.open || aiEdge.reveal > 0.02
+            }
+            MouseArea {
+                anchors { top: parent.top; right: parent.right } width: 32; height: 32
+                visible: aiEdge.open
+                onClicked: aiEdge.open = false
+                T { anchors.centerIn: parent; text: "×"; font.pixelSize: 18; opacity: 0.6 }
+            }
+        }
+
+        ClippingRectangle {
+            id: edgeHandle
+            x: edgePanel.x - width
+            y: edgeDrag.at - height / 2
+            width: edgeDrag.pressed ? 46 : edgeDrag.containsMouse ? 36 : 24
+            height: edgeDrag.pressed ? 112 : 84
+            radius: 18
+            color: root.skin
+            opacity: !root.booting && !root.locked ? (edgeDrag.containsMouse || edgeDrag.pressed || aiEdge.open ? 0.98 : 0.42) : 0
+            visible: opacity > 0
+            border { width: 1; color: Qt.alpha(cfg.color1, 0.6) }
+            Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: edgeDrag.pressed ? 0 : 100; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Icon {
+                anchors.centerIn: parent; width: edgeDrag.pressed ? 23 : 18; height: width
+                name: Ai.by || "spark"; tint: cfg.color1
+                solid: Ai.by === "gemini"
+                Behavior on width { NumberAnimation { duration: 180 } }
+            }
+            Rectangle {
+                anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
+                width: 3; color: cfg.color1
+                opacity: edgeDrag.pressed ? 1 : 0.45
+            }
             MouseArea {
                 id: edgeDrag
                 anchors.fill: parent
                 hoverEnabled: true
-                enabled: parent.ready
+                enabled: !root.booting && !root.locked
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 property real startX: 0
-                property real startY: 0
-                property real pull: 0
-                property real at: height / 2
-                property bool launched: false
+                property real at: aiEdge.height / 2
+                property real startReveal: 0
                 onPositionChanged: e => {
-                    at = Math.max(40, Math.min(height - 40, e.y))
+                    at = Math.max(56, Math.min(aiEdge.height - 56, mapToItem(aiEdge, e.x, e.y).y))
                     if (!pressed) return
-                    pull = Math.max(startX - e.x, e.y - startY, 0)
-                    if (pull >= 54 && !launched) {
-                        launched = true
-                        Screens.sit(aiEdge.screen.name)
-                        dash.tab = 9
-                        root.open = true
-                    }
+                    aiEdge.reveal = Math.max(0, Math.min(1, startReveal + (startX - mapToItem(aiEdge, e.x, e.y).x) / aiEdge.travel))
                 }
-                onPressed: e => { startX = e.x; startY = e.y; pull = 0; launched = false }
-                onReleased: if (!launched) pull = 0
-                Rectangle {
-                    id: edgeLine
-                    anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
-                    width: 8; color: "transparent"
+                onPressed: e => {
+                    startReveal = aiEdge.reveal
+                    startX = mapToItem(aiEdge, e.x, e.y).x
+                    aiEdge.reveal = startReveal
                 }
-                ClippingRectangle {
-                    id: edgeHandle
-                    width: edgeDrag.pressed ? 42 : edgeDrag.containsMouse ? 32 : 8
-                    height: edgeDrag.pressed ? 92 : 68
-                    x: parent.width - width; y: edgeDrag.at - height / 2
-                    radius: 16
-                    color: root.skin
-                    opacity: edgeDrag.enabled ? (edgeDrag.containsMouse || edgeDrag.pressed ? 0.96 : 0.34) : 0
-                    visible: opacity > 0
-                    border { width: 1; color: Qt.alpha(cfg.color1, 0.55) }
-                    Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                    Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: edgeDrag.pressed ? 0 : 90; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
-                    Icon {
-                        anchors.centerIn: parent; width: edgeDrag.pressed ? 22 : 16; height: width
-                        name: Ai.by || "spark"; tint: cfg.color1
-                        solid: Ai.by === "gemini"
-                        Behavior on width { NumberAnimation { duration: 180 } }
-                    }
-                    Rectangle {
-                        anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
-                        width: 2
-                        color: cfg.color1
-                        opacity: edgeDrag.pressed ? Math.min(1, edgeDrag.pull / 54) : 0.5
-                    }
-                }
+                onReleased: aiEdge.open = aiEdge.reveal > 0.15
             }
         }
     }
