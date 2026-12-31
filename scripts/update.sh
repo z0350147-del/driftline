@@ -23,6 +23,15 @@ tell() { printf '%s\n' "$*" > "$out.new" && mv "$out.new" "$out"; }
 fail() { tell fail "$tag" "$1"; exit 1; }
 start() { if [ -f "$dir/scripts/run.sh" ]; then setsid bash "$dir/scripts/run.sh" > /dev/null 2>&1 & else setsid qs -p "$dir" > /dev/null 2>&1 & fi; new=$!; }
 ask() { timeout 3 qs ipc --pid "$1" call updates "$2" 2>/dev/null; }
+here() { # номери панелей саме з цієї теки. Не за назвою процесу: після падіння вона інша, а driftline-slack починається так само
+    qs list --all --json 2> /dev/null | python3 -c 'import json, os, sys
+try: l = json.load(sys.stdin)
+except ValueError: l = []
+for i in l:
+    if os.path.realpath(i["config_path"]) == os.path.realpath(sys.argv[1] + "/shell.qml"): print(i["pid"])' "$dir" 2> /dev/null
+}
+# зупинити зовсім: просто вбита панель може впасти на виході й піднятись знову
+halt() { kill "$1" 2>/dev/null; for _ in {1..20}; do kill -0 "$1" 2>/dev/null || return; sleep 0.1; done; kill -KILL "$1" 2>/dev/null; }
 # панель відповіла своєю версією: отже, завантажилась
 alive() {
     local want; want=$(cat "$dir/VERSION")
@@ -87,7 +96,7 @@ run() {
         [ -z "$need" ] || [ "$need" = "$(cat "$out.declined" 2>/dev/null)" ] || install $need
     fi
     # поки качали, панель могла перезапуститись, а екран могли заблокувати
-    kill -0 "$pid" 2>/dev/null || pid=$(pgrep -xu "$(id -u)" -a qs | grep -F -- "$dir" | cut -d' ' -f1 | head -1)
+    kill -0 "$pid" 2>/dev/null || pid=$(here | head -1)
     [ "$(ask "$pid" calm)" = yes ] || fail busy
     [ "$(mode)" = ok ] || aside || fail dirty
 
@@ -104,14 +113,14 @@ run() {
     start 9>&-
     if ! alive && [ -n "$patch" ] && [ -z "$kept" ]; then
         # може, з новою версією не дружать саме ці зміни
-        kill "$new" 2>/dev/null; sleep 1; g reset -q --hard; kept=kept; start 9>&-
+        halt "$new"; g reset -q --hard; kept=kept; start 9>&-
     fi
     if alive; then
         [ $lua = 1 ] && hyprctl reload > /dev/null 2>&1
         tell done "$tag" $kept
     else
         # нова версія не завелась: вертаємо стару
-        kill "$new" 2>/dev/null; sleep 1
+        halt "$new"
         g reset -q --hard "$old"; [ -z "$patch" ] || back
         tell fail "$tag" broken; start 9>&-
     fi

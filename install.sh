@@ -270,11 +270,18 @@ do_choices() { # shell.qml прочитає це при найпершому з�
 do_slack() { clone "$SLACK_REPO" "$slack" Pane.qml; }
 do_slack_setup() { bash "$slack/install.sh" && { hyprctl reload || true; }; }   # reload: з'являється Super + E
 pull() { git -C "$1" fetch --progress origin main && git -C "$1" merge --ff-only FETCH_HEAD; }
+here() { # номери панелей саме з цієї теки. Не за назвою процесу: після падіння вона інша, а driftline-slack починається так само
+    qs list --all --json 2> /dev/null | python3 -c 'import json, os, sys
+try: l = json.load(sys.stdin)
+except ValueError: l = []
+for i in l:
+    if os.path.realpath(i["config_path"]) == os.path.realpath(sys.argv[1] + "/shell.qml"): print(i["pid"])' "$dir" 2> /dev/null
+}
 do_update() {
-    local on=0; started && on=1
+    local old; old=$(here | head -1)
     pull "$dir" || return
-    # панель перезапускаємо, щоб не лишилась наполовину стара
-    [ $on = 0 ] || { qs kill -p "$dir"; sleep 1; setsid bash "$dir/scripts/run.sh" > /dev/null 2>&1 < /dev/null & }
+    # панель перезапускаємо, щоб не лишилась наполовину стара. Під час запису чи блокування не чіпаємо: нове підхопить наступний запуск
+    [ -z "$old" ] || [ "$(timeout 3 qs ipc --pid "$old" call updates calm 2> /dev/null)" = no ] || { setsid bash "$dir/scripts/run.sh" restart "$old" > /dev/null 2>&1 < /dev/null & }
     [ $linked = 0 ] || hyprctl reload || true
 }
 do_slack_update() { pull "$slack" && bash "$slack/install.sh"; }
@@ -338,7 +345,7 @@ run() {
     done
 }
 
-started() { pgrep -xu "$(id -u)" -a qs 2> /dev/null | grep -qF -- "$dir"; }
+started() { [ -n "$(here)" ]; }
 finish() {
     local can=0; [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && ! started && can=1
     [ $dry = 1 ] && can=0
