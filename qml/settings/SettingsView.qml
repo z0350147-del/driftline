@@ -38,7 +38,8 @@ Rectangle {
     function light(t) { return parseInt(t[1].slice(0, 2), 16) > 128 }
     readonly property var shownThemes: themes.filter(t => (filter === 0 || (filter === 2) === light(t)) && t[0].toLowerCase().includes(query))
     readonly property bool showPreview: query === "" && [2, 3, 4, 7, 10, 15].indexOf(page) >= 0
-    readonly property int bodyY: showPreview ? 244 : page === 20 && query === "" ? 76 + cursors.tall : 68
+    readonly property int previewTall: page === 4 ? 254 : 160      // меню вище за острів
+    readonly property int bodyY: showPreview ? 84 + previewTall : page === 20 && query === "" ? 76 + cursors.tall : 68
     function reset() { side.text = "" }
     function go(p) { reset(); if (p !== page) page = p; forceActiveFocus() }
     function step(n) { const o = SettingsKit.order; go(o[(o.indexOf(page) + n + o.length) % o.length]) }
@@ -102,9 +103,10 @@ Rectangle {
         // ── живий приклад ──
         Loader {
             active: view.showPreview
-            y: 68; width: 808; height: 160
-            sourceComponent: view.page === 15 ? dockPreview : view.page === 7 || view.page === 10 ? otherPreview : islandPreview
+            y: 68; width: 808; height: view.previewTall
+            sourceComponent: view.page === 15 ? dockPreview : view.page === 4 ? menuPreview : view.page === 7 || view.page === 10 ? otherPreview : islandPreview
             Component { id: islandPreview; IslandPreview { cfg: view.cfg; page: view.page } }
+            Component { id: menuPreview; MenuPreview { cfg: view.cfg } }
             Component { id: otherPreview; SettingsPreview { cfg: view.cfg; page: view.page } }
             Component { id: dockPreview; DockPreview { cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) } }
         }
