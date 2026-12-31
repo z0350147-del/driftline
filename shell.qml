@@ -252,7 +252,7 @@ ShellRoot {
     Connections { target: locker; function onLockedChanged() { Sfx.play(locker.locked ? "lock" : "unlock"); if (locker.locked) { Ai.hangup(""); dash.hushVoice() } } }
     Connections { target: dash; function onTabChanged() { if (root.open) Sfx.pick() } }
     // відповідь дописалась, поки меню закрите
-    Connections { target: Ai; function onHide() { if (root.open) { Ai.hid = true; root.open = false } } function onShow() { dash.tab = 9; root.open = true } function onAsked() { if (!root.open) capsule.flash("spark", L.t("ШІ чекає на твій дозвіл"), "") } function onAnswered() { if (!root.open && !Ai.spoken) capsule.flash("spark", L.t("ШІ відповів"), "") } function onVoiceState(t) { capsule.flash("mic", t, "") } }
+    Connections { target: Ai; function onHide() { if (root.open) { Ai.hid = true; root.open = false } } function onShow() { dash.tab = 9; root.open = true } function onAnswered() { if (!root.open && !Ai.spoken) capsule.flash("spark", L.t("ШІ відповів"), "") } function onVoiceState(t) { capsule.flash("mic", t, "") } }
     // оновлення перезапускає панель, тож має знати, коли не заважає
     Binding { target: Updates; property: "cfg"; value: root.theme }
     UpdateCard { id: updCard; cfg: root.theme; may: Updates.quiet && !root.booting }
@@ -733,7 +733,8 @@ ShellRoot {
     Capture { id: snapper; cfg: root.theme; locker: locker; tools: toolsKit; onChanged: (k, v) => root.save(k, v) }
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
-    AiCursor { accent: cfg.color1 }
+    AiCursor {}
+    AiAskFloat { cfg: root.theme; shown: !(root.open && dash.tab === 9) }
     LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
     LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: { hello.active = false; Screens.fresh = false } } }
     Idle { cfg: root.theme; onLockRequested: locker.lock() }

@@ -80,7 +80,9 @@ Singleton {
         to.write(JSON.stringify({ ask: asking.ask, ok: ok, always: ok && !!always }) + "\n"); asking = null
     }
     Timer { id: veil; interval: 650; onTriggered: (a.voiceLive ? voice : talk).write(JSON.stringify({ ask: "shoot" }) + "\n") }
-    function unveil() { veil.stop(); if (hid) { hid = false; show() } }
+    function unveil() { veil.stop() }
+    // меню не скаче після кожної дії: повертається один раз, коли відповідь готова
+    function back2() { veil.stop(); if (hid) { hid = false; show() } }
     // ── розмови ──
     function fresh() { if (chats[0] && chats[0].msgs.length === 0) { cur = chats[0].id; return } const id = Date.now(); chats = [{ id: id, title: "", msgs: [] }].concat(chats).slice(0, 60); cur = id }
     function drop(id) {
@@ -134,7 +136,7 @@ Singleton {
         flow.stop(); live += pile; pile = ""; over = false; edge = 0; busy = false; talk.ended = true
         const m = { role: "assistant", content: live.trim() }; if (bad) m.bad = bad
         if (did.length) m.did = did
-        asking = null; step = ""; did = []; unveil(); point(false)
+        asking = null; step = ""; did = []; back2(); point(false)
         if (m.content || bad || m.did) edit(busyIn, l => { const i = l.findIndex(x => x.wait); return i < 0 ? l.concat(m) : l.slice(0, i).concat(m, l.slice(i)) })   // відповідь стає перед репліками, що чекають
         live = ""; answered()
         if (pending.length) next.restart()
@@ -229,7 +231,7 @@ Singleton {
     function hangup(bad) {
         if (!voiceLive) return
         commit(bad)
-        voiceLive = false; busy = false; vstate = ""; level = 0; asking = null; step = ""; unveil(); point(false)
+        voiceLive = false; busy = false; vstate = ""; level = 0; asking = null; step = ""; veil.stop(); hid = false; point(false)
         voice.running = false
         if (pending.length) next.restart()
     }
@@ -253,6 +255,7 @@ Singleton {
         } }
         onExited: if (a.voiceLive) { const up = a.liveUp; a.hangup(up ? a.say("lost") : ""); if (!up) a.liveFailed() }
     }
+    function shush() { if (voiceLive) voice.signal(10) }      // перебити кнопкою
     function doing(what, path) {
         return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), type_text: L.t("Друкує"), press_keys: L.t("Натискає клавіші"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
     }

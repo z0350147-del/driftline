@@ -30,7 +30,11 @@ Item {
         target: Ai
         function onLiveFailed() { n.uploadError = L.t("Живий голос зараз недоступний, слухаю по-старому"); n.listen() }
     }
+    property bool told: false
     function tell() {
+        // жива розмова міняє стан щосекунди: острів каже лише про початок і кінець, а не скаче
+        if (Ai.voiceLive) { if (!told) { told = true; Ai.voiceState("Gemini Live") } return }
+        told = false
         const t = ({ listen: L.t("Слухаю…"), work: Ai.voiceLive ? L.t("Працюю…") : L.t("Розпізнаю…"), wait: L.t("Думаю…"), speak: L.t("Відповідаю…") })[mood]
         Ai.voiceState(t ?? L.t("Розмову завершено"))
     }
@@ -159,8 +163,8 @@ Item {
         SequentialAnimation { PropertyAction { target: side; property: "opacity"; value: 0 } ParallelAnimation {
             NumberAnimation { target: side; property: "opacity"; to: 1; duration: 240 }
             NumberAnimation { target: sideAt; property: "x"; from: -22; to: 0; duration: 340; easing.type: Easing.OutCubic } } }
-        SequentialAnimation { PropertyAction { target: pane; property: "opacity"; value: 0 } PauseAnimation { duration: 60 } ParallelAnimation {
-            NumberAnimation { target: pane; property: "opacity"; to: 1; duration: 240 }
+        SequentialAnimation { PropertyAction { target: pane; property: "born"; value: 0 } PauseAnimation { duration: 60 } ParallelAnimation {
+            NumberAnimation { target: pane; property: "born"; to: 1; duration: 240 }
             NumberAnimation { target: paneAt; property: "y"; from: 16; to: 0; duration: 340; easing.type: Easing.OutCubic } } }
     }
     Rectangle {
@@ -171,6 +175,7 @@ Item {
         T { visible: Ai.chats.length === 0; x: 14; width: 202; y: 66; text: L.t("Тут будуть твої розмови"); opacity: 0.45; wrapMode: Text.Wrap }
         ListView {
             id: list
+            signal closed(int at)
             x: 12; y: 56; width: 206; height: n.height - 116; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
             model: Ai.chats.length
             Rectangle {
@@ -185,6 +190,16 @@ Item {
                 readonly property var it: Ai.chats[index]
                 readonly property bool sel: it?.id === Ai.cur
                 width: 206; height: 38; radius: 14
+                transform: Translate { id: slide }
+                SequentialAnimation {
+                    id: leave
+                    ParallelAnimation {
+                        NumberAnimation { target: slide; property: "x"; to: -46; duration: 180; easing.type: Easing.InCubic }
+                        NumberAnimation { target: row; property: "opacity"; to: 0; duration: 180 } }
+                    ScriptAction { script: { const at = row.index, id = row.it.id; slide.x = 0; row.opacity = 1; Ai.drop(id); list.closed(at) } }
+                }
+                Connections { target: list; function onClosed(at) { if (row.index >= at) up.restart() } }
+                NumberAnimation { id: up; target: slide; property: "y"; from: 42; to: 0; duration: 260; easing.type: Easing.OutCubic }
                 color: !sel && (m.containsMouse || dm.containsMouse) ? Theme.fade(0.1) : "transparent"
                 Component.onCompleted: if (n.visible) born.start()
                 NumberAnimation { id: born; target: row; property: "opacity"; from: 0; to: 1; duration: 240 }
@@ -192,30 +207,42 @@ Item {
                 T { x: m.containsMouse && !row.sel ? 18 : 14; Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } width: 206 - 28 - (bin.visible ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: row.it?.title || L.t("Нова розмова"); opacity: row.it?.title ? 1 : 0.5; font.bold: row.sel }
                 MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.setup = false; pick.visible = false; Ai.cur = row.it.id; n.land() } }
                 Icon { id: bin; visible: m.containsMouse || dm.containsMouse; anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "trash"; opacity: dm.containsMouse ? 1 : 0.5
-                    MouseArea { id: dm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.drop(row.it.id) } } }
+                    MouseArea { id: dm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: { Sfx.pick(); if (!leave.running) leave.start() } } }
             }
         }
         // хто відповідає; клац відкриває вибір
         Rectangle {
             x: 12; y: n.height - 52; width: 206; height: 40; radius: 20; color: n.setup ? Qt.alpha(n.cfg.color1, 0.28) : wm.containsMouse ? Theme.fade(0.14) : Theme.fade(0.07)
             Behavior on color { ColorAnimation { duration: 160 } }
-            Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "spark"; tint: n.cfg.color1 }
+            scale: wm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+            Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "spark"; tint: n.cfg.color1
+                rotation: n.setup ? 180 : 0; Behavior on rotation { NumberAnimation { duration: 420; easing.type: Easing.OutBack } } }
             T { x: 40; width: 154; anchors.verticalCenter: parent.verticalCenter; text: Ai.ready ? Ai.model : L.t("Не підключено") }
             MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (Ai.ready) n.setup = !n.setup } }
         }
     }
 
-    AiSetup { id: keys; x: 242; visible: n.joining; cfg: n.cfg; canLeave: Ai.ready; onLeave: n.setup = false; onOpened: url => { n.s.open = false; n.s.save("_link", url) } }
+    AiSetup { id: keys; x: 242; cfg: n.cfg
+        visible: opacity > 0; enabled: n.joining; opacity: n.joining ? 1 : 0; scale: n.joining ? 1 : 0.96; transformOrigin: Item.BottomLeft
+        Behavior on opacity { enabled: n.visible; NumberAnimation { duration: 220 } }
+        Behavior on scale { enabled: n.visible; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } canLeave: Ai.ready; onLeave: n.setup = false; onOpened: url => { n.s.open = false; n.s.save("_link", url) } }
 
     AiFolder { id: pick; x: 242; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() } onPicked: d => { Ai.give(d); visible = false; n.land() } }
 
     // ── чат ──
     Rectangle {
-        visible: !n.joining && !pick.visible
+        readonly property bool shown: !n.joining && !pick.visible
+        visible: fade > 0; enabled: shown
+        property real fade: shown ? 1 : 0
+        Behavior on fade { enabled: n.visible; NumberAnimation { duration: 220 } }
+        onShownChanged: if (shown && n.visible) enter.restart()
+        scale: 0.97 + 0.03 * fade
         x: 242; width: 638; height: n.height; radius: 24; color: Theme.fade(0.055)
         readonly property var msgs: Ai.chat?.msgs ?? []
         id: pane
         transform: Translate { id: paneAt }
+        property real born: 1
+        opacity: fade * born
         readonly property bool here: Ai.busy && Ai.busyIn === Ai.cur
         readonly property int queued: msgs.filter(m => m.wait).length      // чекають, доки закінчиться відповідь
         DropArea {
@@ -410,7 +437,7 @@ Item {
                 scale: gm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 160 } }
                 Icon { visible: !Ai.busy || parent.hasDraft; anchors.centerIn: parent; width: 17; height: 17; name: "send"; tint: parent.can ? Theme.bg : Theme.text }
                 Rectangle { visible: Ai.busy && !parent.hasDraft; anchors.centerIn: parent; width: 11; height: 11; radius: 3; color: Theme.bg }
-                MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (Ai.busy && !parent.hasDraft) Ai.stop(); else n.go() } }
+                MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (Ai.voiceLive && n.mood === "speak" && !parent.hasDraft) Ai.shush(); else if (Ai.busy && !parent.hasDraft) Ai.stop(); else n.go() } }
             }
         }
     }

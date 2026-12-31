@@ -51,6 +51,7 @@ class Hands:
     def __init__(self, root, may, ask, shoot, point=lambda p: None):
         self.point, self.view = point, None
         self.grid = None      # Gemini дає координати не пікселями, а в шкалі 0–1000
+        self.shot = self.find = None      # останній знімок і «де на ньому ось це» (сильніше, ніж вгадати координати)
         self.root, self.base, self.ask, self.shoot = root, root or home(), ask, shoot
         may = may if isinstance(may, dict) else {}
         self.may = {k: True for k in ("edit", "delete", "move", "run", "screen", "input") if may.get(k) is True}
@@ -254,27 +255,41 @@ class Hands:
         did = {"kind": "run", "path": plain(command.split("\n")[0])[:160]}
         return (text.rstrip() + "\n" if text.strip() else "(no output)\n") + (f"[stopped: it ran longer than {WAIT} seconds. Start programs that keep running with & at the end]" if late else f"[exit code {p.returncode}]"), did
 
-    def see_screen(self, monitor=""):
-        out = lambda *c: subprocess.run(c, capture_output=True, timeout=10).stdout
-        if out("hyprctl", "locked").strip() == b"true": raise No("The screen is locked.")
-        try: all_ = json.loads(out("hyprctl", "-j", "monitors"))
+    def monitor(self, name=""):
+        try: all_ = json.loads(subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, timeout=10).stdout)
         except ValueError: all_ = []
-        one = next((m for m in all_ if m["name"] == monitor), None) or next((m for m in all_ if m.get("focused")), None)
+        one = next((m for m in all_ if m["name"] == name), None) or next((m for m in all_ if m.get("focused")), None)
         if not one: raise No("The screen cannot be seen right now.")
-        if not self.gate("screen", one["name"], [], {"screen": True}): return NAY, None
-        # меню закриває пів екрана, тож на мить ховається
-        self.shoot(True)
+        return one, ", ".join(m["name"] for m in all_)
+
+    def snap(self, one):
+        """Знімок монітора без меню й курсора ШІ."""
+        out = lambda *c: subprocess.run(c, capture_output=True, timeout=10).stdout
+        self.point("gone"); self.shoot(True)
         try:
-            if out("hyprctl", "locked").strip() == b"true": raise No("The screen is locked.")
+            self.screen_ready()
             big = max(one["width"], one["height"]) / one["scale"]
-            pic = out("grim", "-o", one["name"], "-s", f"{min(one['scale'], 1568 / big):.4f}", "-t", "jpeg", "-q", "82", "-")
+            pic = out("grim", "-o", one["name"], "-s", f"{min(one['scale'], 1568 / big):.4f}", "-t", "jpeg", "-q", "85", "-")
         finally: self.shoot(False)
         if not pic: raise No("The screenshot did not work.")
         # щоб клацати по тому, що на знімку: як його точки лягають на екран
         w, h = (one["height"], one["width"]) if one.get("transform", 0) % 2 else (one["width"], one["height"])
         self.view = (one["name"], one["x"], one["y"], min(one["scale"], 1568 / big), w / one["scale"], h / one["scale"])
-        names = ", ".join(m["name"] for m in all_)
-        return Picture(f"Screenshot of monitor {one['name']}. Monitors: {names}. The Driftline menu with this chat was hidden for it.", base64.b64encode(pic).decode()), {"kind": "screen", "path": one["name"]}
+        self.shot = base64.b64encode(pic).decode()
+        return self.shot
+
+    def see_screen(self, monitor=""):
+        self.screen_ready()
+        one, names = self.monitor(monitor)
+        if not self.gate("screen", one["name"], [], {"screen": True}): return NAY, None
+        return Picture(f"Screenshot of monitor {one['name']}. Monitors: {names}. The Driftline menu with this chat was hidden for it.", self.snap(one)), {"kind": "screen", "path": one["name"]}
+
+    def after(self, text):
+        """Якщо дивитись уже дозволено, одразу показуємо, що вийшло: так модель не губиться."""
+        if not self.may.get("screen"): return text + " Call see_screen to check what happened."
+        time.sleep(0.8)
+        try: return Picture(text + " This is the screen now: check that it did what you meant.", self.snap(self.monitor(self.view[0] if self.view else "")[0]))
+        except No: return text + " Call see_screen to check what happened."
 
 
     # ── миша й клавіатура: кожна дія лише з дозволу ──
@@ -291,19 +306,20 @@ class Hands:
         if not code: raise No("button is left, right, middle or double.")
         if not self.view: raise No("Call see_screen first: coordinates are pixels of that screenshot.")
         name, mx, my, k, w, h = self.view
-        px, py = (x / self.grid * w, y / self.grid * h) if self.grid else (x / k, y / k)
+        spot = self.find(self.shot, what) if self.find else None
+        if spot is False: raise No("That is not visible on the screen right now. Look again with see_screen; scroll or open the right place first.")
+        px, py = (spot[0] / 1000 * w, spot[1] / 1000 * h) if spot else (x / self.grid * w, y / self.grid * h) if self.grid else (x / k, y / k)
         if not (0 <= px < w and 0 <= py < h): raise No("That point is outside the screenshot.")
         if not shutil.which("ydotool") or not os.access("/dev/uinput", os.W_OK): raise No("Clicking needs the ydotool package and access to /dev/uinput. Tell the user.")
         self.screen_ready()
         # курсор ШІ стає на місце ще до питання: видно, куди саме він хоче клацнути
         self.point({"mon": name, "x": round(px), "y": round(py)})
-        try:
-            if not self.gate("input", name, [["→", 0, plain(what)[:200]], [" ", 0, f"{button} · {x}, {y}"]], {"input": True}, show="click"): return NAY, None
-            self.shoot(True)
-            try: self.screen_ready(); press(mx + px, my + py, code, 2 if button == "double" else 1)
-            finally: self.shoot(False)
-        finally: self.point(False)
-        return "Clicked. Call see_screen to check what happened.", {"kind": "click", "path": plain(what)[:80]}
+        if not self.gate("input", name, [["→", 0, plain(what)[:200]], [" ", 0, f"{button} · {round(px)}, {round(py)}"]], {"input": True}, show="click"):
+            self.point(False); return NAY, None
+        self.shoot(True)
+        try: self.screen_ready(); press(mx + px, my + py, code, 2 if button == "double" else 1)
+        finally: self.shoot(False)
+        return self.after("Clicked."), {"kind": "click", "path": plain(what)[:80]}
 
     def into(self, lines, show):
         """Дозвіл на клавіші в активному вікні. Термінал виконує все набране, тому там питаємо щоразу."""
@@ -322,7 +338,7 @@ class Hands:
         if not text or "\0" in text or len(text) > 4000: raise No("Give 1 to 4000 characters.")
         done = False
         for w, term in self.into([["+" , 0, plain(l)] for l in text.split("\n")], "type"): paste(text, term); done = True
-        return ("Typed.", {"kind": "type", "path": plain(text.split("\n")[0])[:80]}) if done else (NAY, None)
+        return (self.after("Typed."), {"kind": "type", "path": plain(text.split("\n")[0])[:80]}) if done else (NAY, None)
 
     def press_keys(self, keys):
         *mods, key = [k.strip() for k in keys.split("+")]
@@ -331,7 +347,7 @@ class Hands:
         if any(m not in ("CTRL", "SHIFT", "ALT", "SUPER") for m in mods) or not key.isascii() or not key.replace("_", "").isalnum(): raise No("Keys look like ctrl+s, alt+Left or Return.")
         done = False
         for w, term in self.into([["→", 0, plain(keys)]], "keys"): shortcut(" ".join(mods), key); done = True
-        return ("Pressed.", {"kind": "keys", "path": plain(keys)[:80]}) if done else (NAY, None)
+        return (self.after("Pressed."), {"kind": "keys", "path": plain(keys)[:80]}) if done else (NAY, None)
 
 
 def hypr_json(what):
@@ -483,7 +499,7 @@ def undo(ids):
 P = {"type": "string", "description": "Path inside the working folder, or a full path, or one that starts with ~"}
 TOOLS = [
     ("see_screen", "Take a screenshot and look at it. Use it when the user asks about what is on their screen.", {"monitor": {"type": "string", "description": "Monitor name. Leave out for the one in use."}}, []),
-    ("click", "Click on the screen. x and y are pixels of the last see_screen picture. The user is asked first.", {"x": {"type": "integer", "description": "Horizontal pixel."}, "y": {"type": "integer", "description": "Vertical pixel."}, "what": {"type": "string", "description": "What is there, in the user's language, e.g. the Save button."}, "button": {"type": "string", "description": "left (default), right, middle or double."}}, ["x", "y", "what"]),
+    ("click", "Click on the screen. x and y are pixels of the last see_screen picture. The user is asked first.", {"x": {"type": "integer", "description": "Horizontal pixel."}, "y": {"type": "integer", "description": "Vertical pixel."}, "what": {"type": "string", "description": "Exactly what to click, with its visible text and where it is, e.g. the chat named Anna in the chat list on the left. It is searched for on the picture."}, "button": {"type": "string", "description": "left (default), right, middle or double."}}, ["x", "y", "what"]),
     ("type_text", "Type text into the focused window of the user, any language. The user is asked first.", {"text": {"type": "string", "description": "What to type."}}, ["text"]),
     ("press_keys", "Press a key or a shortcut in the focused window, e.g. Return, ctrl+t, alt+Left. The user is asked first.", {"keys": {"type": "string", "description": "The keys."}}, ["keys"]),
     ("run_command", f"Run a bash command in the working folder and get its output. It has no terminal, so nothing can ask for input, and it is stopped after {WAIT} seconds. To open a program that keeps running, end the command with &.", {"command": {"type": "string", "description": "The command."}}, ["command"]),

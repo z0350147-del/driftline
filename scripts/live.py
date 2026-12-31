@@ -48,6 +48,42 @@ def silence_player():
         if player: player.kill(); player = None
         until = 0.0
 
+def echo_cancel():
+    """Окремий PipeWire із придушенням луни на час розмови: мікрофон не чує відповідь із динаміків, тож її можна перебити
+    звичайним голосом. Зникає разом із розмовою. Повертає процес або None, тоді лишається поріг гучності."""
+    conf = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "driftline-aec.conf")
+    with open(conf, "w") as f: f.write("""context.properties = { log.level = 0 }
+context.spa-libs = { audio.convert.* = audioconvert/libspa-audioconvert support.* = support/libspa-support }
+context.modules = [
+  { name = libpipewire-module-rt flags = [ ifexists nofail ] }
+  { name = libpipewire-module-protocol-native }
+  { name = libpipewire-module-client-node }
+  { name = libpipewire-module-adapter }
+  { name = libpipewire-module-echo-cancel args = {
+      library.name = aec/libspa-aec-webrtc
+      capture.props = { node.name = driftline_aec_capture node.passive = true }
+      source.props = { node.name = driftline_aec_source node.description = "Driftline" }
+      sink.props = { node.name = driftline_aec_sink node.description = "Driftline" }
+      playback.props = { node.name = driftline_aec_playback node.passive = true }
+  } }
+]
+""")
+    try:
+        p = subprocess.Popen(["setpriv", "--pdeathsig", "TERM", "pipewire", "-c", conf], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(20):
+            time.sleep(0.05)
+            if p.poll() is not None: return None
+            got = subprocess.run(["pw-cli", "ls", "Node"], capture_output=True, timeout=3).stdout
+            if b"driftline_aec_source" in got and b"driftline_aec_sink" in got: return p
+        p.terminate()
+    except (OSError, subprocess.SubprocessError): pass
+    return None
+
+def shut_up(*a):
+    """Кнопкою: замовкни, але слухай далі."""
+    global mute
+    mute = generating; silence_player(); say(cut=True); mood("listen")
+
 def speaker():
     global player, until
     while alive:
@@ -58,7 +94,7 @@ def speaker():
         with plock:
             if mute: continue
             if not player or player.poll() is not None:
-                player = subprocess.Popen(["pw-play", "-P", NAME, "--raw", "--rate", "24000", "--channels", "1", "--format", "s16", "--latency", "60ms", "-"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                player = subprocess.Popen(["pw-play", "-P", NAME, *(["--target", "driftline_aec_sink"] if aec else []), "--raw", "--rate", "24000", "--channels", "1", "--format", "s16", "--latency", "60ms", "-"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
             until = max(time.time(), until) + len(d) / 48000
             p = player
         try: p.stdin.write(d); p.stdin.flush()
@@ -85,9 +121,9 @@ def mic(rec):
                 kept = (kept + [b])[-10:]; heard += 1
                 # перші пів секунди лише міряємо, як гучно динаміки чути в мікрофоні
                 if heard <= 12: echo = max(echo, v)
-                elif v > max(1100, echo * 2.0): run += 1
+                elif v > (max(450, echo * 1.6) if aec else max(900, echo * 1.7)): run += 1
                 else: run = max(0, run - 1); echo = max(v, echo * 0.98)
-                if run >= 5:
+                if run >= (3 if aec else 4):
                     mute = generating; silence_player(); say(cut=True); mood("listen")
                     for x in kept: send_audio(x)
                     kept, run, last = [], 0, time.time()
@@ -127,9 +163,11 @@ def stop(*a):
         except OSError: pass
     silence_player()
     if rec: rec.kill()
+    if aec: aec.kill()
     os._exit(0)
 
 rec = None
+aec = None
 
 def history(talk):
     """Розмова, що вже була: щоб голосом можна було продовжити написане."""
@@ -143,7 +181,7 @@ def history(talk):
 
 def setup(model, system, turns):
     s = {"model": "models/" + model,
-         "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}}},
+         "generationConfig": {"responseModalities": ["AUDIO"], "mediaResolution": "MEDIA_RESOLUTION_HIGH", "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}}},
          "systemInstruction": {"parts": [{"text": system}]},
          "realtimeInputConfig": {"automaticActivityDetection": {"prefixPaddingMs": 200, "silenceDurationMs": 500}},
          "inputAudioTranscription": {}, "outputAudioTranscription": {},
@@ -172,11 +210,11 @@ def connect(key, system, turns):
     raise why
 
 def main():
-    global sock, rec, mute, busy, last, generating
+    global sock, rec, mute, busy, last, generating, aec
     q = json.loads(sys.stdin.readline())
     key = ai.keys().get("gemini", "")
     if not key: return say(error="key")
-    signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop)
+    signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop); signal.signal(signal.SIGUSR1, shut_up)
     root = aifiles.folder(q["dir"]) if q.get("dir") else None
     if q.get("dir") and not root: return say(error="nodir")
     lang = {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(q.get("lang"), "English")
@@ -184,11 +222,12 @@ def main():
               + f" This is a live voice conversation. Speak {lang} unless the user clearly speaks or asks for another language. Answer at once, in one to three short spoken sentences, like a friend: no lists, markdown or code. "
               "The user may mix in English or Russian words and names of programs (Telegram, Discord, Steam, Spotify, Driftline, Hyprland). If you are not sure what was said, ask briefly instead of guessing, above all before acting. "
               "Before sending a message to someone, check on the screen that the right chat is open. It is now " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
-    hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); hands.grid = 1000
+    hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); hands.grid, hands.find = 1000, ai.finder(key)
     try: sock = connect(key, system, history(q.get("talk") or []))
     except ws.Closed as e: return say(error="server", text=e.why[:200])
     except OSError: return say(error="net")
-    rec = subprocess.Popen(["pw-record", "-P", NAME, "--rate", "16000", "--channels", "1", "--format", "s16", "--latency", "40ms", "--raw", "-"], stdout=subprocess.PIPE)
+    aec = echo_cancel()
+    rec = subprocess.Popen(["pw-record", "-P", NAME, *(["--target", "driftline_aec_source"] if aec else []), "--rate", "16000", "--channels", "1", "--format", "s16", "--latency", "40ms", "--raw", "-"], stdout=subprocess.PIPE)
     say(ready=True); mood("listen"); last = time.time()
     for f, a in ((speaker, ()), (mic, (rec,)), (hands_on, (hands,)), (watch, ())): threading.Thread(target=f, args=a, daemon=True).start()
     try:
