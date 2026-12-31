@@ -1,6 +1,6 @@
 # руки чату зі ШІ: файли, команди, екран. Усе, що виходить за межі «прочитати у вибраній теці», спершу дозволяє людина.
 # «Не питати знову» діє лише в тій розмові, де його натиснули. Попередній вміст змінених і видалених файлів лягає в копію
-import contextlib
+import concurrent.futures, contextlib
 import base64, difflib, fnmatch, hashlib, json, os, re, shutil, signal, stat, subprocess, tempfile, time
 import vptr
 
@@ -366,6 +366,62 @@ class Hands:
         finally: self.shoot(False)
         return self.after("Scrolled."), {"kind": "scroll", "path": way}
 
+    def open_chat(self, name, message="", send="yes"):
+        """Чат і повідомлення однією дією: без кола через модель після кожного кроку, тому швидко."""
+        if not name.strip() or len(message) > 4000 or "\0" in message: raise No("Give the chat name and at most 4000 characters.")
+        if not self.seek: raise No("Use see_screen and click instead.")
+        self.screen_ready()
+        mon = self.monitor(self.view[0] if self.view else "")[0]
+        if not self.gate("screen", mon["name"], [], {"screen": True}): return NAY, None
+        go = send.strip().lower() != "no"
+        lines = [["→", 0, plain(name)[:200]]] + ([["+", 0, plain(l)] for l in message.split("\n")] if message else [])
+        if not self.gate("input", mon["name"], lines, {"input": True}, show="type" if message else "click"): return NAY, None
+        began = time.monotonic()
+        def see():
+            self.snap(mon); return self.shot
+        def ask(shot):
+            got = self.seek.chat(shot, name); self.still_wanted()
+            if got is None: raise No("The search on the screen did not answer. Use see_screen and click instead.")
+            return got
+        def hit(spot):
+            _, mx, my, _, w, h = self.view
+            px, py = spot[0] / 1000 * w, spot[1] / 1000 * h
+            self.point({"mon": mon["name"], "x": round(px), "y": round(py)})
+            self.shoot(True)
+            try: self.screen_ready(); press(mx + px, my + py, "left", 1)
+            finally: self.shoot(False)
+        now = ask(see()); did = {"kind": "click", "path": plain(name)[:80]}; ready = False
+        if not now["open"]:
+            if not now["row"]: raise No("No chat with that name is visible in a chat list. Look with see_screen: open the messenger, scroll or search, then call this again.")
+            hit(now["row"])
+            if message:
+                time.sleep(0.25); shot = see(); field = now["input"]
+                # поки перевіряється ім'я вгорі, уже стаємо в поле вводу: саме по собі це нічого не пише
+                with concurrent.futures.ThreadPoolExecutor(1) as pool:
+                    later = pool.submit(self.seek.chat, shot, name)
+                    if field: hit(field)
+                    now = later.result()
+                self.still_wanted()
+                ready = bool(field and now and now["input"] and abs(field[0] - now["input"][0]) < 60 and abs(field[1] - now["input"][1]) < 25)
+        if not message:
+            trace("chat", name, "%.1fs" % (time.monotonic() - began))
+            return self.after("The chat is open."), did
+        # чужому не пишемо: ім'я вгорі має збігтись
+        if not now or not now["open"] or not now["input"]:
+            trace("chat", name, "not confirmed", now and now["title"])
+            return self.after("The chat was clicked, but the name at the top could not be confirmed, so nothing was typed. Check the screen."), did
+        if not ready: hit(now["input"])
+        self.shoot(True)
+        try:
+            self.screen_ready()
+            if terminal(self.window()): raise No("A terminal is focused, nothing was typed.")
+            with keyboard() as k:
+                k.type(message, vptr.Keyboard.MODS["SHIFT"])
+                if go: time.sleep(0.05); self.still_wanted(); k.press("Return", [])
+        finally: self.shoot(False)
+        trace("chat", name, now["title"], "sent" if go else "draft", "%.1fs" % (time.monotonic() - began))
+        return self.after(("Sent the message to «%s»." if go else "Typed the message to «%s», not sent.") % now["title"]), {"kind": "type", "path": plain(name + ": " + message.split("\n")[0])[:80]}
+
     def into(self, lines, show, text=""):
         """Дозвіл на клавіші в активному вікні. Термінал виконує все набране, тому там потрібен і дозвіл на команди."""
         self.screen_ready()
@@ -584,6 +640,7 @@ def undo(ids):
 
 P = {"type": "string", "description": "Path inside the working folder, or a full path, or one that starts with ~"}
 TOOLS = [
+    ("open_chat", "The fast way in a messenger (Telegram, Discord and so on) that is on the screen: opens the chat from the chat list and, if message is given, writes it there and sends it after checking the header. Call it at once, without see_screen first. The user is asked first.", {"name": {"type": "string", "description": "The chat or person, in the base form: Олександр for «напиши Олександру» or «чат з Олександром»."}, "message": {"type": "string", "description": "Text to write. Leave out to only open the chat."}, "send": {"type": "string", "description": "no to leave the text unsent. Sends by default."}}, ["name"]),
     ("see_screen", "Take a screenshot and look at it. Use it when the user asks about what is on their screen.", {"monitor": {"type": "string", "description": "Monitor name. Leave out for the one in use."}}, []),
     ("click", "Click on the screen. x and y are pixels of the last see_screen picture. The user is asked first.", {"x": {"type": "integer", "description": "Horizontal pixel."}, "y": {"type": "integer", "description": "Vertical pixel."}, "what": {"type": "string", "description": "Exactly what to click, with its visible text and where it is, e.g. the chat named Anna in the chat list on the left. It is searched for on the picture."}, "button": {"type": "string", "description": "left (default), right, middle or double."}}, ["x", "y", "what"]),
     ("scroll", "Scroll with the mouse wheel over a point, to see more of a list or page. x and y as for click. The user is asked first.", {"x": {"type": "integer", "description": "Horizontal."}, "y": {"type": "integer", "description": "Vertical."}, "amount": {"type": "integer", "description": "Wheel notches: positive scrolls down, negative up, usually 3 to 10."}}, ["x", "y", "amount"]),
@@ -602,7 +659,7 @@ TOOLS = [
 
 def tools(grid=None):
     """Той самий список, але клац описаний у тих координатах, які розуміє модель."""
-    if not grid: return TOOLS
+    if not grid: return [t for t in TOOLS if t[0] != "open_chat"]      # без пошуку на знімку вона не працює
     def fix(t):
         if t[0] not in ("click", "scroll"): return t
         return (t[0], t[1].replace("x and y as for click.", "") + f" x and y are from 0 to {grid} across the width and height of the last see_screen picture.",

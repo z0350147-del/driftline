@@ -151,7 +151,7 @@ def hands_on(hands):
             continue
         if name == "end_conversation": say(idle=True); stop()
         hands.dropped = lambda: cid in cancelled
-        say(step=name, path=str(args.get("command") or args.get("path") or args.get("text") or "")[:200])
+        say(step=name, path=str(args.get("command") or args.get("path") or args.get("text") or args.get("name") or "")[:200])
         text, bad, did = aifiles.run(hands, name, args)
         if did: say(did=did)
         r = {"id": cid, "name": name, "response": {"error" if bad else "result": str(text)}}
@@ -201,7 +201,7 @@ def setup(model, system, turns, lang="uk"):
     s = {"model": "models/" + model,
          "generationConfig": {"responseModalities": ["AUDIO"], "mediaResolution": "MEDIA_RESOLUTION_HIGH", "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}}},
          "systemInstruction": {"parts": [{"text": system}]},
-         "realtimeInputConfig": {"automaticActivityDetection": {"prefixPaddingMs": 200, "silenceDurationMs": 500}},
+         "realtimeInputConfig": {"automaticActivityDetection": {"prefixPaddingMs": 200, "silenceDurationMs": 350}},
          "inputAudioTranscription": hint, "outputAudioTranscription": {},
          "contextWindowCompression": {"slidingWindow": {}},
          "tools": [{"functionDeclarations": [declare(t) for t in aifiles.tools(1000)] + [END]}]}
@@ -240,7 +240,8 @@ def main():
               + f" This is a live voice conversation. Speak {lang} unless the user clearly speaks or asks for another language. Answer at once, in one to three short spoken sentences, like a friend: no lists, markdown or code. "
               "The user may mix in English or Russian words and names of programs (Telegram, Discord, Steam, Spotify, Driftline, Hyprland). If you are not sure what was said, ask briefly instead of guessing, above all before acting. "
               "When the user tells you to switch off, call end_conversation. "
-              "If they interrupt with a new request, drop the old one and do the new one at once. To find something on the screen, click it right away after one look; do not narrate steps between tools. "
+              "If they interrupt with a new request, drop the old one and do the new one at once. Never work in silence: in the same turn as a tool call first say aloud what you are doing in two to five words, different each time, for example «Зараз, пишу Олександру», and call the tool at once. In a long task say a few words at each new step. Never say it is done before the tool has answered. "
+              "To open a chat or write to someone call open_chat. To find something else on the screen, click it right away after one look. "
               "Before sending a message to someone, check on the screen that the right chat is open. It is now " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
     hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); hands.grid, hands.seek = 1000, ai.finder(key)
     try: sock = connect(key, system, history(q.get("talk") or []), q.get("lang"))
