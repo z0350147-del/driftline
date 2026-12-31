@@ -277,6 +277,8 @@ setInterval(() => { if (!document.hidden) second() }, 1000)
 /* ── скріни ── */
 const shots = [
   ['desk', 'Desktop', 'Стіл', 'A huge Thursday and three small cards over a purple lake', 'Великий день тижня і три картки на тлі фіолетового озера'],
+  ['shot-newyear', 'New Year', 'Новий рік', 'Golden 2027 with snow and a wreath, fireworks and confetti at midnight', 'Опівночі: золотий 2027 у снігу з вінком, салют і конфеті'],
+  ['shot-festive', 'Festive desktop', 'Святковий стіл', 'Festive desktop: snowy village, string lights and golden widgets', 'Святковий стіл: засніжене село, гірлянда й золоті віджети'],
   ['shot-side', 'AI on the side', 'ШІ збоку', 'The AI chat at the left edge asks to run a command', 'Чат ШІ біля лівого краю питає дозвіл на команду'],
   ['shot-board', 'Dot board', 'Табло', 'Clock, date, memory and music as black dot panels', 'Час, дата, пам’ять і музика на чорних панелях із крапок'],
   ['shot-shapes', 'Shapes', 'Фігури', 'Clock, date, weather and player as colourful shapes over a forest', 'Час, дата, погода й плеєр кольоровими фігурами на тлі лісу'],
