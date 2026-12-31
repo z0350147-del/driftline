@@ -12,5 +12,5 @@ Singleton {
         const a = Array.from(cfg.menuOrder ?? []).filter((id, i, l) => stock.indexOf(id) >= 0 && l.indexOf(id) === i)
         return a.concat(stock.filter(id => a.indexOf(id) < 0))
     }
-    function shown(cfg, id) { return id === 0 || (id === 9 ? cfg.aiTab : Array.from(cfg.menuHide ?? []).indexOf(id) < 0) }
+    function shown(cfg, id) { return id === 0 || (id === 9 ? cfg.aiPlace === "island" || cfg.aiPlace === "both" : Array.from(cfg.menuHide ?? []).indexOf(id) < 0) }
 }

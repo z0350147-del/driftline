@@ -24,7 +24,8 @@ SKIP = ("node_modules", "__pycache__", ".cache", ".venv", "venv")
 DANGER = re.compile(r"""(^|[\s;&|(`'"/])(poweroff|shutdown|reboot|halt|suspend|hibernate|kexec|mkfs[.\w]*|wipefs|shred|dd|fdisk|parted)\b
     |\bsystemctl\b[^;&|\n]*\b(poweroff|reboot|halt|suspend|hibernate|hybrid-sleep|soft-reboot|isolate|emergency|rescue)\b
     |\bloginctl\b[^;&|\n]*\b(terminate|kill|poweroff|reboot|suspend)|\bhyprctl\b[^;&|\n]*\bexit\b|hl\.dsp\.exit
-    |\brm\s+(-\S+\s+)*-(-recursive|[a-zA-Z]*[rR])|\bfind\b[^;&|\n]*-delete|\b(pacman|yay|paru)\s+-R|\b(pkill|killall)\b|\bkill\s+-""", re.X)
+    |\brm\s+(-\S+\s+)*-(-recursive|[a-zA-Z]*[rR])|\bfind\b[^;&|\n]*-delete|\b(pacman|yay|paru)\s+-R|\b(pkill|killall)\b|\bkill\s+-
+    |\bai(Free|Risky)\b|driftline\S*/settings\.json""", re.X)      # і те, чим він дозволив би собі все сам
 
 
 class No(Exception):
@@ -64,7 +65,7 @@ class Hands(aidesk.Desk):
         self.dropped = lambda: False      # людина перебила й попросила інше
         self.root, self.base, self.ask, self.shoot = root, root or home(), ask, shoot
         may = may if isinstance(may, dict) else {}
-        self.may = {k: True for k in ("edit", "delete", "move", "run", "screen", "input", "desk") if may.get(k) is True}
+        self.may = {k: True for k in ("edit", "delete", "move", "run", "screen", "input", "desk", "settings") if may.get(k) is True}
         self.may.update({k: [x for x in may.get(k) or [] if isinstance(x, str)] for k in ("out", "key")})
         self.seen = set()    # що вже дозволили відкрити в цій відповіді
 
@@ -193,7 +194,8 @@ class Hands(aidesk.Desk):
         if was and not os.access(real, os.W_OK): raise No("The user has no permission to write this file.")
         lines = diff(old.replace("\r\n", "\n"), new.replace("\r\n", "\n"))
         if not any(l[0] in "+-" for l in lines): lines.append(["+", 0, "(CRLF ↔ LF)" if was else ""])
-        if not self.gate("edit", self.show(real), lines, {"edit": True}, show="edit" if was else "new"): return NAY, None
+        own = real == os.path.realpath(os.path.join(aidesk.SHELL, "settings.json"))      # там і дозволи самого ШІ
+        if not self.gate("edit", self.show(real), lines, {} if own else {"edit": True}, show="edit" if was else "new", **({"danger": True} if own else {})): return NAY, None
         # поки людина дивилась, файл чи тека могли змінитись
         if self.find(path) != real or os.path.lexists(real) != was or (was and load(real)[0] != raw): raise No("The file changed while the user was deciding. Read it again.")
         made = folders(real); os.makedirs(os.path.dirname(real), exist_ok=True)

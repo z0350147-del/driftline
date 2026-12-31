@@ -9,6 +9,8 @@ LAT = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщью
 
 
 BROWSERS = ("firefox", "zen", "librewolf", "brave", "chrom", "vivaldi", "opera", "edge", "floorp", "waterfox")
+# налаштування, що стосуються безпеки, приватності й самого ШІ: дозвіл щоразу
+GUARDED = ("autoUpdate", "lockMin", "screenMin", "sleepMin", "lockSleep", "privacy", "recMic", "notifKeep", "aiPlace", "aiWake")
 TERMINALS = ("kitty", "foot", "ghostty", "alacritty", "wezterm", "konsole", "ptyxis", "term")
 
 
@@ -209,6 +211,33 @@ class Desk:
         if r.returncode: raise F.No("The panel did not answer.")
         return "Done.", {"kind": "panel", "path": action}
 
+    def config(self, *args):
+        """Налаштування показує й міняє сама панель (qml/settings/Api.qml)."""
+        try: got = json.loads(out("qs", "-p", SHELL, "ipc", "call", "config", *args).stdout)
+        except ValueError: raise F.No("The panel did not answer.")
+        if isinstance(got, dict) and got.get("error"): raise F.No(got["error"])
+        return got
+
+    def get_settings(self, find=""):
+        want = find.strip().lower(); all_ = []; some = []
+        for i in self.config("describe"):
+            line = f'{i["key"]} ({i["title"]}) = {json.dumps(i["value"], ensure_ascii=False)}'
+            if i["type"] == "choice": line += "; one of " + ", ".join(json.dumps(c[0], ensure_ascii=False) + ("" if str(c[0]) == c[1] else f" ({c[1]})") for c in i["choices"])
+            elif i["type"] == "number": line += f'; number {i["min"]}..{i["max"]}'
+            else: line += "; " + i.get("note", "true or false" if i["type"] == "bool" else "text")
+            all_.append(f'{i["key"]} ({i["title"]})')
+            if want and want in line.lower(): some.append(line)
+        return "\n".join(some) if some else ("Nothing matches that. " if want else "") + "All settings; call again with find to see the values: " + ", ".join(all_)
+
+    def set_setting(self, key, value):
+        # пробіл попереду: без нього qs розбирає значення, що починається з дужки, як список
+        plan = self.config("check", key, " " + value)
+        if plan["same"]: return f'{plan["title"]} is already {plan["to"]}.', None
+        hot = key in GUARDED
+        if not self.gate("settings", "", [["→", 0, F.plain(f'{plan["title"]}: {plan["from"]} → {plan["to"]}')]], {} if hot else {"settings": True}, **({"danger": True} if hot else {})): return F.NAY, None
+        self.still_wanted(); done = self.config("apply", key, " " + value)
+        return f'Changed {key} from {done["from"]} to {done["to"]}.', {"kind": "setting", "path": F.plain(f'{done["title"]}: {done["to"]}')[:90]}
+
     def remind(self, text, minutes):
         if not text.strip() or not 1 <= minutes <= 10080: raise F.No("Give the text and from 1 to 10080 minutes.")
         if not self.may_do("remind", "", f"{minutes} min: {text}"): return F.NAY, None
@@ -255,6 +284,8 @@ TOOLS = [
     ("volume", "Change or read the volume of the sound or the microphone.", {"change": S("A percent like 40, +10 or -10; mute, unmute or get."), "what": S("sound (default) or microphone.")}, ["change"]),
     ("brightness", "Set the brightness of a laptop screen.", {"percent": N("From 1 to 100.")}, ["percent"]),
     ("driftline", "Use a part of the Driftline panel.", {"action": S("launcher, emoji, clipboard, wallpapers, settings, calendar, weather, notifications, notes, music, tray, screenshot, screenshot_area, record, text_from_screen, color_picker, lock (the screen) or timer."), "minutes": N("For timer.")}, ["action"]),
+    ("get_settings", "Find settings of the Driftline panel itself (language, theme, wallpaper, island, dock, widgets, notifications, lock screen, sounds and so on) with current and allowed values.", {"find": S("Part of a key or title, in the language of the panel or English key. Leave out to list all names.")}, []),
+    ("set_setting", "Change one Driftline setting. Use it instead of the settings window or editing files. Call get_settings first for the exact key and value.", {"key": S("Key from get_settings, such as lang or theme."), "value": S("true or false, a number, or one of the listed values.")}, ["key", "value"]),
     ("remind", "Remind the user with a notification later.", {"text": S("What to remind about."), "minutes": N("In how many minutes.")}, ["text", "minutes"]),
     ("copy_text", "Put text into the clipboard for the user.", {"text": S("The text.")}, ["text"]),
     ("computer_info", "Time, memory, load, disk, battery and the heaviest programs.", {}, []),

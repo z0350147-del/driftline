@@ -37,7 +37,7 @@ Singleton {
     ]]]
     readonly property var order: [14].concat(groups.reduce((a, g) => a.concat(g[1]), []), 16)
     // початкові значення: за ними пункт знає, що його змінили
-    readonly property var base: ({ aiFree: false, aiRisky: false, aiNarrate: true, aiWake: false, aiTone: "Kore", uiScale: 100, panelScreen: "", others: "all", widgetSkin: "glass", cursorSize: 24, cursorHide: 0, cursorTyping: false, wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
+    readonly property var base: ({ aiPlace: "both", aiFree: false, aiRisky: false, aiNarrate: true, aiWake: false, aiTone: "Kore", uiScale: 100, panelScreen: "", others: "all", widgetSkin: "glass", cursorSize: 24, cursorHide: 0, cursorTyping: false, wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
         vizStyle: "bars", vizSmooth: 0.6, notifTone: "notify", notifPos: "right", voiceLang: "auto", notifSec: 6, launcherGrid: false, launcherWidth: 520, lockBlur: 0.8, lockDim: 1, lockPass: "shapes", lockMin: 0, screenMin: 0, sleepMin: 0,
         dockPos: "bottom", dockAlways: false, dockDelay: 450, dockGap: 6, dockSpacing: 12, dockSize: 28, dockOpacity: 1, dockRadius: 18, updCheck: true, autoUpdate: false, lang: "en", uiSounds: true, uiKeys: true, uiVolume: 0.4 })
     readonly property var fx: [[L.t("Розчин"), "fade"], [L.t("Зум"), "zoom"], [L.t("Коло"), "circle"], [L.t("Штора"), "curtain"], [L.t("Зсув"), "slide"], [L.t("Підйом"), "rise"], [L.t("Приплив"), "tide"], [L.t("Крапля"), "ripple"], [L.t("Дим"), "smoke"], [L.t("Стрічки"), "blinds"], [L.t("Мозаїка"), "mosaic"], [L.t("Скло"), "glass"], [L.t("Вир"), "swirl"], [L.t("Світло"), "glow"], [L.t("Щоразу інший"), "random"]]
@@ -180,6 +180,7 @@ Singleton {
         { p: 19, type: "button", key: "_link", index: "https://discord.gg/mARAFPwsgU", title: "Discord", sub: L.t("Спілкування, ідеї та баги"), action: L.t("Відкрити") },
         { p: 19, type: "button", key: "_link", index: "https://www.tiktok.com/@driftline_hyprland", title: "TikTok", sub: L.t("Короткі відео з Driftline"), action: L.t("Відкрити") },
         { p: 19, type: "button", key: "_link", index: "https://github.com/z0350147-del/driftline", title: "GitHub", sub: L.t("Код, версії та помилки"), action: L.t("Відкрити") },
+        { p: 23, type: "choice", key: "aiPlace", title: L.t("Де живе Дріфті"), sub: L.t("Збоку його витягують за краплю на лівому краю"), choices: [[L.t("В острові"), "island"], [L.t("Збоку"), "side"], [L.t("І там, і там"), "both"], [L.t("Без ШІ"), "off"]] },
         { p: 23, type: "head", title: L.t("Дозволи") },
         { p: 23, type: "flag", key: "aiFree", title: L.t("Ніколи не питати дозволу"), sub: L.t("Сам дивиться на екран, клацає, пише, відкриває, виконує команди й міняє файли") },
         { p: 23, type: "flag", key: "aiRisky", title: L.t("Навіть про небезпечне"), sub: L.t("Вимкнення ПК, стирання, ключі й паролі. Почує не те, і цього вже не повернути") },
@@ -189,7 +190,6 @@ Singleton {
         { p: 23, type: "flag", key: "aiNarrate", title: L.t("Говорити під час роботи"), sub: L.t("Каже, що робить, поки це робить. Без цього озветься лише наприкінці") },
         { p: 23, type: "choice", key: "aiTone", title: L.t("Голос Gemini"), sub: L.t("З наступної розмови. Решта ШІ мають свій"), choices: [["Kore ♀", "Kore"], ["Aoede ♀", "Aoede"], ["Puck ♂", "Puck"], ["Charon ♂", "Charon"]] },
         { p: 23, type: "head", title: L.t("Вигляд") },
-        { p: 23, type: "flag", key: "aiTab", title: L.t("Вкладка ШІ в меню"), sub: L.t("Розмови, ключі й вибір моделі") },
         { p: 23, type: "button", key: "_run", index: "menu open 9", title: L.t("Чат і моделі"), sub: L.t("Gemini, Claude, OpenAI або Ollama на цьому ПК"), action: L.t("Відкрити") },
         { p: 23, type: "button", key: "_run", index: "settings page 20", title: L.t("Курсор ШІ"), sub: L.t("Форма, колір, розмір і підпис"), action: L.t("Відкрити") },
         { p: 23, type: "head", title: L.t("Що йому можна сказати") },

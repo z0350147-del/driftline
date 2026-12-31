@@ -18,7 +18,7 @@ ClippingRectangle {
     Waves {
         anchors.fill: parent; level: Math.max(0, Math.min(1, tide.seen)); tint: tide.off ? "#48484a" : tide.cfg.color1
         running: tide.active && tide.visible && !tide.off && level > 0
-        Behavior on level { SmoothedAnimation { velocity: -1; duration: area.pressed ? 150 : 320 } }
+        Behavior on level { SmoothedAnimation { velocity: -1; duration: area.pressed ? 60 : 320 } }
     }
     Icon { visible: !tide.bare; anchors.horizontalCenter: parent.horizontalCenter; y: 164; width: 24; height: 24; name: tide.icon; tint: tide.value > 0.15 && !tide.off ? Theme.bg : Theme.text }
     T { visible: !tide.bare; anchors.horizontalCenter: parent.horizontalCenter; y: 16; text: Math.round(tide.seen * 100) + "%"; color: tide.value > 0.9 && !tide.off ? Theme.bg : Theme.text }

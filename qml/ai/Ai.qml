@@ -57,7 +57,7 @@ Singleton {
     readonly property var free: {
         const l = []
         if (free4) return [L.t("усе (з налаштувань)")]
-        if (may.screen) l.push(L.t("екран")); if (may.input) l.push(L.t("миша й клавіатура")); if (may.desk) l.push(L.t("вікна й програми")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення"))
+        if (may.screen) l.push(L.t("екран")); if (may.input) l.push(L.t("миша й клавіатура")); if (may.desk) l.push(L.t("вікна й програми")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення")); if (may.settings) l.push(L.t("зміни налаштувань"))
         return l.concat((may.out ?? []).concat(may.key ?? []).filter((x, i, all) => all.indexOf(x) === i).map(near))
     }
     signal joined()                 // ключ підійшов
@@ -77,7 +77,7 @@ Singleton {
     function allowed(id, may) { chats = chats.map(c => c.id === id ? Object.assign({}, c, { may: may }) : c); saver.restart() }
     function forgetMay() { chats = chats.map(c => Object.assign({}, c, { may: {} })); saver.restart() }
     function askAgain() { if (!busy) allowed(cur, {}) }
-    readonly property var all4: ({ screen: true, input: true, desk: true, run: true, edit: true, "delete": true, move: true })
+    readonly property var all4: ({ screen: true, input: true, desk: true, settings: true, run: true, edit: true, "delete": true, move: true })
     function allow(may) { return free4 ? Object.assign({}, may, all4) : may }
     // «ніколи не питати»: відповідаємо самі. Небезпечне й секретне лише з другим перемикачем
     function silent(d) {
@@ -310,7 +310,7 @@ Singleton {
     }
     function shush() { if (voiceLive) voice.signal(10) }      // перебити кнопкою
     function doing(what, path) {
-        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), scroll: L.t("Гортає"), type_text: L.t("Друкує"), open_chat: L.t("Відкриває чат") + " " + path, press_keys: L.t("Натискає клавіші"), window: L.t("Керує вікнами"), workspace: L.t("Керує вікнами"), open_app: L.t("Відкриває") + " " + path, open_link: L.t("Відкриває сторінку"), media: L.t("Керує музикою"), volume: L.t("Міняє звук"), brightness: L.t("Міняє яскравість"), driftline: L.t("Керує панеллю"), remind: L.t("Ставить нагадування"), copy_text: L.t("Копіює"), computer_info: L.t("Дивиться стан комп’ютера"), wait: L.t("Чекає"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
+        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), scroll: L.t("Гортає"), type_text: L.t("Друкує"), open_chat: L.t("Відкриває чат") + " " + path, press_keys: L.t("Натискає клавіші"), window: L.t("Керує вікнами"), workspace: L.t("Керує вікнами"), open_app: L.t("Відкриває") + " " + path, open_link: L.t("Відкриває сторінку"), media: L.t("Керує музикою"), volume: L.t("Міняє звук"), brightness: L.t("Міняє яскравість"), driftline: L.t("Керує панеллю"), get_settings: L.t("Дивиться налаштування"), set_setting: L.t("Змінює налаштування"), remind: L.t("Ставить нагадування"), copy_text: L.t("Копіює"), computer_info: L.t("Дивиться стан комп’ютера"), wait: L.t("Чекає"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
     }
     // повернути файли, як були до відповіді номер at
     function undo(at) {

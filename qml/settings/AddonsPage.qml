@@ -16,13 +16,13 @@ Item {
             on: Addons.slack === "on", state: Addons.busy ? ({ fetch: L.t("Завантажую"), pkgs: L.t("Ставлю програми. Введи пароль, якщо спитає"), link: L.t("Підключаю") })[Addons.phase] ?? ""
                 : Addons.why || (({ on: L.t("Встановлено"), here: L.t("Є на комп’ютері, але вимкнений"), soon: L.t("Скоро вийде"), offline: L.t("Немає зв’язку з GitHub"), busy: L.t("У теці driftline-slack поруч уже лежить щось інше"), "new": L.t("Не встановлено") })[Addons.slack] ?? ""),
             can: Addons.slack === "new" || Addons.slack === "here" },
-        { id: "ai", icon: "spark", name: L.t("Чат зі ШІ"), text: L.t("Вкладка в головному меню. Працює з твоїм ключем OpenAI, Claude чи Gemini або з Ollama на цьому комп’ютері"),
-            on: p.cfg.aiTab, state: !p.cfg.aiTab ? L.t("Вимкнено") : Ai.ready ? L.t("Підключено: ") + Ai.model : L.t("Увімкнено, ключа ще немає"), can: true },
+        { id: "ai", icon: "spark", name: L.t("Чат зі ШІ"), text: L.t("У головному меню й збоку екрана. Працює з твоїм ключем OpenAI, Claude чи Gemini або з Ollama на цьому комп’ютері"),
+            on: p.cfg.aiPlace !== "off", state: p.cfg.aiPlace === "off" ? L.t("Вимкнено") : Ai.ready ? L.t("Підключено: ") + Ai.model : L.t("Увімкнено, ключа ще немає"), can: true },
         { id: "term", icon: "text", name: L.t("Термінал Driftline"), text: L.t("Kitty і fish: слід за курсором, кольори теми, коротке запрошення. Твої налаштування лишаються"),
             on: p.cfg.driftTerm, state: p.cfg.driftTerm ? L.t("Увімкнено") : L.t("Вимкнено"), can: true }
     ]
-    function put(id) { if (id === "slack") Addons.install(); else p.changed(id === "ai" ? "aiTab" : "driftTerm", true) }
-    function drop(id) { if (id === "slack") Addons.remove(); else p.changed(id === "ai" ? "aiTab" : "driftTerm", false) }
+    function put(id) { if (id === "slack") Addons.install(); else if (id === "ai") p.changed("aiPlace", "both"); else p.changed("driftTerm", true) }
+    function drop(id) { if (id === "slack") Addons.remove(); else if (id === "ai") p.changed("aiPlace", "off"); else p.changed("driftTerm", false) }
     function show(id) {
         if (id === "slack") { Addons.open(); p.changed("_away", 0) }
         else if (id === "ai") p.changed("_run", "menu open 9")

@@ -16,7 +16,7 @@ Item {
     function flip(id) {
         if (id === 0) return
         const on = MenuKit.shown(cfg, id); Sfx.play(on ? "off" : "on")
-        if (id === 9) { changed("aiTab", !on); return }
+        if (id === 9) { changed("aiPlace", ({ both: "side", side: "both", island: "off" })[cfg.aiPlace] ?? "island"); return }
         const a = Array.from(cfg.menuHide)
         changed("menuHide", on ? a.concat(id) : a.filter(x => x !== id))
     }
@@ -29,7 +29,7 @@ Item {
 
     Btn {
         anchors.right: parent.right; y: 14; cfg: p.cfg; icon: "restart"; label: L.t("Як було спочатку"); visible: p.touched
-        onClicked: { p.changed("menuOrder", MenuKit.stock.slice()); p.changed("menuHide", []); p.changed("aiTab", true) }
+        onClicked: { p.changed("menuOrder", MenuKit.stock.slice()); p.changed("menuHide", []); if (!MenuKit.shown(p.cfg, 9)) p.flip(9) }
     }
     Repeater {
         model: MenuKit.stock

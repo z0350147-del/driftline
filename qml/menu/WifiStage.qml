@@ -408,7 +408,7 @@ Item {
                 Repeater {
                     model: [[L.t("Інтерфейс"), w.stage.net.iface], [L.t("IP-адреса"), w.stage.net.ip], [L.t("Роутер"), w.stage.net.gw], ["DNS", w.stage.net.dns],
                         [L.t("Швидкість лінка"), w.stage.net.link ? w.stage.net.link + L.t(" Мбіт/с") : ""], [L.t("Пінг до роутера"), w.stage.net.ping ? w.stage.net.ping + L.t(" мс") : ""],
-                        [L.t("Отримано"), w.stage.size(w.stage.net.rx)], [L.t("Надіслано"), w.stage.size(w.stage.net.tx)]]
+                        [L.t("Отримано"), w.stage.size(w.stage.got)], [L.t("Надіслано"), w.stage.size(w.stage.gave)]]
                     Rectangle {
                         id: info
                         required property var modelData

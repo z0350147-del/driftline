@@ -6,6 +6,7 @@ Rectangle {
     id: p
     property var cfg
     property bool canLeave: false
+    property int corner: 0
     property string at: ""
     readonly property string sel: at || Ai.by || "openai"
     readonly property bool typing: visible && (key.activeFocus || Ai.checking)
@@ -28,7 +29,7 @@ Rectangle {
     function go() { if (local) Ai.ask("models", "ollama"); else if (key.text.trim()) { Ai.ask("key", sel, key.text); key.text = "" } }
 
     T { x: 22; y: 20; text: L.t("Хто відповідатиме"); font { pixelSize: 18; bold: true } }
-    Btn { visible: p.canLeave; anchors.right: parent.right; anchors.rightMargin: 16; y: 14; cfg: p.cfg; icon: "back"; label: L.t("До розмови"); onClicked: p.leave() }
+    Btn { visible: p.canLeave; anchors.right: parent.right; anchors.rightMargin: 16 + p.corner; y: 14; cfg: p.cfg; icon: "back"; label: L.t("До розмови"); onClicked: p.leave() }
     Row {
         x: 20; y: 60; spacing: 10
         Repeater {

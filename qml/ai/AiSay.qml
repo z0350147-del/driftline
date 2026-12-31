@@ -34,6 +34,7 @@ Item {
         const l = [], part = (name, k) => { const x = done.filter(d => k.indexOf(d.kind) >= 0); if (x.length) l.push(name + names(x)) }
         if (did.some(d => d.kind === "screen")) l.push(L.t("Дивився на екран"))
         const ran = did.filter(d => d.kind === "run"); if (ran.length) l.push(L.t("Виконано: ") + names(ran))
+        const set = did.filter(d => d.kind === "setting"); if (set.length) l.push(L.t("Налаштував: ") + set.map(d => d.path).join(", "))
         for (const [kind, name] of [["click", L.t("Клацнув: ")], ["scroll", L.t("Прогорнув: ")], ["type", L.t("Надрукував: ")], ["keys", L.t("Натиснув: ")]]) { const x = did.filter(d => d.kind === kind); if (x.length) l.push(name + x.map(d => d.path).join(", ")) }
         if (undone) l.push(L.t("Повернуто, як було: ") + names(done))
         else { part(L.t("Змінено: "), ["edit", "new"]); part(L.t("Перенесено: "), ["move"]); part(L.t("Видалено: "), ["delete"]) }

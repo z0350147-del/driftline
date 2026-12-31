@@ -16,7 +16,11 @@ Scope {
     property var usage: ({})
     property int unsaved: 0
     property string day: Qt.formatDate(new Date(), "yyyy-MM-dd")
-    property var hist: ({ cpu: [], gpu: [], ram: [], disk: [], temp: [], down: [], up: [] })
+    readonly property int historySize: 120
+    property real measuredAt: 0
+    property int period: 250       // мс між двома останніми замірами: стільки графік їде на один крок
+    property var hist: ({ cpu: new Array(historySize).fill(0), gpu: new Array(historySize).fill(0), ram: new Array(historySize).fill(0), disk: new Array(historySize).fill(0), temp: new Array(historySize).fill(0), down: new Array(historySize).fill(0), up: new Array(historySize).fill(0) })
+    property int revision: 0
     readonly property var wx: s.wx
     readonly property var apps: Object.entries(usage).sort((a, b) => b[1] - a[1])
     readonly property real total: apps.reduce((n, a) => n + a[1], 0)
@@ -24,6 +28,8 @@ Scope {
     function span(sec) { const m = Math.floor(sec / 60); return (m >= 60 ? Math.floor(m / 60) + L.t(" год ") : "") + m % 60 + L.t(" хв") }
     function appName(id) { return DesktopEntries.heuristicLookup(id)?.name ?? id.split(".").pop() }
     function value(k) { return k === "temp" ? s.cpuTemp / 100 : s[k] }
+    // копія: той самий масив прив'язки не вважали б зміною
+    function history(k) { h.revision; return (h.hist[k] ?? []).slice() }
     function label(k) { return k === "temp" ? s.cpuTemp + "°" : k === "gpu" && !s.gpuOn ? "—" : Math.round(s[k] * 100) + "%" }
     function detail(k) { return k === "cpu" ? s.deg(s.cpuTemp) : k === "gpu" ? s.deg(s.gpuTemp) : k === "ram" ? s.ramText : k === "disk" ? s.diskText : s.cpuTemp > 75 ? L.t("Гаряче") : L.t("Норма") }
     function power(id) {
@@ -34,9 +40,15 @@ Scope {
     Connections {
         target: h.s
         function onMeasured() {
-            const n = {}
-            for (const k in h.hist) n[k] = h.hist[k].concat(k === "down" || k === "up" ? h.s[k] : h.value(k)).slice(-40)
-            h.hist = n
+            const t = Date.now()
+            h.period = Math.max(100, Math.min(2500, t - h.measuredAt))
+            h.measuredAt = t
+            for (const k in h.hist) {
+                const v = k === "down" || k === "up" ? h.s[k] : h.value(k)
+                h.hist[k].shift()
+                h.hist[k].push(Number.isFinite(v) ? v : 0)
+            }
+            h.revision++
         }
     }
     FileView {

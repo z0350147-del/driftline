@@ -8,6 +8,8 @@ Item {
     id: n
     property var cfg
     property var s
+    property int corner: 0      // місце вгорі праворуч під хрестик бічного вікна
+    property var host: null     // бічне вікно не має свого голосу: говорить і слухає вкладка в меню
     width: 880; height: 380
     property bool setup: false
     property var attached: []
@@ -24,10 +26,10 @@ Item {
     // меню закрили: розмова триває, а що відбувається, показує острів
     onVoiceChanged: if (voice === "" && brain.running) warm.restart()
     // що зараз із голосом: живий (Gemini Live) чи по кроках
-    readonly property string mood: Ai.voiceLive ? (({ listen: "listen", speak: "speak", work: "work" })[Ai.vstate] ?? "wait") : voice
-    onMoodChanged: if (!visible) tell()
+    readonly property string mood: Ai.voiceLive ? (({ listen: "listen", speak: "speak", work: "work" })[Ai.vstate] ?? "wait") : host ? host.voice : voice
+    onMoodChanged: if (!host && !visible) tell()
     Connections {
-        target: Ai
+        target: Ai; enabled: !n.host
         function onLiveFailed() { n.uploadError = L.t("Живий голос зараз недоступний, слухаю по-старому"); if (Ai.handed) { const t = Ai.handed; Ai.handed = null; onRequested(t) } else n.listen() }
         // покликали на ім'я й одразу попросили, а живої розмови немає
         function onRequested(t) { ear.running = false; n.voice = "work"; n.heard(t) }
@@ -81,8 +83,9 @@ Item {
     readonly property string wav: Quickshell.env("XDG_RUNTIME_DIR") + "/driftline-ask.wav"
     property string voice: ""       // "listen" слухає, "work" розпізнає, "wait" чекає відповідь, "speak" говорить
     property bool loud: false       // є чим говорити; без цього це просто диктування
-    Process { id: can; running: true; command: ["python3", Quickshell.shellPath("scripts/say.py"), "--check", Ai.by]; onExited: code => n.loud = code === 0 }
+    Process { id: can; running: !n.host; command: ["python3", Quickshell.shellPath("scripts/say.py"), "--check", Ai.by]; onExited: code => n.loud = code === 0 }
     function mic(called) {
+        if (host) { host.mic(called); return }
         if (Ai.voiceLive) Ai.hangup("")
         else if (voice !== "") hush()
         else { uploadError = ""; if (!Ai.talkStart(n.cfg.voiceLang && n.cfg.voiceLang !== "auto" ? n.cfg.voiceLang : n.cfg.lang || "en", called === true)) listen() }
@@ -109,7 +112,7 @@ Item {
         voice = "speak"; mouth.words = m.content; mouth.stdinEnabled = true; mouth.running = true
         ear.over = true; ear.running = true      // чекаємо, чи не перебиють
     }
-    Connections { target: Ai; function onAnswered() { Qt.callLater(n.answer) } }
+    Connections { target: Ai; enabled: !n.host; function onAnswered() { Qt.callLater(n.answer) } }
     Process {
         id: ear
         property bool over: false
@@ -224,12 +227,12 @@ Item {
         }
     }
 
-    AiSetup { id: keys; x: 242; cfg: n.cfg
+    AiSetup { id: keys; x: 242; corner: n.corner; cfg: n.cfg
         visible: opacity > 0; enabled: n.joining; opacity: n.joining ? 1 : 0; scale: n.joining ? 1 : 0.96; transformOrigin: Item.BottomLeft
         Behavior on opacity { enabled: n.visible; NumberAnimation { duration: 220 } }
         Behavior on scale { enabled: n.visible; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } canLeave: Ai.ready; onLeave: n.setup = false; onOpened: url => { n.s.open = false; n.s.save("_link", url) } }
 
-    AiFolder { id: pick; x: 242; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() } onPicked: d => { Ai.give(d); visible = false; n.land() } }
+    AiFolder { id: pick; x: 242; corner: n.corner; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() } onPicked: d => { Ai.give(d); visible = false; n.land() } }
 
     // ── чат ──
     Rectangle {
@@ -266,7 +269,7 @@ Item {
         }
         Flickable {
             id: flick
-            x: 18; y: 12; width: 602; height: parent.height - 24 - box.height - (free.visible ? 26 : 0); clip: true; boundsBehavior: Flickable.StopAtBounds
+            x: 18; y: n.corner ? 52 : 12; width: 602; height: parent.height - y - 12 - box.height - (free.visible ? 26 : 0); clip: true; boundsBehavior: Flickable.StopAtBounds
             contentHeight: talk.height + 12
             Item { id: foot; property bool stick: true; function snap() { stick = true; flick.contentY = Math.max(0, flick.contentHeight - flick.height) } }
             // нижній край тримаємо на виду, доки людина сама не прокрутила вгору
