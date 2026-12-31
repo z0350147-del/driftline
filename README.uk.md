@@ -36,6 +36,7 @@
 | ![Еквалайзер](docs/music.jpg) | ![Теми](docs/themes.jpg) |
 | Еквалайзер | Теми |
 | ![Редактор віджетів](docs/editor.jpg) | ![Знімок](docs/capture.jpg) |
+| ![Нотатки](docs/notes.jpg) | ![Довідка](docs/guide.jpg) |
 | Редактор віджетів | Знімок |
 
 ## Встановлення

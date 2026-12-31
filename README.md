@@ -37,6 +37,7 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 | ![Equalizer](docs/music.jpg) | ![Themes](docs/themes.jpg) |
 | Equalizer | Themes |
 | ![Widget editor](docs/editor.jpg) | ![Capture](docs/capture.jpg) |
+| ![Notes](docs/notes.jpg) | ![Guide](docs/guide.jpg) |
 | Widget editor | Capture |
 
 ## Install
