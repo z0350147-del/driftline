@@ -29,7 +29,7 @@ Singleton {
     property string pile: ""
     property int edge: 0            // скільки щаблів ще проступає на краю
     property bool over: false       // модель закінчила, лишилось додрукувати
-    property bool spoken: false      // говоримо голосом: відповідь коротка, бо її читають уголос
+    property string spoken: ""       // говоримо голосом (мова панелі): відповідь коротка, бо її читають уголос
     property bool sending: false    // щойно надіслали: репліка вистрибує
     property var pending: []        // розмови з наступними повідомленнями; після відповіді запускаємо їх самі
     property bool checking: false   // перевіряємо ключ або питаємо моделі

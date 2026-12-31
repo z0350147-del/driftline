@@ -272,17 +272,17 @@ def message(who, item):
     return {"role": role, "content": parts}
 
 
-SPOKEN = " The user is talking to you by voice and your reply is read aloud: answer in the same language, in a few short sentences of plain speech, with no lists, markdown, code or links unless asked."
+SPOKEN = " The user is talking to you by voice and your reply is read aloud: answer in %s unless the user clearly speaks or asks for another language, in a few short sentences of plain speech, with no lists, markdown, code or links unless asked. The words come from speech recognition: if something sounds garbled, guess the meaning from the conversation or ask to repeat."
 
 
-def chat(who, key, model, talk, where, may, spoken=False):
+def chat(who, key, model, talk, where, may, spoken=""):
     talk = [message(who, m) for m in talk]
     root = None
     if where:
         root = aifiles.folder(where)
         if not root: return say(error="nodir")
     hands = aifiles.Hands(root, may, ask, shoot); T = aifiles.TOOLS
-    system = SYSTEM + HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.") + (SPOKEN if spoken else "")
+    system = SYSTEM + HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.") + (SPOKEN % {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(spoken, "English") if spoken else "")
     if who == "claude":
         body = {"model": model, "max_tokens": 64000, "stream": True, "system": system, "cache_control": {"type": "ephemeral"}, "messages": talk}
         if model in FALLBACK: body["fallbacks"] = "default"
