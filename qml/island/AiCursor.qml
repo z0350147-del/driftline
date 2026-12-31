@@ -1,16 +1,15 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
-import QtQuick.Shapes
 import qs.qml.core
 import qs.qml.ai
 
-// курсор ШІ: власний, не рухає твій. Звичайна стрілка кольору того, хто відповідає, з його ім'ям
+// курсор ШІ: власний, не рухає твій. Вигляд із налаштувань (AiArrow)
 PanelWindow {
     id: w
+    property var cfg
     property var at: false
     property bool up: false
-    readonly property color tone: ({ claude: "#d97757", gemini: "#4285f4", openai: "#10a37f", ollama: "#8e8e93" })[Ai.by] ?? "#8e8e93"
     screen: Quickshell.screens.find(s => s.name === at?.mon) ?? Quickshell.screens[0]
     visible: up
     anchors { top: true; bottom: true; left: true; right: true }
@@ -37,16 +36,6 @@ PanelWindow {
         id: tip
         Behavior on x { NumberAnimation { duration: 460; easing.type: Easing.InOutCubic } }
         Behavior on y { NumberAnimation { duration: 460; easing.type: Easing.InOutCubic } }
-        Shape {
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: w.tone; strokeColor: "#ffffff"; strokeWidth: 1.6; joinStyle: ShapePath.RoundJoin
-                PathSvg { path: "M 0 0 L 0 25 L 6.5 19 L 11 29 L 15.5 27 L 11 17.5 L 19.5 17.5 Z" }
-            }
-        }
-        Rectangle {
-            x: 17; y: 27; width: tag.implicitWidth + 16; height: 21; radius: 7; color: w.tone
-            T { id: tag; anchors.centerIn: parent; text: Ai.who[Ai.by]?.name ?? "AI"; color: "#ffffff"; font { pixelSize: 12; bold: true } }
-        }
+        AiArrow { cfg: w.cfg }
     }
 }

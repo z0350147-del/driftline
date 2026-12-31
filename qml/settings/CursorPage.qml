@@ -9,7 +9,11 @@ Item {
     signal changed(string key, var value)
     readonly property int tall: 456
     height: tall
+    property bool ai: false      // твій курсор чи курсор ШІ
+    onVisibleChanged: if (!visible) ai = false
+    AiCursorPick { y: 152; width: 808; cfg: p.cfg; visible: opacity > 0; opacity: p.ai ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 220 } } onChanged: (k, v) => p.changed(k, v) }
     Grid {
+        visible: opacity > 0; opacity: p.ai ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 220 } }
         y: 152; columns: 5; spacing: 8
         Repeater {
             model: Cursors.list
@@ -45,10 +49,37 @@ Item {
     ClippingRectangle {
         width: 808; height: 140; radius: 24; color: "#141019"
         Image { anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900; source: Thumbs.url(p.cfg.wallpaper); opacity: 0.85 }
-        Rectangle { x: 14; y: 14; width: tip.implicitWidth + 28; height: 32; radius: 16; color: "#b3000000"
+        // курсор ШІ сам ходить по шпалері: так його й буде видно
+        AiArrow {
+            id: demo
+            visible: p.ai; cfg: p.cfg; x: 90; y: 66
+            SequentialAnimation { running: demo.visible && p.visible; loops: Animation.Infinite
+                ParallelAnimation { NumberAnimation { target: demo; property: "x"; to: 420; duration: 700; easing.type: Easing.InOutCubic } NumberAnimation { target: demo; property: "y"; to: 30; duration: 700; easing.type: Easing.InOutCubic } }
+                PauseAnimation { duration: 500 }
+                ParallelAnimation { NumberAnimation { target: demo; property: "x"; to: 640; duration: 600; easing.type: Easing.InOutCubic } NumberAnimation { target: demo; property: "y"; to: 80; duration: 600; easing.type: Easing.InOutCubic } }
+                PauseAnimation { duration: 500 }
+                ParallelAnimation { NumberAnimation { target: demo; property: "x"; to: 90; duration: 800; easing.type: Easing.InOutCubic } NumberAnimation { target: demo; property: "y"; to: 66; duration: 800; easing.type: Easing.InOutCubic } }
+                PauseAnimation { duration: 400 }
+            }
+        }
+        Row {
+            anchors { right: parent.right; top: parent.top; margins: 14 } spacing: 6
+            Repeater {
+                model: [[false, L.t("Твій курсор")], [true, L.t("Курсор ШІ")]]
+                Rectangle {
+                    id: seg
+                    required property var modelData
+                    readonly property bool sel: p.ai === modelData[0]
+                    width: sw.implicitWidth + 28; height: 32; radius: 16; color: sel ? p.cfg.color1 : "#b3000000"; Behavior on color { ColorAnimation { duration: 160 } }
+                    T { id: sw; anchors.centerIn: parent; text: seg.modelData[1]; color: seg.sel ? Theme.bg : "#ffffff"; font { pixelSize: 12; bold: true } }
+                    MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); p.ai = seg.modelData[0] } }
+                }
+            }
+        }
+        Rectangle { visible: !p.ai; x: 14; y: 14; width: tip.implicitWidth + 28; height: 32; radius: 16; color: "#b3000000"
             T { id: tip; anchors.centerIn: parent; text: L.t("Наведи сюди й подивись на нього в ділі"); color: "#ffffff"; font.pixelSize: 12 } }
         Row {
-            x: 14; y: 74; spacing: 8
+            visible: !p.ai; x: 14; y: 74; spacing: 8
             Repeater {
                 model: [[L.t("Кнопка"), Qt.PointingHandCursor], [L.t("Текст"), Qt.IBeamCursor], [L.t("Тягнути"), Qt.OpenHandCursor], [L.t("Чекати"), Qt.BusyCursor], [L.t("Рухати"), Qt.SizeAllCursor], [L.t("Розмір"), Qt.SizeHorCursor], [L.t("Не можна"), Qt.ForbiddenCursor]]
                 Rectangle {

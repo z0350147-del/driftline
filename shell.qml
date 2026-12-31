@@ -430,6 +430,10 @@ ShellRoot {
             property int cursorSize: 24
             property int cursorHide: 0
             property bool cursorTyping: false
+            property string aiCursorShape: "arrow"
+            property string aiCursorColor: "auto"
+            property real aiCursorSize: 1
+            property bool aiCursorName: true
             property bool driftTerm: false
             property bool aiTab: true           // вкладка «ШІ» в меню
             property var menuOrder: [0, 1, 2, 3, 8, 9, 4]   // порядок вкладок меню, див. MenuKit
@@ -733,7 +737,7 @@ ShellRoot {
     Capture { id: snapper; cfg: root.theme; locker: locker; tools: toolsKit; onChanged: (k, v) => root.save(k, v) }
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
-    AiCursor {}
+    AiCursor { cfg: root.theme }
     AiAskFloat { cfg: root.theme; shown: !(root.open && dash.tab === 9) }
     LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
     LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: { hello.active = false; Screens.fresh = false } } }

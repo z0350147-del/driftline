@@ -1463,5 +1463,16 @@
 "Натиснув:": "Pressed:",
 "Живий голос зараз недоступний, слухаю по-старому": "Live voice is unavailable right now, listening the old way",
 "Розмова голосом": "Voice chat",
-"Працюю…": "Working…"
+"Працюю…": "Working…",
+"Гортає": "Scrolling",
+"Прогорнути": "Scroll",
+"Прогорнув:": "Scrolled:",
+"Стрілка": "Arrow",
+"Гостра": "Sharp",
+"М’яка": "Soft",
+"Як у того, хто відповідає": "Match who answers",
+"Розмір і підпис": "Size and label",
+"Показувати ім’я": "Show name",
+"Твій курсор": "Your cursor",
+"Курсор ШІ": "AI cursor"
 }

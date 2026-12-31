@@ -136,7 +136,7 @@ Rectangle {
         Flickable {
             id: list
             y: view.bodyY - 10; width: 808; height: parent.height - y; clip: true; boundsBehavior: Flickable.StopAtBounds
-            visible: view.rows.length > 0
+            visible: view.rows.length > 0 && !(view.page === 20 && view.query === "" && cursors.ai)      // рядки про твій курсор
             contentHeight: col.height + 14
             // список перебудовується лише коли справді змінились пункти, а не значення
             property string sig: JSON.stringify(view.rows)

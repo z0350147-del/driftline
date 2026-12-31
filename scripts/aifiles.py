@@ -1,6 +1,8 @@
 # руки чату зі ШІ: файли, команди, екран. Усе, що виходить за межі «прочитати у вибраній теці», спершу дозволяє людина.
 # «Не питати знову» діє лише в тій розмові, де його натиснули. Попередній вміст змінених і видалених файлів лягає в копію
+import contextlib
 import base64, difflib, fnmatch, hashlib, json, os, re, shutil, signal, stat, subprocess, tempfile, time
+import vptr
 
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "driftline")
 UNDO = os.path.join(STATE, "ai-undo")
@@ -302,24 +304,41 @@ class Hands:
         return w
 
     def click(self, x, y, what, button="left"):
-        code = {"left": "0xC0", "right": "0xC1", "middle": "0xC2", "double": "0xC0"}.get(button)
-        if not code: raise No("button is left, right, middle or double.")
+        real = {"left": "left", "right": "right", "middle": "middle", "double": "left"}.get(button)
+        if not real: raise No("button is left, right, middle or double.")
         if not self.view: raise No("Call see_screen first: coordinates are pixels of that screenshot.")
         name, mx, my, k, w, h = self.view
         spot = self.find(self.shot, what) if self.find else None
         if spot is False: raise No("That is not visible on the screen right now. Look again with see_screen; scroll or open the right place first.")
         px, py = (spot[0] / 1000 * w, spot[1] / 1000 * h) if spot else (x / self.grid * w, y / self.grid * h) if self.grid else (x / k, y / k)
         if not (0 <= px < w and 0 <= py < h): raise No("That point is outside the screenshot.")
-        if not shutil.which("ydotool") or not os.access("/dev/uinput", os.W_OK): raise No("Clicking needs the ydotool package and access to /dev/uinput. Tell the user.")
         self.screen_ready()
         # курсор ШІ стає на місце ще до питання: видно, куди саме він хоче клацнути
         self.point({"mon": name, "x": round(px), "y": round(py)})
         if not self.gate("input", name, [["→", 0, plain(what)[:200]], [" ", 0, f"{button} · {round(px)}, {round(py)}"]], {"input": True}, show="click"):
             self.point(False); return NAY, None
         self.shoot(True)
-        try: self.screen_ready(); press(mx + px, my + py, code, 2 if button == "double" else 1)
+        try: self.screen_ready(); press(mx + px, my + py, real, 2 if button == "double" else 1)
         finally: self.shoot(False)
         return self.after("Clicked."), {"kind": "click", "path": plain(what)[:80]}
+
+    def scroll(self, x, y, amount):
+        if not self.view: raise No("Call see_screen first: coordinates are pixels of that screenshot.")
+        name, mx, my, k, w, h = self.view
+        px, py = (x / self.grid * w, y / self.grid * h) if self.grid else (x / k, y / k)
+        if not (0 <= px < w and 0 <= py < h): raise No("That point is outside the screenshot.")
+        if not amount or abs(amount) > 30: raise No("amount is from -30 to 30 wheel notches, not zero.")
+        self.screen_ready()
+        self.point({"mon": name, "x": round(px), "y": round(py)})
+        way = "down" if amount > 0 else "up"
+        if not self.gate("input", name, [["→", 0, f"{way} × {abs(amount)}"]], {"input": True}, show="scroll"):
+            self.point(False); return NAY, None
+        self.shoot(True)
+        try:
+            self.screen_ready()
+            with pointer(mx + px, my + py) as p: p.scroll(amount)
+        finally: self.shoot(False)
+        return self.after("Scrolled."), {"kind": "scroll", "path": way}
 
     def into(self, lines, show):
         """Дозвіл на клавіші в активному вікні. Термінал виконує все набране, тому там питаємо щоразу."""
@@ -374,19 +393,25 @@ def paste(text, term):
         back = ["wl-copy", "-t", kind] if had and had.returncode == 0 else ["wl-copy", "--clear"]
         subprocess.run(back, input=had.stdout if had else b"", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
 
-def press(x, y, code, times):
-    """Клац у точці екрана. Курсор людини стрибає туди на мить і вертається."""
+@contextlib.contextmanager
+def pointer(x, y):
+    """Мишка в точці екрана. Курсор людини стрибає туди на мить і вертається."""
     was = hypr_json("cursorpos")
-    sock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "driftline-ydo")
-    env = dict(os.environ, YDOTOOL_SOCKET=sock)
-    d = subprocess.Popen(["ydotoold", "--socket-path=" + sock, "--socket-perm=0600"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try: p = vptr.Pointer()
+    except OSError: raise No("The mouse cannot be driven on this system. Tell the user.")
+    move = lambda x, y: dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (x, y))
     try:
-        time.sleep(0.6)       # щоб композитор побачив новий пристрій
-        dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (x, y)); time.sleep(0.05)
-        for _ in range(times): subprocess.run(["ydotool", "click", code], env=env, capture_output=True, timeout=5, check=True); time.sleep(0.08)
-        if "x" in was: dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (was["x"], was["y"]))
+        move(x, y); time.sleep(0.05); p.nudge(); time.sleep(0.12)      # вікно має встигнути помітити курсор
+        yield p
+        time.sleep(0.25)      # і обробити натиск, доки курсор ще над ним
     finally:
-        d.terminate(); d.wait(5)
+        if "x" in was: move(was["x"], was["y"]); p.nudge()
+        p.close()
+
+def press(x, y, button, times):
+    with pointer(x, y) as p:
+        for _ in range(times):
+            p.button(button, True); time.sleep(0.06); p.button(button, False); time.sleep(0.09)
 
 
 class Picture(str):
@@ -500,6 +525,7 @@ P = {"type": "string", "description": "Path inside the working folder, or a full
 TOOLS = [
     ("see_screen", "Take a screenshot and look at it. Use it when the user asks about what is on their screen.", {"monitor": {"type": "string", "description": "Monitor name. Leave out for the one in use."}}, []),
     ("click", "Click on the screen. x and y are pixels of the last see_screen picture. The user is asked first.", {"x": {"type": "integer", "description": "Horizontal pixel."}, "y": {"type": "integer", "description": "Vertical pixel."}, "what": {"type": "string", "description": "Exactly what to click, with its visible text and where it is, e.g. the chat named Anna in the chat list on the left. It is searched for on the picture."}, "button": {"type": "string", "description": "left (default), right, middle or double."}}, ["x", "y", "what"]),
+    ("scroll", "Scroll with the mouse wheel over a point, to see more of a list or page. x and y as for click. The user is asked first.", {"x": {"type": "integer", "description": "Horizontal."}, "y": {"type": "integer", "description": "Vertical."}, "amount": {"type": "integer", "description": "Wheel notches: positive scrolls down, negative up, usually 3 to 10."}}, ["x", "y", "amount"]),
     ("type_text", "Type text into the focused window of the user, any language. The user is asked first.", {"text": {"type": "string", "description": "What to type."}}, ["text"]),
     ("press_keys", "Press a key or a shortcut in the focused window, e.g. Return, ctrl+t, alt+Left. The user is asked first.", {"keys": {"type": "string", "description": "The keys."}}, ["keys"]),
     ("run_command", f"Run a bash command in the working folder and get its output. It has no terminal, so nothing can ask for input, and it is stopped after {WAIT} seconds. To open a program that keeps running, end the command with &.", {"command": {"type": "string", "description": "The command."}}, ["command"]),
@@ -517,8 +543,8 @@ def tools(grid=None):
     """Той самий список, але клац описаний у тих координатах, які розуміє модель."""
     if not grid: return TOOLS
     def fix(t):
-        if t[0] != "click": return t
-        return (t[0], f"Click on the screen. x and y are from 0 to {grid} across the width and height of the last see_screen picture. The user is asked first.",
+        if t[0] not in ("click", "scroll"): return t
+        return (t[0], t[1].replace("x and y as for click.", "") + f" x and y are from 0 to {grid} across the width and height of the last see_screen picture.",
                 dict(t[2], x={"type": "integer", "description": f"0 is the left edge, {grid} the right."}, y={"type": "integer", "description": f"0 is the top, {grid} the bottom."}), t[3])
     return [fix(t) for t in TOOLS]
 

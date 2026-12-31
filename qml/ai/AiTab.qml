@@ -83,7 +83,7 @@ Item {
     function mic() {
         if (Ai.voiceLive) Ai.hangup("")
         else if (voice !== "") hush()
-        else { uploadError = ""; if (!Ai.talkStart(n.cfg.lang || "en")) listen() }
+        else { uploadError = ""; if (!Ai.talkStart(n.cfg.voiceLang && n.cfg.voiceLang !== "auto" ? n.cfg.voiceLang : n.cfg.lang || "en")) listen() }
     }
     function listen() { voice = "listen"; ear.over = false; ear.running = true; if (!can.running) can.running = true; warm.stop(); brain.running = Ai.by !== "gemini" }
     // під час розмови модель лишається в пам'яті: розпізнає вдвічі швидше
