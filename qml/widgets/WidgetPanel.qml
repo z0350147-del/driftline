@@ -13,7 +13,7 @@ Rectangle {
     property bool adding: false
     property bool on: false         // панель показано
     property string mode: "add"     // вміст міняється лише поки панель видно, тож не блимає під час закриття
-    readonly property bool typing: find.activeFocus || words.activeFocus
+    readonly property bool typing: find.activeFocus || words.activeFocus || code.activeFocus
     signal add(string type, string look)
     signal look(string look)
     signal pulled(var o, var at)    // at у координатах панелі
@@ -200,6 +200,63 @@ Rectangle {
                     Timer { id: later; interval: 500; onTriggered: if (p.board.find(words.who)) p.board.patch(words.who, { text: words.text }) }
                     Text { visible: !words.text; anchors.verticalCenter: parent.verticalCenter; width: parent.width; elide: Text.ElideRight; text: WidgetKit.words[p.kind] ?? ""; color: "#80ffffff"; font.pixelSize: 14 }
                 }
+            }
+            // скрипт «Консолі»: зберігається лише кнопкою, щоб недописана команда не виконалась під час набору
+            Column {
+                visible: p.kind === "console"; width: parent.width; spacing: 8
+                Flow {
+                    width: parent.width; spacing: 6
+                    Repeater {
+                        model: WidgetKit.scripts
+                        EditKnob { required property var modelData; cfg: p.cfg; label: modelData[0]; on: code.text === modelData[1]; onClicked: code.text = modelData[1] }
+                    }
+                }
+                Rectangle {
+                    width: parent.width; height: Math.max(96, Math.min(180, p.room - 620)); radius: 18; color: "#1c1c1e"; border { width: code.activeFocus ? 2 : 0; color: p.cfg.color1 }
+                    Flickable {
+                        id: paper
+                        anchors.fill: parent; anchors.margins: 12; clip: true; contentWidth: width; contentHeight: code.height; boundsBehavior: Flickable.StopAtBounds
+                        TextEdit {
+                            id: code
+                            width: paper.width; height: Math.max(implicitHeight, paper.height)
+                            color: "#ffffff"; wrapMode: TextEdit.WrapAnywhere; textFormat: TextEdit.PlainText; selectByMouse: true; font { family: "monospace"; pixelSize: 12 }
+                            function source() { return p.kept?.type === "console" ? p.kept.text || WidgetKit.scripts[0][1] : "" }
+                            readonly property string saved: source()
+                            readonly property bool fresh: text !== saved
+                            readonly property string who: p.id
+                            property string shown: ""
+                            // source(), а не saved: під час зміни віджета прив'язка може ще не оновитись
+                            function load() { if (who !== shown || !activeFocus) { shown = who; text = source() } }
+                            onWhoChanged: load()
+                            onSavedChanged: load()
+                            function store() {
+                                if (!p.board.find(shown)) return
+                                if (fresh) p.board.patch(shown, { text: text.slice(0, 4000) })
+                                else Consoles.run(saved, p.kept?.every ?? 30)
+                            }
+                            onCursorRectangleChanged: {
+                                const r = cursorRectangle
+                                if (r.y < paper.contentY) paper.contentY = r.y
+                                else if (r.y + r.height > paper.contentY + paper.height) paper.contentY = r.y + r.height - paper.height
+                            }
+                            Keys.onPressed: e => {
+                                if (e.key === Qt.Key_Escape) p.leave()
+                                else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && e.modifiers & Qt.ControlModifier) store()
+                                else return
+                                e.accepted = true
+                            }
+                        }
+                    }
+                }
+                Row {
+                    spacing: 6
+                    Text { width: 84; height: 36; leftPadding: 6; verticalAlignment: Text.AlignVCenter; text: L.t("Оновлювати"); color: "#99ffffff"; elide: Text.ElideRight; font.pixelSize: 12 }
+                    Repeater {
+                        model: [[5, L.t("5 с")], [30, L.t("30 с")], [60, L.t("1 хв")], [300, L.t("5 хв")]]
+                        EditKnob { required property var modelData; cfg: p.cfg; label: modelData[1]; on: (p.kept?.every ?? 30) === modelData[0]; onClicked: p.board.patch(p.id, { every: modelData[0] }) }
+                    }
+                }
+                Act { width: parent.width; icon: code.fresh ? "play" : "restart"; label: code.fresh ? L.t("Зберегти й запустити") : L.t("Запустити ще раз"); onClicked: code.store() }
             }
             Rectangle {
                 width: parent.width; height: 48; radius: 24; color: "#1c1c1e"

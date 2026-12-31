@@ -13,7 +13,7 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 ## What is inside
 
 - **Island** at the top: workspaces, clock, weather, music. It opens into quick settings, calendar, weather, notifications and power.
-- **Widgets**: 142 looks for clocks, players, lyrics, system meters, dot boards, weather, notes, a focus timer, the Moon and more, plus 13 ready-made desktops and 12 lock screens. Drag them, resize them, put them on the desktop or the lock screen. Right-click the desktop for a quick menu.
+- **Widgets**: 145 looks for clocks, players, lyrics, system meters, dot boards, weather, notes, a console for your own scripts, a focus timer, the Moon and more, plus 13 ready-made desktops and 12 lock screens. Drag them, resize them, put them on the desktop or the lock screen. Right-click the desktop for a quick menu.
 - **Lock screen editor**: move, resize, recolour or hide any part of it, on both the first screen and the password screen.
 - **Light under load**: when a game or a render keeps the computer busy, moving widgets freeze and give the power back.
 - **Any screen, any number of them**: smaller on a laptop, normal on a big monitor. Every monitor gets its own island, dock and widgets, and the menu opens where you are.

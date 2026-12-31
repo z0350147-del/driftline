@@ -31,6 +31,7 @@ Singleton {
         { id: "system", name: L.t("Уся система"), cat: 2, looks: [["rings", L.t("Кільця"), 230, 230, true], ["bars", L.t("Смужки"), 320, 206], ["text", L.t("Термінал"), 320, 208]] },
         { id: "battery", name: L.t("Заряд пристроїв"), cat: 2, looks: [["list", L.t("Список"), 300, 180], ["ring", L.t("Кільце"), 170, 170, true]] },
         { id: "spaces", name: L.t("Робочі столи"), cat: 2, looks: [["dots", L.t("Крапки"), 320, 60], ["grid", L.t("Плитка"), 240, 160], ["big", L.t("Номер"), 150, 150]] },
+        { id: "console", name: L.t("Консоль"), cat: 2, looks: [["term", L.t("Термінал"), 380, 240], ["wide", L.t("Широкий"), 640, 220], ["status", L.t("Статус"), 300, 190]] },
         { id: "weather", name: L.t("Погода"), cat: 3, looks: [["now", L.t("Зараз"), 300, 150], ["big", L.t("Велика"), 700, 260], ["chip", L.t("Плашка"), 280, 88], ["hours", L.t("По годинах"), 420, 160], ["days", L.t("По днях"), 300, 230]] },
         { id: "wellbeing", name: L.t("Час за комп’ютером"), cat: 3, looks: [["list", L.t("Список"), 360, 270], ["ring", L.t("Кільце"), 220, 220, true], ["columns", L.t("Стовпчики"), 340, 200]] },
         { id: "power", name: L.t("Вимкнення і сон"), cat: 3, looks: [["row", L.t("Ряд"), 300, 110], ["grid", L.t("Квадрат"), 180, 180], ["column", L.t("Стовпчик"), 84, 290]] },
@@ -50,9 +51,17 @@ Singleton {
     ]
     readonly property var meters: [["ring", L.t("Кільце"), 170, 170], ["chip", L.t("Плашка"), 280, 88], ["wave", L.t("Вода"), 170, 170, true], ["graph", L.t("Графік"), 270, 130], ["bar", L.t("Смужка"), 270, 90]]
     // з чим можна взаємодіяти поза редактором
-    readonly property var hot: ["player", "power", "agenda", "focus", "volume", "toggles", "spaces", "water", "photo", "apps"]
-    // чого на замку бути не може: там кнопки не діють, а сповіщення бачив би будь-хто
-    readonly property var deskOnly: ["power", "toggles", "spaces", "apps", "notifs"]
+    readonly property var hot: ["player", "power", "agenda", "focus", "volume", "toggles", "spaces", "water", "photo", "apps", "console"]
+    // чого на замку бути не може: там кнопки не діють, а сповіщення й вивід скриптів бачив би будь-хто
+    readonly property var deskOnly: ["power", "toggles", "spaces", "apps", "notifs", "console"]
+    // готові скрипти «Консолі»: [кнопка, скрипт]. Перший рядок «# …» стає заголовком віджета,
+    // а рядки «назва: значення» вигляд «Статус» позначає кольором
+    readonly property var scripts: [
+        ["SSH", "# SSH\ns=ssh; systemctl cat sshd >/dev/null 2>&1 && s=sshd\necho \"$s: $(systemctl is-active $s)\"\necho \"" + L.t("порт 22") + ": $(ss -Hltn 'sport = :22' | grep -q . && echo open || echo closed)\"\necho \"" + L.t("підключень") + ": $(ss -Htn state established 'sport = :22' | wc -l)\""],
+        [L.t("Сервер"), "# " + L.t("Сервер") + "\nh=user@example.com\nif r=$(ssh -o BatchMode=yes -o ConnectTimeout=5 \"$h\" uptime -p 2>&1); then\n  echo \"$h: online\"\nelse\n  echo \"$h: offline\"\nfi\necho \"$r\""],
+        [L.t("Служби"), "# " + L.t("Служби") + "\nfor s in sshd NetworkManager bluetooth docker; do\n  echo \"$s: $(systemctl is-active $s)\"\ndone"],
+        [L.t("Порти"), "# " + L.t("Порти") + "\nss -Hltn | awk '{print $4}' | sort -u | head -n 10"]
+    ]
     // віджети зі своїм текстом: підказка для поля в редакторі
     readonly property var words: ({ note: L.t("Текст нотатки"), until: L.t("31.12 Новий рік"), photo: L.t("/шлях/до/картинки, порожньо: шпалери") })
 
