@@ -692,12 +692,17 @@ ShellRoot {
         screen: Screens.seat
         anchors { top: true; right: true; bottom: true; left: true }
         property bool open: false
-        property real reveal: open ? 1 : 0
+        property real reveal: 0
         readonly property real panelWidth: 908
         readonly property real travel: panelWidth + 32
         readonly property real hiddenX: width + 12
         readonly property real openX: Math.max(20, width - panelWidth - 20)
-        onOpenChanged: { if (open) aiTabEdge.land(); else aiTabEdge.editFocus = false }
+        onOpenChanged: {
+            if (edgeDrag.pressed) return
+            reveal = open ? 1 : 0
+            if (open) Qt.callLater(aiTabEdge.land)
+            else aiTabEdge.editFocus = false
+        }
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: open && (!Ai.busy || Ai.asking) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -776,7 +781,12 @@ ShellRoot {
                     startX = mapToItem(aiEdge, e.x, e.y).x
                     aiEdge.reveal = startReveal
                 }
-                onReleased: aiEdge.open = aiEdge.reveal > 0.15
+                onReleased: {
+                    const go = aiEdge.reveal > 0.15
+                    aiEdge.open = go
+                    aiEdge.reveal = go ? 1 : 0
+                    if (go) Qt.callLater(aiTabEdge.land)
+                }
             }
         }
     }
