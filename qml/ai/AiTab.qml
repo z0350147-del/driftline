@@ -20,7 +20,7 @@ Item {
     readonly property bool choosing: pick.visible && !joining
     readonly property bool typing: edit.activeFocus || keys.typing
     function land() { if (visible && !joining && !choosing) edit.forceActiveFocus() }
-    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() }
+    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap() } else hush()
     Connections { target: n.s; function onOpenChanged() { if (n.s.open) Qt.callLater(n.land) } }
     onJoiningChanged: Qt.callLater(land)
 
@@ -57,6 +57,35 @@ Item {
     }
     Timer { id: refused; interval: 1200 }      // Enter, натиснутий ще до того, як людина побачила відмову, не рахуємо
     function paste() { prepare({ mode: "paste" }) }
+
+    // ── голос: записали, розпізнали на цьому ПК і одразу відправили ──
+    readonly property string wav: Quickshell.env("XDG_RUNTIME_DIR") + "/driftline-ask.wav"
+    property string voice: ""       // "rec" слухає, "work" розпізнає
+    function mic() {
+        if (voice === "rec") { voice = "work"; rec.signal(2) }
+        else if (voice === "") { voice = "rec"; rec.running = true }
+    }
+    function hush() { if (voice === "rec") { voice = ""; rec.signal(2) } }
+    function heard(t) {
+        t = t.replace(/\[[^\]]*\]|\([^)]*\)/g, "").trim()
+        voice = ""
+        if (!t) { Quickshell.execDetached(["notify-send", "Driftline", L.t("Голос не розпізнано. Перевір модель і мікрофон.")]); return }
+        edit.text = (edit.text.trim() ? edit.text.trim() + " " : "") + t
+        go()
+    }
+    Process {
+        id: rec
+        command: ["pw-record", "--rate", "16000", "--channels", "1", "--format", "s16", n.wav]
+        onExited: { if (n.voice === "work") stt.running = true; else { n.voice = ""; drop.running = true } }
+    }
+    Process { id: drop; command: ["rm", "-f", "--", n.wav] }
+    Process {
+        id: stt
+        command: ["sh", "-c", "whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f -- \"$1\"", "stt", n.wav, n.cfg.voiceLang || "auto"]
+        stdout: StdioCollector { onStreamFinished: n.heard(text) }
+    }
+    // забутий мікрофон сам вимикається
+    Timer { interval: 120000; running: n.voice === "rec"; onTriggered: n.mic() }
     function addFiles(urls) {
         const list = Array.from(urls).map(String)
         if (list.length) prepare({ mode: "files", files: list })
@@ -230,7 +259,7 @@ Item {
             }
             Flickable {
                 id: ef
-                x: chip.width + 16; y: 12 + n.traySpace; width: parent.width - chip.width - 72; height: parent.height - 24 - n.traySpace; clip: true; contentHeight: edit.contentHeight; boundsBehavior: Flickable.StopAtBounds
+                x: chip.width + 16; y: 12 + n.traySpace; width: parent.width - chip.width - 110; height: parent.height - 24 - n.traySpace; clip: true; contentHeight: edit.contentHeight; boundsBehavior: Flickable.StopAtBounds
                 TextEdit {
                     KeySound {}
                     id: edit
@@ -242,7 +271,7 @@ Item {
                         if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) { e.accepted = true; n.go() }
                     }
                     onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < ef.contentY) ef.contentY = r.y; else if (r.y + r.height > ef.contentY + ef.height) ef.contentY = r.y + r.height - ef.height }
-                    T { visible: edit.text === ""; text: L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
+                    T { visible: edit.text === ""; text: n.voice === "rec" ? L.t("Говори… тисни 🎙, щоб закінчити") : n.voice === "work" ? L.t("Розпізнаю…") : L.t("Напиши щось…"); font.pixelSize: 15; opacity: 0.4 }
                 }
             }
             MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.IBeamCursor; onClicked: edit.forceActiveFocus() }
@@ -258,6 +287,19 @@ Item {
                 MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: { if (Ai.busy) return; Sfx.pick(); edit.focus = false; pick.show(Ai.dir) } }
                 T { visible: Ai.dir !== ""; anchors { right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter } text: "✕"; font.pixelSize: 11; opacity: xm.containsMouse ? 1 : 0.55
                     MouseArea { id: xm; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.give("") } } }
+            }
+            // мікрофон
+            Rectangle {
+                anchors { right: parent.right; rightMargin: 44; bottom: parent.bottom; bottomMargin: 6 } width: 32; height: 32; radius: 16
+                color: n.voice === "rec" ? "#ff453a" : mm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
+                scale: mm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                Rectangle {
+                    anchors.fill: parent; radius: 16; z: -1; color: "#ff453a"; visible: n.voice === "rec"
+                    NumberAnimation on scale { running: n.voice === "rec" && n.visible; loops: Animation.Infinite; from: 1; to: 1.6; duration: 900 }
+                    NumberAnimation on opacity { running: n.voice === "rec" && n.visible; loops: Animation.Infinite; from: 0.8; to: 0; duration: 900 }
+                }
+                Icon { anchors.centerIn: parent; width: 17; height: 17; name: "mic"; tint: n.voice === "rec" ? "#ffffff" : Theme.text; opacity: n.voice === "work" ? 0.35 : 1 }
+                MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.mic() } }
             }
             Rectangle {
                 readonly property bool hasDraft: edit.text.trim() !== "" || n.attached.length > 0 || n.reading
