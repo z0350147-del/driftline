@@ -249,6 +249,7 @@ def main():
                 silence_player(); say(cut=True); mood("listen"); mute = True
             if c.get("turnComplete"):
                 mute = generating = False; say(turn="end")
+                if not busy: hands.fresh = False      # наступне прохання: хай спершу гляне на екран
                 if time.time() > until and not busy: mood("listen")
             if "toolCall" in r:
                 for f in r["toolCall"].get("functionCalls", []): busy += 1; work.put(f)

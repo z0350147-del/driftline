@@ -53,6 +53,7 @@ class Hands:
     def __init__(self, root, may, ask, shoot, point=lambda p: None):
         self.point, self.view = point, None
         self.grid = None      # Gemini дає координати не пікселями, а в шкалі 0–1000
+        self.fresh = False      # чи бачив екран, відколи людина щось попросила
         self.shot = self.find = None      # останній знімок і «де на ньому ось це» (сильніше, ніж вгадати координати)
         self.root, self.base, self.ask, self.shoot = root, root or home(), ask, shoot
         may = may if isinstance(may, dict) else {}
@@ -271,13 +272,13 @@ class Hands:
         try:
             self.screen_ready()
             big = max(one["width"], one["height"]) / one["scale"]
-            pic = out("grim", "-o", one["name"], "-s", f"{min(one['scale'], 1568 / big):.4f}", "-t", "jpeg", "-q", "85", "-")
+            pic = out("grim", "-o", one["name"], "-s", f"{min(one['scale'], 1920 / big):.4f}", "-t", "jpeg", "-q", "85", "-")
         finally: self.shoot(False)
         if not pic: raise No("The screenshot did not work.")
         # щоб клацати по тому, що на знімку: як його точки лягають на екран
         w, h = (one["height"], one["width"]) if one.get("transform", 0) % 2 else (one["width"], one["height"])
-        self.view = (one["name"], one["x"], one["y"], min(one["scale"], 1568 / big), w / one["scale"], h / one["scale"])
-        self.shot = base64.b64encode(pic).decode()
+        self.view = (one["name"], one["x"], one["y"], min(one["scale"], 1920 / big), w / one["scale"], h / one["scale"])
+        self.shot = base64.b64encode(pic).decode(); self.fresh = True
         return self.shot
 
     def see_screen(self, monitor=""):
@@ -295,6 +296,12 @@ class Hands:
 
 
     # ── миша й клавіатура: кожна дія лише з дозволу ──
+    def look_first(self):
+        """Між проханнями людина могла перейти деінде. Якщо дивитись уже дозволено, спершу показуємо екран і нічого не робимо."""
+        if self.fresh or not self.may.get("screen"): return None
+        one = self.monitor()[0]
+        return Picture("Nothing was done yet: the user may have moved since you last looked. This is the screen right now. Check that the right window and chat are open, then call the tool again, or click the right place first.", self.snap(one)), {"kind": "screen", "path": one["name"]}
+
     def screen_ready(self):
         if subprocess.run(["hyprctl", "locked"], capture_output=True, timeout=10).stdout.strip() == b"true": raise No("The screen is locked.")
 
@@ -306,6 +313,8 @@ class Hands:
     def click(self, x, y, what, button="left"):
         real = {"left": "left", "right": "right", "middle": "middle", "double": "left"}.get(button)
         if not real: raise No("button is left, right, middle or double.")
+        # по чату чи кнопці влучає лише свіжий знімок: вікно могло переїхати, а список прокрутитись
+        if self.may.get("screen"): self.snap(self.monitor(self.view[0] if self.view else "")[0])
         if not self.view: raise No("Call see_screen first: coordinates are pixels of that screenshot.")
         name, mx, my, k, w, h = self.view
         spot = self.find(self.shot, what) if self.find else None
@@ -315,6 +324,7 @@ class Hands:
         self.screen_ready()
         # курсор ШІ стає на місце ще до питання: видно, куди саме він хоче клацнути
         self.point({"mon": name, "x": round(px), "y": round(py)})
+        trace("click", what, round(px), round(py), "found" if spot else "guess")
         if not self.gate("input", name, [["→", 0, plain(what)[:200]], [" ", 0, f"{button} · {round(px)}, {round(py)}"]], {"input": True}, show="click"):
             self.point(False); return NAY, None
         self.shoot(True)
@@ -355,6 +365,8 @@ class Hands:
 
     def type_text(self, text):
         if not text or "\0" in text or len(text) > 4000: raise No("Give 1 to 4000 characters.")
+        first = self.look_first()
+        if first: return first
         done = False
         for w, term in self.into([["+" , 0, plain(l)] for l in text.split("\n")], "type"):
             with keyboard() as k: k.type(text, 0 if term else vptr.Keyboard.MODS["SHIFT"])
@@ -362,6 +374,8 @@ class Hands:
         return (self.after("Typed."), {"kind": "type", "path": plain(text.split("\n")[0])[:80]}) if done else (NAY, None)
 
     def press_keys(self, keys):
+        first = self.look_first()
+        if first: return first
         *mods, key = [k.strip() for k in keys.split("+")]
         mods = [m.upper().replace("CONTROL", "CTRL").replace("WIN", "SUPER") for m in mods]
         key = {"enter": "Return", "esc": "Escape", "backspace": "BackSpace", "del": "Delete", "pageup": "Prior", "pagedown": "Next", "space": "space"}.get(key.lower(), key if len(key) == 1 else key[:1].upper() + key[1:])
@@ -372,6 +386,15 @@ class Hands:
             done = True
         return (self.after("Pressed."), {"kind": "keys", "path": plain(keys)[:80]}) if done else (NAY, None)
 
+
+def trace(*what):
+    """Куди клацав, щоб можна було розібратись, коли не влучає. Лише текст, без знімків; тримаємо останні рядки."""
+    try:
+        p = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "driftline", "ai-actions.log")
+        old = open(p, encoding="utf-8").read().splitlines()[-200:] if os.path.exists(p) else []
+        with open(p, "w", encoding="utf-8") as f: f.write("\n".join(old + [time.strftime("%H:%M:%S ") + " | ".join(map(str, what))]) + "\n")
+        os.chmod(p, 0o600)
+    except OSError: pass
 
 def hypr_json(what):
     try: return json.loads(subprocess.run(["hyprctl", "-j", what], capture_output=True, timeout=10).stdout) or {}
