@@ -93,6 +93,8 @@ ShellRoot {
     readonly property bool locked: locker.locked
     // гра чи відео на весь екран: острова й стола не видно
     readonly property bool covered: Screens.many ? Screens.spaceOf(Screens.seat)?.hasFullscreen ?? false : Screens.covered
+    // справжній повний екран: розгорнуте вікно не рахується, острів тоді видно
+    function fullOn(o) { return Screens.spaceOf(o)?.toplevels.values.some(t => t.wayland?.fullscreen) ?? false }
     signal measured()           // прийшли свіжі дані про систему
     function say(icon, text) { capsule.flash(icon, text, "✓") }
     WidgetData { id: widgetData; s: root; onLockRequested: locker.lock() }
@@ -387,6 +389,7 @@ ShellRoot {
             property string eqPreset: "Рівно"
             property real eqBass: 5
             property bool dnd: false
+            property bool dndGame: false
             property bool notifSound: true
             property string notifTone: "notify"
             property string voiceLang: "auto"
@@ -830,5 +833,5 @@ ShellRoot {
             else desk.start(what === "lock", what === "edit" ? widget.id : "")
         }
     }
-    Notifications { onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || cfg.dnd; onReceived: n => root.received(n) }
+    Notifications { onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; full: root.fullOn(Screens.seat); dnd: root.dnd || cfg.dnd || cfg.dndGame && Screens.all.some(o => root.fullOn(o)); onReceived: n => root.received(n) }
 }

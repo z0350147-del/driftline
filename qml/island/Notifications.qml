@@ -14,9 +14,12 @@ Scope {
     signal received(var note)
     property real islandWidth: 260
     readonly property string pos: opts.notifPos
-    readonly property bool docked: pos === "island"
-    // бік екрана: сторона сповіщень або сторона острова
-    readonly property string side: docked ? opts.islandPos : pos
+    // гра чи програма на весь екран: острова не видно
+    property bool full: false
+    readonly property bool docked: full || pos === "island"
+    // звідки виповзає крапля: з острова, а на весь екран з-за верхнього краю, там, де був би острів
+    readonly property real lipWidth: Math.min(island.width, 300)
+    readonly property rect source: full ? Qt.rect(island.x + (island.width - lipWidth) / 2, -40, lipWidth, 40) : island
 
     property string layout: ""
     // картка, у якій зараз пишуть відповідь
@@ -88,8 +91,8 @@ Scope {
 
         Goo {
             visible: root.docked
-            island: root.island; islandRadius: root.islandRadius
-            drop: eat.running ? Qt.rect(root.mix(root.lost.x, root.island.x + root.island.width / 2 - 30), root.mix(root.lost.y, root.island.y + root.island.height - 30), root.mix(root.lost.width, 60), root.mix(root.lost.height, 28)) : root.drop
+            island: root.source; islandRadius: root.full ? 20 : root.islandRadius
+            drop: eat.running ? Qt.rect(root.mix(root.lost.x, root.source.x + root.source.width / 2 - 30), root.mix(root.lost.y, root.source.y + root.source.height - 30), root.mix(root.lost.width, 60), root.mix(root.lost.height, 28)) : root.drop
             stick: eat.running ? 56 * (1 - root.gone) : root.stick; color: root.skin
         }
 
@@ -105,9 +108,9 @@ Scope {
         Item {
             id: column
             width: 500; height: childrenRect.height
-            x: root.docked ? Math.max(12, Math.min(win.width - width - 12, root.island.x + root.island.width / 2 - width / 2))
-               : root.side === "left" ? 12 : win.width - width - 12
-            y: root.docked ? root.island.y + root.island.height + root.gap : 58
+            x: root.docked ? Math.max(12, Math.min(win.width - width - 12, root.source.x + root.source.width / 2 - width / 2))
+               : root.pos === "left" ? 12 : win.width - width - 12
+            y: root.docked ? root.source.y + root.source.height + root.gap : 58
 
             Repeater {
                 id: rep

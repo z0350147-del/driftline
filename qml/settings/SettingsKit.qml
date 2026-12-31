@@ -108,6 +108,7 @@ Singleton {
         { p: 6, type: "flag", key: "weatherAnim", title: L.t("Анімований значок"), sub: L.t("Сонце, хмари, дощ, сніг") },
         { p: 7, type: "head", title: L.t("Поведінка") },
         { p: 7, type: "flag", key: "dnd", title: L.t("Не турбувати"), sub: L.t("Без спливних вікон") },
+        { p: 7, type: "flag", key: "dndGame", title: L.t("Не турбувати під час гри"), sub: L.t("Поки гра чи програма на весь екран, без вікон і звуку") },
         { p: 7, type: "flag", key: "notifKeep", title: L.t("Зберігати історію"), sub: L.t("Щоб не зникала після перезапуску") },
         { p: 7, type: "head", title: L.t("Звук і вигляд") },
         { p: 7, type: "flag", key: "notifSound", title: L.t("Звук"), sub: L.t("Сигнал для нового сповіщення") },
