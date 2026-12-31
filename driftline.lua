@@ -165,6 +165,8 @@ if okOff and type(off) == "table" then for _, k in ipairs(off) do pcall(hl.unbin
 pcall(dofile, home .. "kb.lua")
 
 pcall(dofile, home .. "colors.lua")
+-- перехід між столами з налаштувань; має йти після anim() вище
+pcall(dofile, home .. "anim.lua")
 -- якщо оболонка впаде під час блокування, сеанс можна відновити
 hl.config({ misc = { allow_session_lock_restore = true } })
 pcall(dofile, home .. "userbinds.lua")

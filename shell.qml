@@ -18,6 +18,7 @@ import qs.qml.wall
 import qs.qml.settings
 import qs.qml.welcome
 import qs.qml.widgets
+import "qml/settings/spaces.js" as Spaces
 
 ShellRoot {
     id: root
@@ -233,6 +234,7 @@ ShellRoot {
         else { cfg[key] = value; if (key === "aiFree" && !value) cfg.aiRisky = false; writer.restart() }
         if (key === "widgets" || key === "_presetLoad") widgetStore.setText(JSON.stringify(cfg.widgets))
         if (key === "uiScale") Screens.check(21)
+        if (key === "spaceAnim") animWrite.restart()
         if (key === "notifTone") Quickshell.execDetached(["pw-play", Quickshell.shellPath("assets/tones/" + value + ".wav")])
     }
     Timer { id: shutter; interval: 700; onTriggered: snapper.start(false, "") }
@@ -311,6 +313,9 @@ ShellRoot {
     // історія буфера: збираємо самі, бо в чужому конфігу цього може не бути
     Process { running: true; command: ["setpriv", "--pdeathsig", "TERM", "bash", Quickshell.shellPath("scripts/clip.sh")] }
     FileView { id: widgetStore; path: Quickshell.shellPath("widgets.json"); blockLoading: true; printErrors: false }
+    // перехід між столами: пишемо anim.lua і даємо Hyprland перечитати налаштування
+    FileView { id: animLua; path: Quickshell.shellPath("anim.lua"); printErrors: false; onSaved: Quickshell.execDetached(["hyprctl", "reload"]) }
+    Timer { id: animWrite; interval: 500; onTriggered: animLua.setText(Spaces.lua(cfg.spaceAnim)) }
     FileView {
         id: file
         path: Quickshell.shellPath("settings.json")
@@ -359,6 +364,7 @@ ShellRoot {
             property bool weekends: true
             property bool weatherAnim: true
             property bool calmLoad: true
+            property var spaceAnim: ({})
             property int uiScale: 100
             property string panelScreen: ""
             property string others: "all"

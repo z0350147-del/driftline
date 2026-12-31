@@ -79,6 +79,8 @@ Singleton {
         { p: 3, type: "slider", key: "animationMs", title: L.t("Тривалість"), sub: L.t("Більше число: повільніше"), min: 100, max: 1200, dec: 0, unit: L.t("мс") },
         { p: 3, type: "slider", key: "overshoot", title: L.t("Пружність"), sub: L.t("Наскільки сильно відскакує"), min: 0, max: 3, dec: 1 },
         { p: 3, type: "flag", key: "calmLoad", title: L.t("Легше під навантаженням"), sub: L.t("Коли гра чи рендер вантажать комп’ютер, хвиля й значки завмирають") },
+        { p: 3, type: "head", title: L.t("Перехід між столами") },
+        { p: 3, type: "spaces", key: "spaceAnim", title: L.t("Анімація робочих столів"), sub: L.t("Ковзання, зникання та інше. Наведи на варіант, щоб побачити рух") },
         { p: 3, type: "head", title: L.t("Термінал") },
         { p: 3, type: "flag", key: "driftTerm", title: L.t("Термінал Driftline"), sub: L.t("Kitty і fish: слід за курсором, кольори теми, коротке запрошення") },
         { p: 21, type: "head", title: L.t("Розмір") },
