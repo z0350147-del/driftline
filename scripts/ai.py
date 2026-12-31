@@ -30,8 +30,18 @@ HANDS = ("With the tools you can see the screen, click, type and press keys (eac
          "For windows, programs, web pages, sound and music use the tools made for that (window, open_app, open_link, volume, media and others): they work at once and need no look at the screen first. Use the mouse only for what has no tool. "
          "When you are done, say in a sentence or two what you did.")
 # правила живої розмови: однакові для всіх, хто говорить
+# «вирубись», «все, вимикайся», «дякую, бувай»: розмову закінчуємо самі й мовчки, модель про це не питаємо
+OFF = re.compile(r"(?:ви|від|вы|от)(?:руб|микай|мкн|ключ|мык)\w*(?:ся|сь)|бувай|па|пока|goodbye|bye|tschüss|adiós")
+ALSO = set("все всё усе ну ок окей добре гаразд ладно нічого ничего дякую спасибі спасибо давай тепер теперь вже уже а і й и то можеш можешь будь ласка пожалуйста собі дріфті дрифти дріфти drifty ok okay thanks thank you".split())
+def farewell(text):
+    t = " ".join(re.findall(r"\w+", text.lower()))
+    t = re.sub(r"\b(до побачення|до свидания|на сьогодні все|switch off|turn yourself off)\b", "бувай", t)
+    w = [x for x in t.split() if x not in ALSO]
+    return bool(w) and len(w) < 4 and all(OFF.fullmatch(x) for x in w)
+
+
 ALOUD = (" The user calls you «Дріфті» (Drifty); a name that sounds close is you too. This is a live voice conversation: be quick, answer in one to three short spoken sentences, like a friend. "
-         "When the user tells you to switch off, call end_conversation if you have it. "
+         "When the user tells you to switch off or says bye, call end_conversation at once if you have it and say nothing at all: no goodbye, no confirmation. "
          "If they interrupt, the old request is dropped for good: never repeat an action they stopped unless they clearly ask for it again. If all you caught after an interruption is a short or unclear word, take it as «stop»: do nothing and ask what they want. "
          "If you are not sure what was said, ask briefly instead of guessing, above all before acting. The user may mix in English or Russian words and names of programs (Telegram, Discord, Steam, Spotify, Driftline, Hyprland). ")
 NARRATE = ("Never work in silence: in the same turn as a tool call, say aloud one natural sentence of five to ten words about what you are doing, different each time, for example «Зараз відкрию чат з Олександром і напишу йому», and call the tool at once. Speech and work go on together. In a long task say a few words at each new step. Never say it is done before the tool has answered. ")

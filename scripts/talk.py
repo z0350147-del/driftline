@@ -228,7 +228,7 @@ def thinking(q):
             continue
         if not isinstance(raw, str): aifiles.trace("heard", len(raw) // (RATE * 2), "s")
         L.say(heard=text); w = norm(text)
-        if w in BYE: L.say(idle=True); L.stop()
+        if w in BYE or ai.farewell(text): L.say(idle=True); L.stop()
         # одне коротке слово посеред роботи може бути лише «стоп», навіть якщо розчулось інакше
         if w in STOP or (time.time() - stopped < 10 and len(w.split()) < 2):
             history.append({"role": "user", "content": text}); s = OK.get(lang, "Stopped."); history.append({"role": "assistant", "content": s})

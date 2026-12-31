@@ -35,6 +35,7 @@ cancelled = set()     # виклики, які людина перебила
 hold = 0.0            # людина заговорила посеред дії: до цієї миті нічого не натискаємо, раптом це «стоп»
 halted = None         # щойно зупинена дія й коли: сама собою вона не повториться
 since = ""            # що сказано після зупинки
+asked = ""            # що людина каже просто зараз
 alive = True
 last = time.time()    # коли востаннє хтось говорив
 state = ""
@@ -187,6 +188,15 @@ def hands_on(hands):
         busy -= 1; last = time.time()
         if not busy: mood("wait")
 
+def leave():
+    """Попрощались: замовкаємо відразу, а за мить, якщо фраза не продовжилась («вимкнись через п'ять хвилин»), кладемо слухавку."""
+    global mute
+    was = asked; mute = True; silence_player()
+    time.sleep(0.25)
+    if asked == was: say(idle=True); stop()
+    if ai.farewell(asked): return
+    mute = False
+
 def watch():
     while alive:
         time.sleep(1)
@@ -217,7 +227,7 @@ def history(talk):
         else: out.append({"role": role, "parts": [{"text": text}]})
     return out
 
-END = {"name": "end_conversation", "behavior": "BLOCKING", "description": "Stop listening and end this voice conversation. Use it when the user tells you to switch off, be quiet, go away or says bye (вирубись, вимкнись, відключись, замовкни назовсім, бувай)."}
+END = {"name": "end_conversation", "behavior": "BLOCKING", "description": "Stop listening and end this voice conversation. Use it when the user tells you to switch off, be quiet, go away or says bye, without saying a word (вирубись, вимкнись, відключись, замовкни назовсім, бувай)."}
 
 VOICES = ("Kore", "Puck", "Aoede", "Charon", "Leda", "Fenrir")
 
@@ -254,7 +264,7 @@ def connect(key, system, turns, lang, voice="Kore"):
     raise why
 
 def main(q):
-    global sock, rec, mute, busy, last, generating, aec, since
+    global sock, rec, mute, busy, last, generating, aec, since, asked
     key = ai.keys().get("gemini", "")
     if not key: return say(error="key")
     signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop); signal.signal(signal.SIGUSR1, shut_up)
@@ -283,6 +293,7 @@ def main(q):
     room.join()
     rec = subprocess.Popen(["pw-record", "-P", NAME, *(["--target", "driftline_aec_source"] if aec else []), "--rate", "16000", "--channels", "1", "--format", "s16", "--latency", "64ms", "--raw", "-"], stdout=subprocess.PIPE)
     last = time.time()
+    if ai.farewell(first): say(idle=True); stop()
     if first: say(heard=first); since += first; mood("wait"); sock.send({"realtimeInput": {"text": first}})
     for f, a in ((speaker, ()), (mic, (rec,)), (hands_on, (hands,)), (watch, ())): threading.Thread(target=f, args=a, daemon=True).start()
     try:
@@ -290,7 +301,9 @@ def main(q):
             r = sock.recv()
             c = r.get("serverContent") or {}
             t = (c.get("inputTranscription") or {}).get("text")
-            if t: say(heard=t); since += t; last = time.time()
+            if t:
+                say(heard=t); since += t; asked += t; last = time.time()
+                if ai.farewell(asked): threading.Thread(target=leave, daemon=True).start()
             for p in (c.get("modelTurn") or {}).get("parts", []):
                 d = (p.get("inlineData") or {}).get("data")
                 if d: generating = True
@@ -298,12 +311,13 @@ def main(q):
             t = (c.get("outputTranscription") or {}).get("text")
             if t and not mute: say(t=t)
             if c.get("interrupted"):
-                silence_player(); say(cut=True); mood("listen"); mute = True
+                silence_player(); say(cut=True); mood("listen"); mute = True; asked = asked if ai.farewell(asked) else ""
             if c.get("turnComplete"):
-                mute = generating = False; say(turn="end")
+                mute = generating = False; asked = ""; say(turn="end")
                 if not busy: hands.fresh = False      # наступне прохання: хай спершу гляне на екран
                 if time.time() > until and not busy: mood("listen")
             if "toolCall" in r:
+                if any(f.get("name") == "end_conversation" for f in r["toolCall"].get("functionCalls", [])): say(idle=True); stop()
                 for f in r["toolCall"].get("functionCalls", []): busy += 1; work.put(f)
                 mood("work")
             if "toolCallCancellation" in r:
