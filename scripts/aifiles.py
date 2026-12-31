@@ -48,10 +48,11 @@ def folder(path):
 
 
 class Hands:
-    def __init__(self, root, may, ask, shoot):
+    def __init__(self, root, may, ask, shoot, point=lambda p: None):
+        self.point, self.view = point, None
         self.root, self.base, self.ask, self.shoot = root, root or home(), ask, shoot
         may = may if isinstance(may, dict) else {}
-        self.may = {k: True for k in ("edit", "delete", "move", "run", "screen") if may.get(k) is True}
+        self.may = {k: True for k in ("edit", "delete", "move", "run", "screen", "input") if may.get(k) is True}
         self.may.update({k: [x for x in may.get(k) or [] if isinstance(x, str)] for k in ("out", "key")})
         self.seen = set()    # що вже дозволили відкрити в цій відповіді
 
@@ -268,8 +269,106 @@ class Hands:
             pic = out("grim", "-o", one["name"], "-s", f"{min(one['scale'], 1568 / big):.4f}", "-t", "jpeg", "-q", "82", "-")
         finally: self.shoot(False)
         if not pic: raise No("The screenshot did not work.")
+        # щоб клацати по тому, що на знімку: як його точки лягають на екран
+        self.view = (one["name"], one["x"], one["y"], min(one["scale"], 1568 / big), big)
         names = ", ".join(m["name"] for m in all_)
         return Picture(f"Screenshot of monitor {one['name']}. Monitors: {names}. The Driftline menu with this chat was hidden for it.", base64.b64encode(pic).decode()), {"kind": "screen", "path": one["name"]}
+
+
+    # ── миша й клавіатура: кожна дія лише з дозволу ──
+    def screen_ready(self):
+        if subprocess.run(["hyprctl", "locked"], capture_output=True, timeout=10).stdout.strip() == b"true": raise No("The screen is locked.")
+
+    def window(self):
+        w = hypr_json("activewindow")
+        if not w.get("address"): raise No("No window is focused. Ask the user to click into the right one, or click it first.")
+        return w
+
+    def click(self, x, y, what, button="left"):
+        code = {"left": "0xC0", "right": "0xC1", "middle": "0xC2", "double": "0xC0"}.get(button)
+        if not code: raise No("button is left, right, middle or double.")
+        if not self.view: raise No("Call see_screen first: coordinates are pixels of that screenshot.")
+        name, mx, my, s, big = self.view
+        px, py = x / s, y / s
+        if not (0 <= px <= big and 0 <= py <= big): raise No("That point is outside the screenshot.")
+        if not shutil.which("ydotool") or not os.access("/dev/uinput", os.W_OK): raise No("Clicking needs the ydotool package and access to /dev/uinput. Tell the user.")
+        self.screen_ready()
+        # курсор ШІ стає на місце ще до питання: видно, куди саме він хоче клацнути
+        self.point({"mon": name, "x": round(px), "y": round(py)})
+        try:
+            if not self.gate("input", name, [["→", 0, plain(what)[:200]], [" ", 0, f"{button} · {x}, {y}"]], {"input": True}, show="click"): return NAY, None
+            self.shoot(True)
+            try: self.screen_ready(); press(mx + px, my + py, code, 2 if button == "double" else 1)
+            finally: self.shoot(False)
+        finally: self.point(False)
+        return "Clicked. Call see_screen to check what happened.", {"kind": "click", "path": plain(what)[:80]}
+
+    def into(self, lines, show):
+        """Дозвіл на клавіші в активному вікні. Термінал виконує все набране, тому там питаємо щоразу."""
+        self.screen_ready()
+        w = self.window(); term = terminal(w)
+        grant = {"input": True, "run": True} if term else {"input": True}
+        if not self.gate("input", plain(w.get("title") or w.get("class", ""))[:80], lines, grant, show=show): return None
+        self.shoot(True)
+        try:
+            self.screen_ready()
+            if self.window()["address"] != w["address"]: raise No("Another window got focus while the user was deciding. Nothing was sent.")
+            yield w, term
+        finally: self.shoot(False)
+
+    def type_text(self, text):
+        if not text or "\0" in text or len(text) > 4000: raise No("Give 1 to 4000 characters.")
+        done = False
+        for w, term in self.into([["+" , 0, plain(l)] for l in text.split("\n")], "type"): paste(text, term); done = True
+        return ("Typed.", {"kind": "type", "path": plain(text.split("\n")[0])[:80]}) if done else (NAY, None)
+
+    def press_keys(self, keys):
+        *mods, key = [k.strip() for k in keys.split("+")]
+        mods = [m.upper().replace("CONTROL", "CTRL").replace("WIN", "SUPER") for m in mods]
+        key = {"enter": "Return", "esc": "Escape", "backspace": "BackSpace", "del": "Delete", "pageup": "Prior", "pagedown": "Next", "space": "space"}.get(key.lower(), key if len(key) == 1 else key[:1].upper() + key[1:])
+        if any(m not in ("CTRL", "SHIFT", "ALT", "SUPER") for m in mods) or not key.isascii() or not key.replace("_", "").isalnum(): raise No("Keys look like ctrl+s, alt+Left or Return.")
+        done = False
+        for w, term in self.into([["→", 0, plain(keys)]], "keys"): shortcut(" ".join(mods), key); done = True
+        return ("Pressed.", {"kind": "keys", "path": plain(keys)[:80]}) if done else (NAY, None)
+
+
+def hypr_json(what):
+    try: return json.loads(subprocess.run(["hyprctl", "-j", what], capture_output=True, timeout=10).stdout) or {}
+    except ValueError: return {}
+
+def dispatch(lua):
+    if subprocess.run(["hyprctl", "dispatch", lua], capture_output=True, timeout=10).stdout.strip() != b"ok": raise No("Hyprland did not accept that.")
+
+def terminal(w): return any(t in w.get("class", "").lower() for t in ("kitty", "term", "foot", "alacritty", "konsole", "ghostty", "wezterm"))
+
+def shortcut(mods, key): dispatch('hl.dsp.send_shortcut({ mods = "%s", key = "%s" })' % (mods, key))
+
+def paste(text, term):
+    """Через буфер: так друкується будь-якою мовою й за будь-якої розкладки. Старий буфер повертаємо."""
+    kinds = subprocess.run(["wl-paste", "-l"], capture_output=True, timeout=5).stdout.decode(errors="replace").split()
+    kind = next((k for k in kinds if k.startswith("text/plain")), kinds[0] if kinds else None)
+    had = kind and subprocess.run(["wl-paste", "-n", "-t", kind], capture_output=True, timeout=5)
+    subprocess.run(["wl-copy"], input=text.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+    try:
+        time.sleep(0.15); shortcut("CTRL SHIFT" if term else "CTRL", "V"); time.sleep(0.4)
+    finally:
+        # повертаємо й картинку, не лише текст; порожній буфер лишається порожнім
+        back = ["wl-copy", "-t", kind] if had and had.returncode == 0 else ["wl-copy", "--clear"]
+        subprocess.run(back, input=had.stdout if had else b"", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+
+def press(x, y, code, times):
+    """Клац у точці екрана. Курсор людини стрибає туди на мить і вертається."""
+    was = hypr_json("cursorpos")
+    sock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "driftline-ydo")
+    env = dict(os.environ, YDOTOOL_SOCKET=sock)
+    d = subprocess.Popen(["ydotoold", "--socket-path=" + sock, "--socket-perm=0600"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(0.6)       # щоб композитор побачив новий пристрій
+        dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (x, y)); time.sleep(0.05)
+        for _ in range(times): subprocess.run(["ydotool", "click", code], env=env, capture_output=True, timeout=5, check=True); time.sleep(0.08)
+        if "x" in was: dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (was["x"], was["y"]))
+    finally:
+        d.terminate(); d.wait(5)
 
 
 class Picture(str):
@@ -382,6 +481,9 @@ def undo(ids):
 P = {"type": "string", "description": "Path inside the working folder, or a full path, or one that starts with ~"}
 TOOLS = [
     ("see_screen", "Take a screenshot and look at it. Use it when the user asks about what is on their screen.", {"monitor": {"type": "string", "description": "Monitor name. Leave out for the one in use."}}, []),
+    ("click", "Click on the screen. x and y are pixels of the last see_screen picture. The user is asked first.", {"x": {"type": "integer", "description": "Horizontal pixel."}, "y": {"type": "integer", "description": "Vertical pixel."}, "what": {"type": "string", "description": "What is there, in the user's language, e.g. the Save button."}, "button": {"type": "string", "description": "left (default), right, middle or double."}}, ["x", "y", "what"]),
+    ("type_text", "Type text into the focused window of the user, any language. The user is asked first.", {"text": {"type": "string", "description": "What to type."}}, ["text"]),
+    ("press_keys", "Press a key or a shortcut in the focused window, e.g. Return, ctrl+t, alt+Left. The user is asked first.", {"keys": {"type": "string", "description": "The keys."}}, ["keys"]),
     ("run_command", f"Run a bash command in the working folder and get its output. It has no terminal, so nothing can ask for input, and it is stopped after {WAIT} seconds. To open a program that keeps running, end the command with &.", {"command": {"type": "string", "description": "The command."}}, ["command"]),
     ("list_files", "List files and subfolders, three levels deep.", {"path": {"type": "string", "description": "Folder to list. Leave out for the working folder."}}, []),
     ("read_file", "Read a text file. Long files come in parts.", {"path": P, "from_line": {"type": "integer", "description": "Line to start from, 1 by default."}}, ["path"]),

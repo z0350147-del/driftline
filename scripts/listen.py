@@ -9,7 +9,7 @@ import array, os, signal, subprocess, sys, wave
 HOME = os.path.expanduser("~/.local/share/piper")
 MODEL, PY = os.path.join(HOME, "silero_vad.onnx"), os.path.join(HOME, "venv/bin/python3")
 RATE, STEP = 16000, 512                                 # 32 мс: стільки хоче silero
-PAUSE, WAIT, MOST = (int(s * RATE / STEP) for s in (0.9, 12, 60))
+PAUSE, WAIT, MOST = (int(s * RATE / STEP) for s in (0.75, 12, 60))
 
 def neural():
     """Функція «це голос?» на silero або None."""

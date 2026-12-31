@@ -1446,5 +1446,19 @@
 "Відповідаю… можна перебити": "Answering… you can interrupt",
 "Відповідаю…": "Answering…",
 "Розмову завершено": "Conversation ended",
-"Говорити з ШІ": "Talk to the AI"
+"Говорити з ШІ": "Talk to the AI",
+"Працює з екраном": "Using the screen",
+"миша й клавіатура": "mouse and keyboard",
+"Клацає": "Clicking",
+"Друкує": "Typing",
+"Натискає клавіші": "Pressing keys",
+"Клацнути": "Click",
+"Надрукувати": "Type",
+"Натиснути клавіші": "Press keys",
+"Курсор на екрані показує, куди саме.": "The cursor on screen shows exactly where.",
+"Текст піде в активне вікно.": "The text goes to the focused window.",
+"Клавіші підуть в активне вікно.": "The keys go to the focused window.",
+"Клацнув:": "Clicked:",
+"Надрукував:": "Typed:",
+"Натиснув:": "Pressed:"
 }

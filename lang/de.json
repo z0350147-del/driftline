@@ -1446,5 +1446,19 @@
 "Відповідаю… можна перебити": "Ich antworte… du kannst unterbrechen",
 "Відповідаю…": "Ich antworte…",
 "Розмову завершено": "Gespräch beendet",
-"Говорити з ШІ": "Mit der KI sprechen"
+"Говорити з ШІ": "Mit der KI sprechen",
+"Працює з екраном": "Arbeitet am Bildschirm",
+"миша й клавіатура": "Maus und Tastatur",
+"Клацає": "Klickt",
+"Друкує": "Tippt",
+"Натискає клавіші": "Drückt Tasten",
+"Клацнути": "Klicken",
+"Надрукувати": "Tippen",
+"Натиснути клавіші": "Tasten drücken",
+"Курсор на екрані показує, куди саме.": "Der Zeiger auf dem Bildschirm zeigt genau wohin.",
+"Текст піде в активне вікно.": "Der Text geht ins aktive Fenster.",
+"Клавіші підуть в активне вікно.": "Die Tasten gehen ins aktive Fenster.",
+"Клацнув:": "Geklickt:",
+"Надрукував:": "Getippt:",
+"Натиснув:": "Gedrückt:"
 }

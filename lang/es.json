@@ -1446,5 +1446,19 @@
 "Відповідаю… можна перебити": "Respondiendo… puedes interrumpir",
 "Відповідаю…": "Respondiendo…",
 "Розмову завершено": "Conversación terminada",
-"Говорити з ШІ": "Hablar con la IA"
+"Говорити з ШІ": "Hablar con la IA",
+"Працює з екраном": "Usando la pantalla",
+"миша й клавіатура": "ratón y teclado",
+"Клацає": "Haciendo clic",
+"Друкує": "Escribiendo",
+"Натискає клавіші": "Pulsando teclas",
+"Клацнути": "Hacer clic",
+"Надрукувати": "Escribir",
+"Натиснути клавіші": "Pulsar teclas",
+"Курсор на екрані показує, куди саме.": "El cursor en pantalla muestra dónde exactamente.",
+"Текст піде в активне вікно.": "El texto va a la ventana activa.",
+"Клавіші підуть в активне вікно.": "Las teclas van a la ventana activa.",
+"Клацнув:": "Clic en:",
+"Надрукував:": "Escrito:",
+"Натиснув:": "Pulsado:"
 }

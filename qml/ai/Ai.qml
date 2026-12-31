@@ -41,6 +41,7 @@ Singleton {
     property var did: []            // що вже змінено в цій відповіді
     property var undoing: null
     signal answered()
+    signal point(var at)             // курсор ШІ: де він зараз, false щоб сховати
     signal voiceState(string text)   // розмова голосом при закритому меню
     signal asked()
     signal hide()                   // меню має сховатись, бо він дивиться на екран
@@ -49,7 +50,7 @@ Singleton {
     readonly property var may: chat?.may ?? ({})
     readonly property var free: {
         const l = []
-        if (may.screen) l.push(L.t("екран")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення"))
+        if (may.screen) l.push(L.t("екран")); if (may.input) l.push(L.t("миша й клавіатура")); if (may.run) l.push(L.t("команди")); if (may.edit) l.push(L.t("зміни файлів")); if (may.delete) l.push(L.t("видалення")); if (may.move) l.push(L.t("перенесення"))
         return l.concat((may.out ?? []).concat(may.key ?? []).filter((x, i, all) => all.indexOf(x) === i).map(near))
     }
     signal joined()                 // ключ підійшов
@@ -126,7 +127,7 @@ Singleton {
         flow.stop(); live += pile; pile = ""; over = false; edge = 0; busy = false; talk.ended = true
         const m = { role: "assistant", content: live.trim() }; if (bad) m.bad = bad
         if (did.length) m.did = did
-        asking = null; step = ""; did = []; unveil()
+        asking = null; step = ""; did = []; unveil(); point(false)
         if (m.content || bad || m.did) edit(busyIn, l => { const i = l.findIndex(x => x.wait); return i < 0 ? l.concat(m) : l.slice(0, i).concat(m, l.slice(i)) })   // відповідь стає перед репліками, що чекають
         live = ""; answered()
         if (pending.length) next.restart()
@@ -143,8 +144,9 @@ Singleton {
             if (talk.ended) return
             let d; try { d = JSON.parse(line) } catch (e) { return }
             if (d.ask) { a.asking = d; a.step = ""; a.asked() }
-            else if (d.shoot === true) { a.step = L.t("Дивиться на екран"); a.hide(); veil.restart() }
+            else if (d.shoot === true) { a.step = L.t("Працює з екраном"); a.hide(); veil.restart() }
             else if (d.shoot === false) a.unveil()
+            else if (d.point !== undefined) a.point(d.point)
             else if (d.step) a.step = a.doing(d.step, d.path)
             else if (d.did) a.did = a.did.concat(d.did)
             else if (d.turn) { a.step = ""; if (a.live + a.pile && !/\n\n$/.test(a.live + a.pile)) a.pile += "\n\n" }
@@ -182,7 +184,7 @@ Singleton {
     }
 
     function doing(what, path) {
-        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
+        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), type_text: L.t("Друкує"), press_keys: L.t("Натискає клавіші"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
     }
     // повернути файли, як були до відповіді номер at
     function undo(at) {

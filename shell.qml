@@ -733,6 +733,7 @@ ShellRoot {
     Capture { id: snapper; cfg: root.theme; locker: locker; tools: toolsKit; onChanged: (k, v) => root.save(k, v) }
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
+    AiCursor { accent: cfg.color1 }
     LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
     LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: { hello.active = false; Screens.fresh = false } } }
     Idle { cfg: root.theme; onLockRequested: locker.lock() }
