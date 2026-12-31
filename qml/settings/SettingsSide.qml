@@ -72,11 +72,11 @@ Rectangle {
     }
     Flickable {
         x: 0; y: 106; width: parent.width; height: parent.height - 158; contentHeight: side.tall; clip: true; boundsBehavior: Flickable.StopAtBounds
-        // їде в потоці відмальовки: поки будується нова сторінка, плашка не зупиняється
+        // встигає доїхати, поки гасне стара сторінка, тому побудова нової їй не заважає
         Rectangle {
             x: 12; width: 196; radius: 12; color: side.cfg.color1
             y: side.rowY(side.page); height: side.rowH
-            Behavior on y { YAnimator { duration: 280; easing.type: Easing.OutQuart } }
+            Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
             opacity: side.finding || side.page === 14 || side.page === 16 ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
         }
         Repeater {

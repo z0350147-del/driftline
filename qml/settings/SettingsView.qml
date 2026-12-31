@@ -78,10 +78,11 @@ Rectangle {
             id: leave
             property int dir: 1
             ParallelAnimation {
-                NumberAnimation { target: main; property: "opacity"; to: 0; duration: 110 }
-                NumberAnimation { target: slideIn; property: "y"; to: -18 * leave.dir; duration: 110; easing.type: Easing.InCubic }
+                NumberAnimation { target: main; property: "opacity"; to: 0; duration: 150 }
+                NumberAnimation { target: slideIn; property: "y"; to: -18 * leave.dir; duration: 150; easing.type: Easing.InCubic }
             }
-            ScriptAction { script: { const p = view.aim; view.aim = -1; if (p >= 0) view.page = p } }
+            ScriptAction { script: { // спершу сторінка, потім aim: інакше плашка в меню на мить вертається назад
+                if (view.aim >= 0) view.page = view.aim; view.aim = -1 } }
         }
         ParallelAnimation {
             id: enter
@@ -92,7 +93,7 @@ Rectangle {
             NumberAnimation { target: plate; property: "rotation"; from: -35 * enter.dir; to: 0; duration: 420; easing.type: Easing.OutBack }
             NumberAnimation { target: demo; property: "scale"; from: 0.95; to: 1; duration: 420; easing.type: Easing.OutCubic }
         }
-        Connections { target: view; function onPageChanged() { if (view.aim >= 0) { view.aim = -1; leave.stop() } const o = SettingsKit.order; enter.dir = o.indexOf(view.page) >= o.indexOf(view.was) ? 1 : -1; view.was = view.page; enter.restart() } }
+        Connections { target: view; function onPageChanged() { if (view.aim >= 0 && view.aim !== view.page) { view.aim = -1; leave.stop() } const o = SettingsKit.order; enter.dir = o.indexOf(view.page) >= o.indexOf(view.was) ? 1 : -1; view.was = view.page; enter.restart() } }
 
         // ── заголовок ──
         Rectangle {
