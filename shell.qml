@@ -687,69 +687,6 @@ ShellRoot {
     }
 
     Timer { id: revive; interval: 200; onTriggered: bar.visible = true }
-    PanelWindow {
-        id: aiEdge
-        screen: Screens.seat
-        anchors { right: true }
-        implicitWidth: 180; implicitHeight: 800
-        color: "transparent"
-        WlrLayershell.layer: WlrLayer.Overlay
-        mask: Region { item: edgeHandle }
-        exclusiveZone: 0
-
-        ClippingRectangle {
-            id: edgeHandle
-            x: edgeDrag.pressed ? -edgeDrag.pull * 0.18 : 180 - width
-            y: 112
-            width: edgeDrag.pressed ? 46 : edgeDrag.containsMouse ? 36 : 24
-            height: edgeDrag.pressed ? 112 : 84
-            radius: 18
-            color: root.skin
-            opacity: !root.booting && !root.locked && !root.open ? (edgeDrag.containsMouse || edgeDrag.pressed ? 0.98 : 0.42) : 0
-            visible: opacity > 0
-            border { width: 1; color: Qt.alpha(cfg.color1, 0.6) }
-            Behavior on x { enabled: !edgeDrag.pressed; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 180 } }
-            Icon {
-                anchors.centerIn: parent; width: edgeDrag.pressed ? 23 : 18; height: width
-                name: Ai.by || "spark"; tint: cfg.color1
-                solid: Ai.by === "gemini"
-                Behavior on width { NumberAnimation { duration: 180 } }
-            }
-            Rectangle {
-                anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
-                width: 3; color: cfg.color1
-                opacity: edgeDrag.pressed ? 1 : 0.45
-            }
-            MouseArea {
-                id: edgeDrag
-                anchors.fill: parent
-                hoverEnabled: true
-                preventStealing: true
-                enabled: !root.booting && !root.locked
-                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                property real startX: 0
-                property real pull: 0
-                onPositionChanged: e => {
-                    if (!pressed) return
-                    pull = Math.max(0, startX - mapToItem(aiEdge, e.x, e.y).x)
-                    if (pull < 64) return
-                    pull = 0
-                    Screens.sit(aiEdge.screen.name)
-                    dash.tab = 9
-                    root.open = true
-                }
-                onPressed: e => {
-                    pull = 0
-                    startX = mapToItem(aiEdge, e.x, e.y).x
-                }
-                onReleased: pull = 0
-                onCanceled: pull = 0
-            }
-        }
-    }
     // ── решта моніторів ──
     // місце під острів тримає окреме вікно: інакше програми стрибали б, коли меню переходить на інший монітор
     Variants {
