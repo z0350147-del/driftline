@@ -248,6 +248,9 @@ p{text-wrap:pretty}
 .bands input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:4px solid var(--surface)}
 .bands input::-moz-range-track{background:none}
 
+/* ── скріни ── */
+.pic{border-radius:var(--r-panel);overflow:hidden;background:var(--surface)}.pic img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+
 /* ── знімок ── */
 .shot{position:relative;border-radius:var(--r-panel);overflow:hidden;cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .shot img{width:100%;pointer-events:none}

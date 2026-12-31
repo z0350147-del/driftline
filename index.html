@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Driftline: an animated desktop shell for Hyprland</title>
-<meta name="description" content="Driftline is a free desktop shell for Hyprland, built with Quickshell. An island, a dock, 111 widget looks, 94 themes, a lock screen and a launcher, all animated.">
+<meta name="description" content="Driftline is a free desktop shell for Hyprland, built with Quickshell. An island, a dock, 142 widget looks, 94 themes, a lock screen and a launcher, all animated.">
 <meta name="theme-color" content="#140f24">
 <link rel="canonical" href="https://z0350147-del.github.io/driftline/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Driftline: an animated desktop shell for Hyprland">
-<meta property="og:description" content="An island, a dock, 111 widget looks and 94 themes. Free and open source.">
+<meta property="og:description" content="An island, a dock, 142 widget looks and 94 themes. Free and open source.">
 <meta property="og:url" content="https://z0350147-del.github.io/driftline/">
 <meta property="og:image" content="https://z0350147-del.github.io/driftline/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -60,7 +60,7 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
     <div class="cta">
       <a class="btn main" href="#install" data-i="install">Install Driftline</a>
     </div>
-    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.5.1</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
+    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.5.2</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
   </div>
 </section>
 
@@ -77,6 +77,15 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
     </div>
     <div class="events" id="events"></div>
   </div>
+</section>
+
+<section id="shots" class="wrap" data-name="Screenshots" data-iname="nShots">
+  <div class="head">
+    <h2 class="float" data-i="shH">What it looks like</h2>
+    <p data-i="shP">Real screenshots of version 1.5.2. The colours follow the theme you pick.</p>
+  </div>
+  <div id="shPanel" class="pic" role="tabpanel" tabindex="0"><img id="shImg" src="img/desk.webp" width="1600" height="900" loading="lazy" alt="Driftline desktop"></div>
+  <div class="picks" id="shTabs" role="tablist" aria-label="Screenshots" data-ia="nShots"></div>
 </section>
 
 <section id="themes" class="wrap" data-name="Themes" data-iname="nThemes">
@@ -104,7 +113,7 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
 <section id="widgets" class="wide" data-name="Widgets" data-iname="nWidgets">
   <div class="head">
     <h2 class="float" data-i="wiH">Put widgets where you like</h2>
-    <p data-i="wiP">111 looks: clocks, players, lyrics, system meters, weather, notes. They live on the desktop and on the lock screen. Drag these around, they snap to a grid just like in the editor.</p>
+    <p data-i="wiP">142 looks: clocks, players, lyrics, system meters, weather, notes. They live on the desktop and on the lock screen. Drag these around, they snap to a grid just like in the editor.</p>
   </div>
   <div class="board" id="board"></div>
   <p class="hint"><span data-i="wiHint">With a keyboard: Tab to a widget, arrows to move it.</span> <button class="link" id="wiReset" data-i="wiReset">Put them back</button></p>
@@ -129,7 +138,7 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
     <p data-i="caP">Select an area, a window or the whole screen. Take a photo or record video, draw on it, or copy the text out of the picture. Drag on the desktop below to select.</p>
   </div>
   <div class="shot" id="shot">
-    <img src="img/desk.webp" width="1600" height="900" loading="lazy" alt="Driftline desktop: a big ring clock, system meters, weather, calendar and a player over purple dunes and a moon" data-ialt="deskAlt">
+    <img src="img/desk.webp" width="1600" height="900" loading="lazy" alt="Driftline desktop: a huge Thursday, the time and three small cards over a purple lake with a lone tree" data-ialt="deskAlt">
     <div class="sel" id="sel" tabindex="0" role="group" aria-label="Selected area. Arrows move it, Shift with arrows resizes it" data-ia="selA"><span id="size"></span><i></i><i></i><i></i><i></i></div>
     <div class="flash" id="flash"></div>
     <div class="fly" id="fly" aria-hidden="true"></div>
@@ -164,9 +173,9 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
     <div><dt data-i="m12">VPN and calendars</dt><dd data-i="m12d">WireGuard and OpenVPN next to Wi-Fi. Google (read-only) or CalDAV calendars.</dd></div>
     <div><dt data-i="m13">Any screen</dt><dd data-i="m13d">Smaller on a laptop, normal on a big monitor. Every monitor gets its own island, dock and widgets.</dd></div>
     <div><dt data-i="m14">Light under load</dt><dd data-i="m14d">When a game keeps the computer busy, moving widgets freeze and give the power back.</dd></div>
-    <div><dt data-i="m15">Ready-made looks</dt><dd data-i="m15d">11 desktops and 12 lock screens. One click, and the whole screen changes.</dd></div>
+    <div><dt data-i="m15">Ready-made looks</dt><dd data-i="m15d">13 desktops and 12 lock screens. One click, and the whole screen changes.</dd></div>
     <div><dt data-i="m16">Cursors and terminal</dt><dd data-i="m16d">A choice of cursors, and kitty with fish in your theme colours, if you want them.</dd></div>
-    <div><dt data-i="m17">AI chat</dt><dd data-i="m17d">OpenAI, Claude or Gemini with your own key, or Ollama on your computer. It can also look at your screen, run commands and change files, and it asks first.</dd></div>
+    <div><dt data-i="m17">Drifty, the AI</dt><dd data-i="m17d">Talk to it or type. It opens apps, clicks with its own pointer and changes settings, and it asks first. Gemini, Claude or OpenAI with your own key, or Ollama on your computer.</dd></div>
     <div><dt data-i="m18">Click a notification</dt><dd data-i="m18d">It opens the app the message came from.</dd></div>
     <div><dt data-i="m19">Keyboard layouts</dt><dd data-i="m19d">Add the languages you type in and choose the switch key, right in Settings.</dd></div>
     <div><dt data-i="m20">Your keys</dt><dd data-i="m20d">Change a shortcut, add your own or remove any of them, even one from your Hyprland config.</dd></div>

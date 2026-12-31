@@ -274,6 +274,23 @@ function second() { const d = new Date(); $('#time').textContent = two(d.getHour
 redraw.push(() => { for (const w of wgs) w.n.setAttribute('aria-label', L(w.o.name[0] + ' widget, arrows move it', w.o.name[1] + ', віджет, стрілки рухають')); second() })
 setInterval(() => { if (!document.hidden) second() }, 1000)
 
+/* ── скріни ── */
+const shots = [
+  ['desk', 'Desktop', 'Стіл', 'A huge Thursday and three small cards over a purple lake', 'Великий день тижня і три картки на тлі фіолетового озера'],
+  ['shot-side', 'AI on the side', 'ШІ збоку', 'The AI chat at the left edge asks to run a command', 'Чат ШІ біля лівого краю питає дозвіл на команду'],
+  ['shot-board', 'Dot board', 'Табло', 'Clock, date, memory and music as black dot panels', 'Час, дата, пам’ять і музика на чорних панелях із крапок'],
+  ['shot-shapes', 'Shapes', 'Фігури', 'Clock, date, weather and player as colourful shapes over a forest', 'Час, дата, погода й плеєр кольоровими фігурами на тлі лісу'],
+  ['shot-menu', 'Menu', 'Меню', 'The island opened into quick settings, player and system meters', 'Острів розгорнуто: швидкі налаштування, плеєр і датчики'],
+  ['shot-notes', 'Notes', 'Нотатки', 'Notes tab with a to-do list', 'Вкладка нотаток зі списком справ'],
+  ['shot-themes', 'Themes', 'Теми', 'Themes page and eight colours taken from the wallpaper', 'Сторінка тем і вісім кольорів зі шпалери'],
+  ['shot-ai', 'AI settings', 'Налаштування ШІ', 'Where the AI lives, its permissions and voice', 'Де живе ШІ, його дозволи й голос']]
+let shot = 0
+redraw.push(() => tabs($('#shTabs'), shots.map(s => L(s[1], s[2])), i => {
+  const s = shots[i], im = $('#shImg'), src = `img/${s[0]}.webp`; $('#shPanel').setAttribute('aria-labelledby', 'sht' + i); im.alt = L(s[3], s[4])
+  if (i === shot) return
+  shot = i; const n = new Image(); n.src = src; n.decode().catch(() => {}).then(() => { if (shot !== i) return; im.src = src; if (moving) im.animate({ opacity: [.25, 1] }, { duration: 240, easing: 'ease-out' }) })
+}, shot, 'sht'))
+
 /* ── еквалайзер ── */
 const freq = ['31', '63', '125', '250', '500', '1k', '2k', '4k', '8k', '16k']
 const presets = [['Flat', 'Рівно', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ['Bass', 'Бас', [7, 8, 6, 3, 0, 0, 0, 0, 0, 0]], ['Treble', 'Верхи', [0, 0, 0, 0, 0, 1, 2, 4, 5, 5]], ['Vocal', 'Вокал', [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]], ['Pop', 'Поп', [-1, 0, 2, 3, 4, 3, 1, 0, -1, -1]], ['Rock', 'Рок', [4, 3, 2, 0, -1, 0, 2, 3, 4, 4]], ['Jazz', 'Джаз', [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]], ['Classical', 'Класика', [3, 3, 2, 1, 0, 0, 0, 1, 2, 3]]]
