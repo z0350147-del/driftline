@@ -13,6 +13,19 @@ Flickable {
     property string rec: ""          // "" не слухаємо, "new" форма, інакше id вбудованого
     property string editing: ""      // клавіші мого бінда, який редагуємо
     property string warn: ""
+    property string held: ""         // що вже затиснуто, поки слухаємо
+    signal leave()
+    onWarnChanged: if (warn) hide.restart()
+    Timer { id: hide; interval: 7000; onTriggered: b.warn = "" }
+    // як клавіша підписана на клавіатурі
+    readonly property var signs: ({ comma: ",", period: ".", minus: "−", equal: "=", slash: "/", semicolon: ";", apostrophe: "'", grave: "`", bracketleft: "[", bracketright: "]", backslash: "\\", left: "←", right: "→", up: "↑", down: "↓", Return: "Enter", Escape: "Esc", BackSpace: "Backspace", Prior: "Page Up", Next: "Page Down", SPACE: "Space", Print: "Print" })
+    function pretty(keys) { return keys.split(" + ").map(k => signs[k] ?? k).join(" + ") }
+    // приклади команд: лише те, що справді встановлено
+    readonly property var ideas: {
+        const all = DesktopEntries.applications.values, has = c => all.some(e => { const x = String(e.command?.[0] ?? "").split("/").pop(); return x === c })
+        const term = ["kitty", "foot", "ghostty", "alacritty", "wezterm", "konsole", "gnome-terminal"].find(has)
+        return (term ? [[L.t("Термінал"), term]] : []).concat([["Firefox", "firefox"], ["Chromium", "chromium"], ["Brave", "brave"], ["VS Code", "code"], ["Steam", "steam"], ["Discord", "discord"], ["Telegram", "Telegram"], ["Spotify", "spotify"], ["OBS", "obs"]].filter(x => has(x[1]))).slice(0, 5)
+    }
     contentHeight: col.height + 24; clip: true
     boundsBehavior: Flickable.StopAtBounds
 
@@ -44,7 +57,11 @@ Flickable {
     }
     FileView {
         id: keyStore; path: Quickshell.shellPath("keys.json"); blockLoading: true; printErrors: false
-        onLoaded: try { b.over = JSON.parse(text()) } catch (e) {}
+        onLoaded: try {
+            // записане, але таке саме, як типове, зміною не вважаємо
+            const o = JSON.parse(text()); for (const x of b.builtin) if (o[x[0]] === x[1]) delete o[x[0]]
+            b.over = o
+        } catch (e) {}
     }
     // прибрані клавіші: Hyprland їх забуває, хоч би хто їх поставив
     property var off: []
@@ -62,7 +79,7 @@ Flickable {
     }
     // повний набір клавіш для вікон і програм; ставить driftline.lua
     property bool full: false
-    FileView { id: baseLua; path: Quickshell.shellPath("base.lua"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload(); onLoaded: b.full = /true/.test(text()); onSaved: reload.restart() }
+    FileView { id: baseLua; path: Quickshell.shellPath("base.lua"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: baseLua.reload(); onLoaded: b.full = /true/.test(text()); onSaved: reload.restart() }
     // стіл відкривається на тому моніторі, де людина зараз; ставить driftline.lua
     property bool here: false
     FileView { id: desksLua; path: Quickshell.shellPath("desks.lua"); blockLoading: true; printErrors: false; onSaved: reload.restart() }
@@ -104,25 +121,29 @@ Flickable {
         for (const i of items) if (i.keys === keys && "my:" + i.keys !== self) return i.cmd
         return ""
     }
-    function listen(what) { rec = what; warn = ""; trap.forceActiveFocus() }
+    function listen(what) { rec = what; warn = ""; held = ""; trap.forceActiveFocus() }
     function caught(keys) {
         const target = rec
         const busy = usedBy(keys, target === "new" ? "my:" + editing : target)
+        const mine = target === "new" ? editing : target === "off" ? "" : keysOf(builtin.find(x => x[0] === target))
         rec = ""; trap.focus = false
-        if (target === "off") { if (busy || works(keys)) remove(keys); else warn = keys + L.t(" нічого не робить, прибирати нема чого"); return }
-        if (busy) { warn = keys + L.t(" уже зайнято: ") + busy; return }
-        if (off.indexOf(keys) >= 0) applyOff(off.filter(k => k !== keys))
-        warn = works(keys) ? keys + L.t(" уже має дію в Hyprland, твоя її замінить") : ""
+        if (target === "off") { if (busy || works(keys)) remove(keys); else warn = pretty(keys) + L.t(" нічого не робить, прибирати нема чого"); return }
+        if (busy) { warn = pretty(keys) + L.t(" уже зайнято: ") + busy; return }
+        warn = works(keys) && keys !== mine ? pretty(keys) + L.t(" уже має дію в Hyprland, твоя її замінить") : ""
         if (target === "new") { combo = keys; return }
+        free(keys)
         const next = Object.assign({}, over)
         if (builtin.find(x => x[0] === target)[1] === keys) delete next[target]; else next[target] = keys
         applyKeys(next)
     }
+    // прибрану клавішу знову зайняли: зі списку прибраних вона йде лише тепер, а не від самого натискання
+    function free(keys) { if (off.indexOf(keys) >= 0) applyOff(off.filter(k => k !== keys)) }
     function edit(item) { editing = item.keys; combo = item.keys; cmd.text = item.cmd; warn = ""; contentY = 0 }
     function clear() { editing = ""; combo = ""; cmd.text = ""; warn = "" }
     function add() {
         const c = cmd.text.trim()
         if (!combo || !c) return
+        free(combo)
         apply(items.filter(i => i.keys !== combo && i.keys !== editing).concat({ keys: combo, cmd: c }))
         clear()
     }
@@ -142,13 +163,16 @@ Flickable {
             e.accepted = true
             const strong = e.modifiers & (Qt.MetaModifier | Qt.ControlModifier | Qt.AltModifier)
             if (e.key === Qt.Key_Escape && !e.modifiers) { b.rec = ""; focus = false; return }
+            const mods = [[Qt.MetaModifier, "SUPER"], [Qt.ControlModifier, "CTRL"], [Qt.AltModifier, "ALT"], [Qt.ShiftModifier, "SHIFT"]].filter(m => e.modifiers & m[0]).map(m => m[1])
+            const self = ({ [Qt.Key_Meta]: "SUPER", [Qt.Key_Super_L]: "SUPER", [Qt.Key_Super_R]: "SUPER", [Qt.Key_Control]: "CTRL", [Qt.Key_Alt]: "ALT", [Qt.Key_Shift]: "SHIFT" })[e.key]
+            b.held = ["SUPER", "CTRL", "ALT", "SHIFT"].filter(m => mods.includes(m) || m === self).join(" + ")
             const k = b.keyName(e.nativeScanCode)
             // літера без Super, Ctrl чи Alt зламала б набір тексту
             if (!k || (!strong && !/^F\d|Print/.test(k))) return
-            const mods = [[Qt.MetaModifier, "SUPER"], [Qt.ControlModifier, "CTRL"], [Qt.AltModifier, "ALT"], [Qt.ShiftModifier, "SHIFT"]].filter(m => e.modifiers & m[0]).map(m => m[1])
             Sfx.key(false)
             b.caught(mods.concat(k).join(" + "))
         }
+        Keys.onReleased: b.held = ""
     }
 
     component Caps: Row {
@@ -162,7 +186,7 @@ Flickable {
                 required property string modelData
                 width: Math.max(height, t.implicitWidth + caps.size + 4); height: caps.size * 2.2; radius: caps.size * 0.6
                 color: Theme.fade(0.12); border { width: 1; color: Theme.fade(0.18) }
-                T { id: t; anchors.centerIn: parent; text: parent.modelData; font { pixelSize: caps.size; bold: true } }
+                T { id: t; anchors.centerIn: parent; text: b.signs[parent.modelData] ?? parent.modelData; font { pixelSize: caps.size; bold: true } }
             }
         }
     }
@@ -171,147 +195,169 @@ Flickable {
         property string label
         property bool main: false
         signal clicked()
-        width: pt.implicitWidth + 28; height: 34; radius: 17
+        property bool dim: false
+        width: Math.max(height, pt.implicitWidth + 22); height: 28; radius: 14; opacity: dim ? 0.4 : 1; enabled: !dim
         color: main || pm.containsMouse ? b.cfg.color1 : Theme.fade(0.1)
         Behavior on color { ColorAnimation { duration: 180 } }
         scale: pm.pressed ? 0.9 : 1
         Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
-        T { id: pt; anchors.centerIn: parent; text: pill.label; color: pill.main || pm.containsMouse ? Theme.bg : Theme.text }
+        T { id: pt; anchors.centerIn: parent; text: pill.label; font.pixelSize: 12; color: pill.main || pm.containsMouse ? Theme.bg : Theme.text }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pill.clicked() } }
+    }
+
+    component Switch: Rectangle {
+        property bool on
+        width: 46; height: 26; radius: 13; color: on ? b.cfg.color1 : Theme.fade(0.16)
+        Behavior on color { ColorAnimation { duration: 220 } }
+        Rectangle { y: 3; x: parent.on ? 23 : 3; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } width: 20; height: 20; radius: 10; color: parent.on ? Theme.bg : Theme.text }
+    }
+    // рядок у спільній картці: заокруглені лише краї
+    component Line: Rectangle {
+        property bool first: true
+        property bool last: true
+        property bool hot: false     // саме зараз слухаємо чи редагуємо
+        property alias hovered: over.hovered
+        width: col.width; height: 40; color: hot ? Theme.fade(0.16) : over.hovered ? Theme.fade(0.1) : Theme.fade(0.055)
+        topLeftRadius: first ? 16 : 4; topRightRadius: topLeftRadius; bottomLeftRadius: last ? 16 : 4; bottomRightRadius: bottomLeftRadius
+        border { width: hot ? 2 : 0; color: b.cfg.color1 }
+        Behavior on color { ColorAnimation { duration: 160 } }
+        HoverHandler { id: over }
+    }
+    component Lamp: Rectangle { property string keys; width: 8; height: 8; radius: 4; visible: b.ready && keys !== ""; color: b.works(keys) ? "#6ee7a8" : "#ff6b61" }
+    component Head: T { topPadding: 8; leftPadding: 6; font { pixelSize: 12; bold: true } opacity: 0.55 }
+
+    // попередження завжди перед очима, хоч де ти прогорнув
+    Rectangle {
+        z: 5; x: (b.width - width) / 2; y: b.contentY + b.height - 56 + (b.warn ? 0 : 24)
+        width: Math.min(b.width - 40, wt.implicitWidth + 60); height: 40; radius: 20; color: Qt.tint(Theme.bg, "#40ff5a6a"); border { width: 1; color: "#ff5a6a" }
+        opacity: b.warn ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 180 } }
+        Icon { x: 16; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "keys"; tint: "#ff5a6a" }
+        T { id: wt; property string last; x: 42; width: parent.width - 58; anchors.verticalCenter: parent.verticalCenter; text: last; font.bold: true
+            Connections { target: b; function onWarnChanged() { if (b.warn) wt.last = b.warn } } }
+        MouseArea { anchors.fill: parent; onClicked: b.warn = "" }
     }
 
     Column {
         id: col
-        width: b.width; spacing: 10
+        width: b.width; spacing: 8
 
-        // ── конструктор із прев'ю ──
+        // ── своє сполучення ──
         Rectangle {
-            width: parent.width; height: 200; radius: 18; color: Theme.fade(0.05)
+            width: parent.width; height: 104; radius: 18; color: Theme.fade(0.055)
             Rectangle {
-                x: 12; y: 12; width: parent.width - 24; height: 84; radius: 14
-                color: Theme.fade(b.rec === "new" ? 0.14 : 0.06)
-                border { width: b.rec === "new" ? 2 : 0; color: b.cfg.color1 }
-                Caps { anchors.centerIn: parent; anchors.verticalCenterOffset: -8; size: 17; keys: b.rec === "new" ? "" : b.combo }
-                T { anchors.centerIn: parent; anchors.verticalCenterOffset: -8; visible: b.rec === "new" || !b.combo; font.pixelSize: 15
+                x: 12; y: 12; width: 290; height: 40; radius: 13; color: Theme.fade(b.rec === "new" ? 0.14 : box.containsMouse ? 0.12 : 0.07)
+                border { width: b.rec === "new" ? 2 : 0; color: b.cfg.color1 } Behavior on color { ColorAnimation { duration: 160 } }
+                Caps { anchors.centerIn: parent; keys: b.rec === "new" ? b.held : b.combo }
+                T { anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 20); visible: b.rec === "new" ? !b.held : !b.combo
                     text: b.rec === "new" ? L.t("Натисни комбінацію… (Esc скасує)") : L.t("Клацни тут і натисни клавіші") }
-                T { anchors.horizontalCenter: parent.horizontalCenter; y: 62; opacity: 0.6; width: Math.min(implicitWidth, parent.width - 20)
-                    text: b.combo && cmd.text ? L.t("Натиснеш — запуститься ") + cmd.text : L.t("Клавіші + команда = своє сполучення") }
-                MouseArea { anchors.fill: parent; onClicked: b.listen("new") }
+                MouseArea { id: box; anchors.fill: parent; hoverEnabled: true; onClicked: b.listen("new") }
             }
             Rectangle {
-                x: 12; y: 104; width: parent.width - 24; height: 40; radius: 12; color: Theme.fade(cmd.activeFocus ? 0.12 : 0.06)
+                x: 312; y: 12; width: parent.width - 324; height: 40; radius: 13; color: Theme.fade(cmd.activeFocus ? 0.12 : 0.07)
+                border { width: cmd.activeFocus ? 2 : 0; color: b.cfg.color1 }
                 TextInput {
                     KeySound {}
                     id: cmd
                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
-                    verticalAlignment: TextInput.AlignVCenter; clip: true; color: Theme.text; font.pixelSize: 13
+                    verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; color: Theme.text; font.pixelSize: 13
                     onAccepted: b.add()
+                    Keys.onEscapePressed: focus = false
                     T { anchors.verticalCenter: parent.verticalCenter; visible: !cmd.text; opacity: 0.45; text: L.t("Команда, наприклад: firefox") }
                 }
             }
+            Row { x: 12; y: 64; spacing: 6; Repeater { model: b.ideas; Pill { required property var modelData; label: modelData[0]; onClicked: cmd.text = modelData[1] } } }
             Row {
-                x: 12; y: 154; spacing: 8
-                Repeater {
-                    model: [[L.t("Термінал"), "kitty"], ["Firefox", "firefox"], ["VS Code", "code"], ["Steam", "steam"]]
-                    Pill { required property var modelData; label: modelData[0]; onClicked: cmd.text = modelData[1] }
-                }
-            }
-            Row {
-                anchors.right: parent.right; anchors.rightMargin: 12; y: 154; spacing: 8
-                Pill { visible: b.editing !== ""; label: L.t("Скасувати"); onClicked: b.clear() }
-                Pill { main: true; label: b.editing ? L.t("Зберегти") : L.t("Додати"); opacity: b.combo && cmd.text ? 1 : 0.4; onClicked: b.add() }
-            }
-        }
-        T { visible: b.warn !== ""; text: b.warn; color: "#ff8b96"; font.bold: true }
-
-        T { topPadding: 6; text: L.t("Мої клавіші"); font { pixelSize: 15; bold: true } }
-        T { visible: !b.items.length; opacity: 0.5; text: L.t("Поки порожньо") }
-        Repeater {
-            model: b.items
-            Rectangle {
-                id: row
-                required property var modelData
-                required property int index
-                width: col.width; height: 48; radius: 14; color: Theme.fade(b.editing === modelData.keys ? 0.14 : 0.05)
-                transform: Appear { side: true; from: 40; delay: row.index * 45 }
-                Caps { x: 10; anchors.verticalCenter: parent.verticalCenter; keys: row.modelData.keys }
-                T { x: 280; width: 250; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.cmd }
-                Rectangle { x: 545; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 4.5; visible: b.ready; color: b.works(row.modelData.keys) ? "#6ee7a8" : "#ff6b61" }
-                Row {
-                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                    Pill { label: "▶"; onClicked: Quickshell.execDetached(["sh", "-c", 'sh -c "$1"; :', "sh", row.modelData.cmd]) }
-                    Pill { label: L.t("Змінити"); onClicked: b.edit(row.modelData) }
-                    Pill { label: "✕"; onClicked: { b.clear(); b.apply(b.items.filter((o, i) => i !== row.index)) } }
-                }
+                anchors.right: parent.right; anchors.rightMargin: 12; y: 64; spacing: 6
+                Pill { visible: b.editing !== "" || b.combo !== ""; label: L.t("Скасувати"); onClicked: b.clear() }
+                Pill { main: true; label: b.editing ? L.t("Зберегти") : L.t("Додати"); dim: !b.combo || !cmd.text.trim(); onClicked: b.add() }
             }
         }
 
-        Rectangle {
-            width: col.width; height: 66; radius: 18; color: Theme.fade(fm.containsMouse ? 0.1 : 0.055)
-            T { x: 18; y: 13; text: L.t("Клавіші для вікон від Driftline"); font { pixelSize: 15; bold: true } }
-            T { x: 18; y: 37; width: 690; opacity: 0.6; font.pixelSize: 12; text: L.t("SUPER + Q термінал, C закрити, E файли, F браузер, стрілки й цифри. Замінять ті, що вже є") }
-            Rectangle {
-                x: parent.width - 72; y: 17; width: 54; height: 32; radius: 16; color: b.full ? b.cfg.color1 : Theme.fade(0.16)
-                Behavior on color { ColorAnimation { duration: 220 } }
-                Rectangle { y: 4; x: b.full ? 26 : 4; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } width: 24; height: 24; radius: 12; color: b.full ? Theme.bg : Theme.text }
-            }
-            MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.play(b.full ? "off" : "on"); b.full = !b.full; baseLua.setText("return " + b.full + "\n") } }
-        }
-
-        Rectangle {
-            visible: Screens.all.length > 1
-            width: col.width; height: 66; radius: 18; color: Theme.fade(hm.containsMouse ? 0.1 : 0.055)
-            T { x: 18; y: 13; text: L.t("Стіл відкривається на цьому моніторі"); font { pixelSize: 15; bold: true } }
-            T { x: 18; y: 37; width: 690; opacity: 0.6; font.pixelSize: 12; text: L.t("SUPER + цифра не перекидає на інший монітор, де цей стіл був відкритий") }
-            Rectangle {
-                x: parent.width - 72; y: 17; width: 54; height: 32; radius: 16; color: b.here ? b.cfg.color1 : Theme.fade(0.16)
-                Behavior on color { ColorAnimation { duration: 220 } }
-                Rectangle { y: 4; x: b.here ? 26 : 4; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } width: 24; height: 24; radius: 12; color: b.here ? Theme.bg : Theme.text }
-            }
-            MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.play(b.here ? "off" : "on"); b.here = !b.here; desksLua.setText("return " + b.here + "\n") } }
-        }
-
-        Rectangle {
-            width: col.width; height: 66 + (b.off.length ? offs.height + 14 : 0); radius: 18; color: Theme.fade(b.rec === "off" ? 0.14 : 0.055)
-            border { width: b.rec === "off" ? 2 : 0; color: b.cfg.color1 }
-            T { x: 18; y: 13; text: L.t("Прибрати клавішу"); font { pixelSize: 15; bold: true } }
-            T { x: 18; y: 37; width: 560; opacity: 0.6; font.pixelSize: 12; text: b.rec === "off" ? L.t("Натисни комбінацію… (Esc скасує)") : L.t("Будь-яку, навіть із твого конфігу Hyprland. Повернути можна тут же") }
-            Pill { anchors.right: parent.right; anchors.rightMargin: 14; y: 16; label: b.rec === "off" ? L.t("Слухаю…") : L.t("Вибрати"); onClicked: b.listen("off") }
-            Flow {
-                id: offs
-                x: 18; y: 66; width: parent.width - 36; spacing: 8
-                Repeater { model: b.off; Pill { required property string modelData; label: modelData + "  ↩"; onClicked: b.applyOff(b.off.filter(k => k !== modelData)) } }
-            }
-        }
-
-        T { topPadding: 6; text: L.t("Вбудовані"); font { pixelSize: 15; bold: true } }
-        T { opacity: 0.55; font.pixelSize: 12; text: L.t("Зелена крапка: Hyprland бачить клавішу. ▶ запускає дію без клавіатури.") }
-        Repeater {
-            model: b.builtin
-            Rectangle {
-                id: own
-                required property var modelData
-                readonly property bool live: b.rec === modelData[0]
-                width: col.width; height: 48; radius: 14; color: Theme.fade(live ? 0.14 : 0.05)
-                border { width: live ? 2 : 0; color: b.cfg.color1 }
-                Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 4.5; visible: b.ready && b.keysOf(own.modelData) !== ""; color: b.works(b.keysOf(own.modelData)) ? "#6ee7a8" : "#ff6b61" }
-                T { x: 32; anchors.verticalCenter: parent.verticalCenter; text: own.modelData[2]; font.pixelSize: 14 }
-                Caps { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: !own.live; keys: b.over[own.modelData[0]] ?? own.modelData[1] }
-                T { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: !own.live && b.keysOf(own.modelData) === ""; opacity: 0.5; text: L.t("Прибрано") }
-                T { x: 200; anchors.verticalCenter: parent.verticalCenter; visible: own.live; text: L.t("Натисни нову комбінацію… (Esc скасує)") }
-                Row {
-                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                    Pill {
-                        visible: b.over[own.modelData[0]] !== undefined; label: L.t("Як було")
-                        onClicked: {
-                            const busy = b.usedBy(own.modelData[1], own.modelData[0])
-                            if (busy) { b.warn = own.modelData[1] + L.t(" уже зайнято: ") + busy; b.contentY = 0; return }
-                            const n = Object.assign({}, b.over); delete n[own.modelData[0]]; b.applyKeys(n)
-                        }
+        Head { visible: b.items.length > 0; text: L.t("Мої клавіші") }
+        Column {
+            visible: b.items.length > 0; spacing: 2
+            Repeater {
+                model: b.items
+                Line {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    first: index === 0; last: index === b.items.length - 1; hot: b.editing === modelData.keys
+                    transform: Appear { side: true; from: 40; delay: row.index * 45 }
+                    Lamp { x: 14; anchors.verticalCenter: parent.verticalCenter; keys: row.modelData.keys }
+                    T { x: 32; width: 226; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.cmd }
+                    Caps { x: 270; anchors.verticalCenter: parent.verticalCenter; keys: row.modelData.keys; size: 11 }
+                    Row {
+                        anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 5
+                        Pill { label: "▶"; onClicked: Quickshell.execDetached(["sh", "-c", 'sh -c "$1"; :', "sh", row.modelData.cmd]) }
+                        Pill { label: L.t("Змінити"); onClicked: b.edit(row.modelData) }
+                        Pill { label: "✕"; onClicked: { b.clear(); b.apply(b.items.filter((o, i) => i !== row.index)) } }
                     }
-                    Pill { label: "▶"; onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(own.modelData[3].split(" "))) }
-                    Pill { label: L.t("Змінити"); onClicked: b.listen(own.modelData[0]) }
-                    Pill { visible: b.keysOf(own.modelData) !== ""; label: "✕"; onClicked: b.remove(b.keysOf(own.modelData)) }
+                }
+            }
+        }
+
+        Head { text: L.t("Вбудовані") }
+        Column {
+            spacing: 2
+            Repeater {
+                model: b.builtin
+                Line {
+                    id: own
+                    required property var modelData
+                    required property int index
+                    readonly property string keys: b.keysOf(modelData)
+                    first: index === 0; last: index === b.builtin.length - 1; hot: b.rec === modelData[0]
+                    Lamp { x: 14; anchors.verticalCenter: parent.verticalCenter; keys: own.keys }
+                    T { x: 32; width: 226; anchors.verticalCenter: parent.verticalCenter; text: own.modelData[2] }
+                    Caps { x: 270; anchors.verticalCenter: parent.verticalCenter; size: 11; keys: own.hot ? b.held : own.keys }
+                    T { x: 270; anchors.verticalCenter: parent.verticalCenter; visible: !own.hot && own.keys === ""; opacity: 0.5; text: L.t("Прибрано") }
+                    T { x: 270; width: 270; anchors.verticalCenter: parent.verticalCenter; visible: own.hot && !b.held; text: L.t("Натисни нову комбінацію… (Esc скасує)") }
+                    Row {
+                        anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 5
+                        Pill {
+                            visible: b.over[own.modelData[0]] !== undefined; label: L.t("Як було")
+                            onClicked: {
+                                const busy = b.usedBy(own.modelData[1], own.modelData[0])
+                                if (busy) { b.warn = b.pretty(own.modelData[1]) + L.t(" уже зайнято: ") + busy; return }
+                                const n = Object.assign({}, b.over); delete n[own.modelData[0]]; b.free(own.modelData[1]); b.applyKeys(n)
+                            }
+                        }
+                        // спершу ховаємо налаштування: інакше те, що відкриється, опиниться за ними
+                        Pill { label: "▶"; onClicked: { if (own.modelData[0] !== "guide") b.leave(); if (own.modelData[0] !== "settings") Quickshell.execDetached(["sh", "-c", 'sleep 0.4; exec "$@"', "sh", "qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(own.modelData[3].split(" "))) } }
+                        Pill { label: L.t("Змінити"); onClicked: b.listen(own.modelData[0]) }
+                        Pill { dim: own.keys === ""; label: "✕"; onClicked: b.remove(own.keys) }
+                    }
+                }
+            }
+        }
+
+        Head { text: L.t("Ще") }
+        Column {
+            spacing: 2
+            Line {
+                height: 54; last: false
+                T { x: 20; y: 8; text: L.t("Клавіші для вікон від Driftline"); font { pixelSize: 14; bold: true } }
+                T { x: 20; y: 29; width: 690; opacity: 0.6; font.pixelSize: 12; text: L.t("SUPER + Q термінал, C закрити, E файли, F браузер, стрілки й цифри. Замінять ті, що вже є") }
+                Switch { x: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; on: b.full }
+                MouseArea { anchors.fill: parent; onClicked: { Sfx.play(b.full ? "off" : "on"); b.full = !b.full; baseLua.setText("return " + b.full + "\n") } }
+            }
+            Line {
+                visible: Screens.all.length > 1; height: 54; first: false; last: false
+                T { x: 20; y: 8; text: L.t("Стіл відкривається на цьому моніторі"); font { pixelSize: 14; bold: true } }
+                T { x: 20; y: 29; width: 690; opacity: 0.6; font.pixelSize: 12; text: L.t("SUPER + цифра не перекидає на інший монітор, де цей стіл був відкритий") }
+                Switch { x: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; on: b.here }
+                MouseArea { anchors.fill: parent; onClicked: { Sfx.play(b.here ? "off" : "on"); b.here = !b.here; desksLua.setText("return " + b.here + "\n") } }
+            }
+            Line {
+                height: 54 + (b.off.length ? offs.height + 12 : 0); first: false; hot: b.rec === "off"
+                T { x: 20; y: 8; text: L.t("Прибрати клавішу"); font { pixelSize: 14; bold: true } }
+                T { x: 20; y: 29; width: 640; opacity: 0.6; font.pixelSize: 12; text: b.rec === "off" ? L.t("Натисни комбінацію… (Esc скасує)") : L.t("Будь-яку, навіть із твого конфігу Hyprland. Повернути можна тут же") }
+                Pill { anchors.right: parent.right; anchors.rightMargin: 12; y: 13; label: b.rec === "off" ? L.t("Слухаю…") : L.t("Вибрати"); onClicked: b.listen("off") }
+                Flow {
+                    id: offs
+                    x: 20; y: 54; width: parent.width - 40; spacing: 6
+                    Repeater { model: b.off; Pill { required property string modelData; label: b.pretty(modelData) + "  ↩"; onClicked: b.applyOff(b.off.filter(k => k !== modelData)) } }
                 }
             }
         }

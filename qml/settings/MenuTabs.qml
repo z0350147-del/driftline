@@ -8,7 +8,7 @@ Item {
     property var order: MenuKit.order(cfg)
     property int held: -1            // яку вкладку зараз тягнуть
     signal changed(string key, var value)
-    readonly property int step: 46
+    readonly property int step: 40
     readonly property int tall: 62 + order.length * step + 14
     readonly property bool touched: order.join() !== MenuKit.stock.join() || MenuKit.stock.some(id => !MenuKit.shown(cfg, id))
     width: 776; height: tall
@@ -41,7 +41,7 @@ Item {
             readonly property real home: 62 + p.order.indexOf(modelData) * p.step
             property real hand: 0
             y: mine ? hand : home; z: mine || slide.running ? 2 : 0
-            width: 776; height: 42; radius: 14
+            width: 776; height: 37; radius: 12
             color: mine ? Qt.tint(Theme.bg, Theme.fade(0.2)) : Theme.fade(area.containsMouse ? 0.12 : 0.05)
             scale: mine ? 1.015 : 1
             Behavior on y { enabled: !row.mine; NumberAnimation { id: slide; duration: 260; easing.type: Easing.OutCubic } }

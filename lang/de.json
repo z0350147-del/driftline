@@ -1432,5 +1432,6 @@
 "NetworkManager вимкнено": "NetworkManager ist aus",
 "Мережею керує iwd": "Das Netzwerk verwaltet iwd",
 "Натисни кнопку, щоб увімкнути": "Drück den Knopf zum Einschalten",
-"Адаптер з’явився. Натисни кнопку, щоб підключити його до панелі": "Adapter erkannt. Drück den Knopf, um ihn mit der Leiste zu verbinden"
+"Адаптер з’явився. Натисни кнопку, щоб підключити його до панелі": "Adapter erkannt. Drück den Knopf, um ihn mit der Leiste zu verbinden",
+"Ще": "Mehr"
 }

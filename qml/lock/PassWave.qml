@@ -24,9 +24,7 @@ PassBase {
             readonly property real wild: on && w.hot > 0 ? 11 + 38 * Math.pow(Math.max(0, Math.sin(w.rush - index * 0.55)), 2) : 0
             property real p: on ? 1 : 0
             Behavior on p { NumberAnimation { duration: bar.on ? 360 : w.bad ? 460 : 170; easing.type: bar.on ? Easing.OutBack : w.bad ? Easing.InCubic : Easing.OutCubic; easing.overshoot: 2.4 } }
-            // з-під курсора нова смужка виростає на місці, решта посувається
-            x: w.start + index * w.step + w.step / 2; y: w.height / 2
-            Behavior on x { enabled: bar.p > 0.05; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            x: w.glide + index * w.step + w.step / 2; y: w.height / 2
             visible: p > 0.01 && !w.blind
             Rectangle {
                 readonly property real tall: Math.max(4, (bar.calm * (1 - w.hot) + bar.wild * w.hot + 26 * bar.kick) * (w.bad && !bar.on ? 1 : Math.max(0, bar.p)))
