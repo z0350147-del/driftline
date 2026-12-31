@@ -223,35 +223,47 @@ Singleton {
     property string heard: ""       // що ти щойно сказав
     property real level: 0          // гучність мікрофона, 0…1
     signal liveFailed()             // не з'єдналось: вкладка слухає по-старому
-    // ── ім'я: чекає «Дріфті» на цьому ПК, доки ніхто не розмовляє ──
+    // ── ім'я: чекає «Дріфті» на цьому ПК. На час розмови не вимикається, а лише не слухає: інакше після неї ще кілька секунд глухий ──
     property bool wake: false       // увімкнено в налаштуваннях і зараз можна слухати
     property string wakeLang: "en"
-    property bool waking: false     // щойно покликали: розмова ось-ось почнеться
+    property bool waiting: false    // ім'я почули, прохання ще дослуховуємо
+    property var handed: null       // саме прохання, "" якщо лише покликали
     property bool deaf: false       // немає чим слухати, вдруге не пробуємо
-    signal called(string first)
-    onWakeChanged: deaf = false
+    readonly property bool idle: !voiceLive && !voice.running
+    signal called()
+    signal requested(string text)   // живої розмови немає, а прохання є
+    onWakeChanged: { deaf = false; waiting = false }
+    onIdleChanged: if (ear.running && !waiting) ear.write(idle ? "1\n" : "0\n")
     Process {
         id: ear
-        running: a.wake && a.ready && !a.voiceLive && !voice.running && !a.waking && !a.deaf && !nap.running
+        stdinEnabled: true
+        // решта ШІ під час розмови тримають власний whisper: двох у пам'яті не треба
+        running: a.wake && a.ready && !a.deaf && !nap.running && (a.idle || a.waiting || a.by === "gemini")
         command: ["python3", Quickshell.shellPath("scripts/wake.py"), a.wakeLang]
+        onStarted: if (!a.idle) write("0\n")
         stdout: SplitParser { onRead: line => {
             let d; try { d = JSON.parse(line) } catch (e) { return }
-            if (d.name) a.voiceState(L.t("Слухаю…"))
-            else if (d.go !== undefined) { a.waking = true; rouse.restart(); a.called(d.go) }
+            if (d.name) { if (!a.idle) return; a.waiting = true; a.handed = null; Sfx.play("on"); a.voiceState(L.t("Слухаю…")); a.called() }
+            else if (d.go !== undefined) { a.waiting = false; a.hand(d.go); rouse.restart() }
             else if (d.error) { a.deaf = true; Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Не можу слухати ім’я"), L.t("Потрібен whisper і його модель на цьому ПК")]) }
         } }
-        onExited: nap.restart()
+        onExited: { if (a.waiting) { a.waiting = false; a.hand("") } nap.restart() }
     }
-    Timer { id: nap; interval: 2000 }                                  // мікрофон зник чи щось упало: не крутимось без упину
-    Timer { id: rouse; interval: 8000; onTriggered: a.waking = false }  // розмова так і не почалась
-    onLiveUpChanged: if (liveUp && waking) { waking = false; Sfx.play("on") }
-    function talkStart(lang, first) {
+    function hand(t) {
+        handed = t
+        if (voiceLive) { if (voice.running) voice.write(JSON.stringify({ ask: "first", text: t }) + "\n") }
+        else if (t) requested(t)
+    }
+    Timer { id: nap; interval: 1000 }      // мікрофон зник чи щось упало: не крутимось без упину
+    Timer { id: rouse; interval: 1500; onTriggered: if (a.idle && ear.running) ear.write("1\n") }      // розмова так і не почалась
+    function talkStart(lang, called) {
         if (!ready || voiceLive || voice.running) return false
         if (busy) stop()
         if (!chat) fresh()
+        if (!called) handed = null
         live = pile = step = heard = ""; asking = null; did = []; edge = 0; over = false; busyIn = cur
         const c = chats.find(c => c.id === cur)
-        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, first: first || undefined }); voice.who = by
+        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, called: called === true || undefined }); voice.who = by
         liveUp = false; vstate = "start"; voiceLive = true; busy = true; voice.running = true
         return true
     }
@@ -280,7 +292,7 @@ Singleton {
         property string query
         property string who: "gemini"
         command: ["python3", Quickshell.shellPath("scripts/live.py"), who]; stdinEnabled: true
-        onStarted: { write(query + "\n"); query = "" }
+        onStarted: { const c = JSON.parse(query).called; write(query + "\n"); query = ""; if (c && !a.waiting) write(JSON.stringify({ ask: "first", text: a.handed || "" }) + "\n") }
         stdout: SplitParser { onRead: line => {
             if (!a.voiceLive) return
             let d; try { d = JSON.parse(line) } catch (e) { return }

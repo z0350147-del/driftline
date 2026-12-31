@@ -2,7 +2,7 @@
 """Жива розмова голосом. live.py gemini: мікрофон іде прямо в модель (Gemini Live), а її голос грає, щойно прийшов.
 live.py claude | openai | ollama: те саме для решти робить talk.py.
 Інструменти й дозволи ті самі, що в чаті (ai.py, aifiles.py).
-stdin: перший рядок {"talk", "dir", "may", "lang", "voice", "narrate", "model", "first"}, далі відповіді на запити дозволу.
+stdin: перший рядок {"talk", "dir", "may", "lang", "voice", "narrate", "model", "called"}, далі відповіді на запити дозволу.
 stdout рядками JSON: ready, state, level, heard, t, turn, cut, idle, а також ask, step, did, shoot, point, error."""
 import sys
 sys.dont_write_bytecode = True
@@ -267,13 +267,22 @@ def main(q):
               "Before sending a message to someone, check that the right chat is open. It is now " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
     hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); look = ai.finder("gemini", key); hands.grid, hands.seek, hands.chats = 1000, look, look.chat
     threading.Thread(target=ai.google.warm, daemon=True).start()
+    # придушення луни вмикається, поки з'єднуємось
+    def quiet_room():
+        global aec
+        aec = echo_cancel()
+    room = threading.Thread(target=quiet_room); room.start()
     try: sock = connect(key, system, history(q.get("talk") or []), q.get("lang"), q.get("voice"))
-    except ws.Closed as e: return say(error="server", text=e.why[:200])
-    except OSError: return say(error="net")
-    aec = echo_cancel()
+    except (ws.Closed, OSError) as e:
+        room.join()
+        if aec: aec.kill()
+        return say(error="server", text=e.why[:200]) if isinstance(e, ws.Closed) else say(error="net")
+    say(ready=True); mood("listen")
+    # покликали на ім'я: з'єднались завчасно, а прохання (або порожнє) ще дослуховує wake.py
+    first = str(ai.answer("first").get("text") or "")[:1000] if q.get("called") else ""
+    room.join()
     rec = subprocess.Popen(["pw-record", "-P", NAME, *(["--target", "driftline_aec_source"] if aec else []), "--rate", "16000", "--channels", "1", "--format", "s16", "--latency", "64ms", "--raw", "-"], stdout=subprocess.PIPE)
-    say(ready=True); mood("listen"); last = time.time()
-    first = str(q.get("first") or "")[:1000]      # покликали на ім'я й одразу попросили
+    last = time.time()
     if first: say(heard=first); since += first; mood("wait"); sock.send({"realtimeInput": {"text": first}})
     for f, a in ((speaker, ()), (mic, (rec,)), (hands_on, (hands,)), (watch, ())): threading.Thread(target=f, args=a, daemon=True).start()
     try:

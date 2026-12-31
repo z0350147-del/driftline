@@ -751,7 +751,7 @@ ShellRoot {
     Binding { target: Ai; property: "tone"; value: cfg.aiTone }
     Binding { target: Ai; property: "wakeLang"; value: cfg.voiceLang && cfg.voiceLang !== "auto" ? cfg.voiceLang : cfg.lang || "en" }
     Binding { target: Ai; property: "wake"; value: cfg.aiWake && file.loaded && !root.locked && !toolsKit.recording }
-    Connections { target: Ai; function onCalled(first) { if (!root.locked && !Ai.voiceLive) { root.sit(); dash.talk(first) } } }
+    Connections { target: Ai; function onCalled() { if (!root.locked) { root.sit(); dash.talk(true) } } }
     AiAskFloat { cfg: root.theme; shown: !(root.open && dash.tab === 9) }
     LazyLoader { id: splash; Splash { screen: Screens.home; kind: cfg.intro; accent: cfg.color1; onReveal: root.booting = false; onDone: splash.active = false } }
     LazyLoader { id: hello; Welcome { screen: Screens.home; accent: cfg.color1; onReveal: root.booting = false; onDone: { hello.active = false; Screens.fresh = false } } }

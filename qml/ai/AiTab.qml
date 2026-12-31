@@ -28,7 +28,9 @@ Item {
     onMoodChanged: if (!visible) tell()
     Connections {
         target: Ai
-        function onLiveFailed() { n.uploadError = L.t("Живий голос зараз недоступний, слухаю по-старому"); if (n.first) { n.voice = "work"; n.heard(n.first); n.first = "" } else n.listen() }
+        function onLiveFailed() { n.uploadError = L.t("Живий голос зараз недоступний, слухаю по-старому"); if (Ai.handed) { const t = Ai.handed; Ai.handed = null; onRequested(t) } else n.listen() }
+        // покликали на ім'я й одразу попросили, а живої розмови немає
+        function onRequested(t) { ear.running = false; n.voice = "work"; n.heard(t) }
     }
     property bool told: false
     function tell() {
@@ -80,11 +82,10 @@ Item {
     property string voice: ""       // "listen" слухає, "work" розпізнає, "wait" чекає відповідь, "speak" говорить
     property bool loud: false       // є чим говорити; без цього це просто диктування
     Process { id: can; running: true; command: ["python3", Quickshell.shellPath("scripts/say.py"), "--check", Ai.by]; onExited: code => n.loud = code === 0 }
-    property string first: ""       // покликали на ім'я й одразу попросили
-    function mic(ask) {
+    function mic(called) {
         if (Ai.voiceLive) Ai.hangup("")
         else if (voice !== "") hush()
-        else { uploadError = ""; if (!Ai.talkStart(n.cfg.voiceLang && n.cfg.voiceLang !== "auto" ? n.cfg.voiceLang : n.cfg.lang || "en", ask)) listen(); else first = ask || "" }
+        else { uploadError = ""; if (!Ai.talkStart(n.cfg.voiceLang && n.cfg.voiceLang !== "auto" ? n.cfg.voiceLang : n.cfg.lang || "en", called === true)) listen() }
     }
     function listen() { voice = "listen"; ear.over = false; ear.running = true; if (!can.running) can.running = true; warm.stop(); brain.running = Ai.by !== "gemini" }
     // під час розмови модель лишається в пам'яті: розпізнає вдвічі швидше
