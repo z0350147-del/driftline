@@ -1540,5 +1540,21 @@
 "«Дріфті, включи музику»": "„Drifty, mach Musik an“",
 "Можна назвати ім’я й одразу попросити": "Name sagen und gleich fragen",
 "Не можу слухати ім’я": "Kann nicht auf den Namen hören",
-"Потрібен whisper і його модель на цьому ПК": "Dafür braucht es whisper und sein Modell auf diesem PC"
+"Потрібен whisper і його модель на цьому ПК": "Dafür braucht es whisper und sein Modell auf diesem PC",
+"Табло": "Punkttafel",
+"Фігури": "Formen",
+"Блок": "Block",
+"Оперативка докладно": "Arbeitsspeicher im Detail",
+"Хто їсть пам’ять": "Was Speicher frisst",
+"Планка": "Riegel",
+"З чого складається": "Aufteilung",
+"Число": "Datum",
+"Навантаження": "Auslastung",
+"Оперативна пам’ять": "Arbeitsspeicher",
+"Кеш": "Cache",
+"Вільна": "Frei",
+"Підкачка": "Auslagerung",
+"Нагрів": "Hitze",
+"Чорні панелі з крапок, як на вокзалі": "Schwarze Punkttafeln wie am Bahnhof",
+"Кольорові форми замість карток": "Bunte Formen statt Karten"
 }

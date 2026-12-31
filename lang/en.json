@@ -1540,5 +1540,21 @@
 "«Дріфті, включи музику»": "“Drifty, play some music”",
 "Можна назвати ім’я й одразу попросити": "Say the name and ask in one go",
 "Не можу слухати ім’я": "Can’t listen for the name",
-"Потрібен whisper і його модель на цьому ПК": "It needs whisper and its model on this PC"
+"Потрібен whisper і його модель на цьому ПК": "It needs whisper and its model on this PC",
+"Табло": "Dot board",
+"Фігури": "Shapes",
+"Блок": "Block",
+"Оперативка докладно": "Memory in detail",
+"Хто їсть пам’ять": "What eats memory",
+"Планка": "Memory stick",
+"З чого складається": "What it holds",
+"Число": "Date",
+"Навантаження": "Load",
+"Оперативна пам’ять": "Memory",
+"Кеш": "Cache",
+"Вільна": "Free",
+"Підкачка": "Swap",
+"Нагрів": "Heat",
+"Чорні панелі з крапок, як на вокзалі": "Black dot panels, like at a train station",
+"Кольорові форми замість карток": "Colorful shapes instead of cards"
 }
