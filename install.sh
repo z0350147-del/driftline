@@ -279,9 +279,11 @@ for i in l:
 }
 do_update() {
     local old; old=$(here | head -1)
+    # заміна файлів одразу перечитує панель і обірвала б запис екрана
+    [ -z "$old" ] || [ "$(timeout 3 qs ipc --pid "$old" call updates calm 2> /dev/null)" != no ] || { echo "Driftline is busy"; return 1; }
     pull "$dir" || return
-    # панель перезапускаємо, щоб не лишилась наполовину стара. Під час запису чи блокування не чіпаємо: нове підхопить наступний запуск
-    [ -z "$old" ] || [ "$(timeout 3 qs ipc --pid "$old" call updates calm 2> /dev/null)" = no ] || { setsid bash "$dir/scripts/run.sh" restart "$old" > /dev/null 2>&1 < /dev/null & }
+    # панель перезапускаємо, щоб не лишилась наполовину стара
+    [ -z "$old" ] || { setsid bash "$dir/scripts/run.sh" restart "$old" > /dev/null 2>&1 < /dev/null & }
     [ $linked = 0 ] || hyprctl reload || true
 }
 do_slack_update() { pull "$slack" && bash "$slack/install.sh"; }
@@ -299,6 +301,7 @@ do_config() {
 why() { # що пішло не так простими словами
     local t; t=$(tail -n 40 "$LOG" 2> /dev/null)
     case "$t" in
+        *"Driftline is busy"*) echo "The screen is locked or being recorded. Finish that, then start again." ;;
         *"a password is required"*) echo "The password was not accepted in time. Start again." ;;
         *"unable to lock database"*) echo "Another package manager is running. Wait for it, then start again." ;;
         *"404"* | *"failed retrieving file"*) echo "Some packages could not be downloaded. Update the system first with: sudo pacman -Syu" ;;
