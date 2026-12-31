@@ -72,14 +72,11 @@ Rectangle {
     }
     Flickable {
         x: 0; y: 106; width: parent.width; height: parent.height - 158; contentHeight: side.tall; clip: true; boundsBehavior: Flickable.StopAtBounds
-        // верх і низ плашки рухаються з різною швидкістю, тому вона «дрейфує»
+        // їде в потоці відмальовки: поки будується нова сторінка, плашка не зупиняється
         Rectangle {
-            property real head: side.rowY(side.page)
-            property real tail: side.rowY(side.page) + side.rowH
-            Behavior on head { NumberAnimation { duration: side.cfg.animationMs * 0.4; easing.type: Easing.OutCubic } }
-            Behavior on tail { NumberAnimation { duration: side.cfg.animationMs * 0.65; easing.type: Easing.InOutCubic } }
             x: 12; width: 196; radius: 12; color: side.cfg.color1
-            y: Math.min(head, tail - side.rowH); height: Math.max(side.rowH, Math.abs(tail - head))
+            y: side.rowY(side.page); height: side.rowH
+            Behavior on y { YAnimator { duration: 280; easing.type: Easing.OutQuart } }
             opacity: side.finding || side.page === 14 || side.page === 16 ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
         }
         Repeater {
@@ -93,7 +90,8 @@ Rectangle {
                 required property int modelData
                 readonly property bool sel: side.page === modelData && !side.finding
                 readonly property int hits: side.counts[modelData] ?? 0
-                readonly property color ink: sel ? Theme.bg : Theme.text
+                property color ink: sel ? Theme.bg : Theme.text
+                Behavior on ink { ColorAnimation { duration: 160 } }
                 x: 12; y: side.rowY(modelData); width: 196; height: side.rowH; radius: 12
                 color: !sel && tm.containsMouse ? Theme.fade(0.08) : "transparent"
                 Behavior on color { ColorAnimation { duration: 150 } }

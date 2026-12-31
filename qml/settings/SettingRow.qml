@@ -41,7 +41,7 @@ Rectangle {
     transform: Translate { id: shift; y: 18 }
     SequentialAnimation {
         running: true
-        PauseAnimation { duration: Math.min(card.index, 12) * 28 }
+        PauseAnimation { duration: Math.max(0, Math.min(card.index, 12)) * 18 }
         ParallelAnimation {
             NumberAnimation { target: card; property: "opacity"; to: 1; duration: 220 }
             NumberAnimation { target: shift; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
@@ -133,17 +133,17 @@ Rectangle {
     }
     // ── переходи шпалер: наведи й побачиш ──
     Loader {
-        active: card.o.type === "fx"; x: 16; y: 14
+        asynchronous: true; active: card.o.type === "fx"; x: 16; y: 14
         sourceComponent: FxPick { cfg: card.cfg; onPicked: k => card.changed("wallAnim", k) }
     }
     // ── як виглядає набраний пароль ──
     Loader { id: boards; active: card.o.type === "layouts"; x: 16; sourceComponent: LayoutPick { cfg: card.cfg } }
     Loader { id: bar; active: card.o.type === "menutabs"; x: 16; sourceComponent: MenuTabs { cfg: card.cfg; onChanged: (k, v) => card.changed(k, v) } }
     Loader { id: town; active: card.o.type === "city"; x: 16; sourceComponent: CityPick { cfg: card.cfg; onPicked: p => card.changed("_place", p) } }
-    Loader { active: card.o.type === "passpick"; x: 16; y: 62; sourceComponent: PassPick { cfg: card.cfg; onPicked: k => card.changed("lockPass", k) } }
+    Loader { asynchronous: true; active: card.o.type === "passpick"; x: 16; y: 62; sourceComponent: PassPick { cfg: card.cfg; onPicked: k => card.changed("lockPass", k) } }
     Loader { id: sync; active: card.o.type === "calsync"; sourceComponent: CalSync { cfg: card.cfg } }
     Loader {
-        active: card.o.type === "lockpick"
+        asynchronous: true; active: card.o.type === "lockpick"
         x: 16; y: 54; width: 776; height: 82
         // заокруглений край, а коліщатко ловимо самі: ListView не гортає боком
         sourceComponent: ClippingRectangle {

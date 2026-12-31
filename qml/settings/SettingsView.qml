@@ -120,6 +120,7 @@ Rectangle {
         // ── живий приклад ──
         Loader {
             id: demo
+            asynchronous: true
             active: view.showPreview
             y: 56; width: 808; height: view.previewTall
             sourceComponent: view.page === 15 ? dockPreview : view.page === 4 ? menuPreview : view.page === 7 ? otherPreview : view.page === 10 ? lockPreview : islandPreview
@@ -139,19 +140,24 @@ Rectangle {
             // список перебудовується лише коли справді змінились пункти, а не значення
             property string sig: JSON.stringify(view.rows)
             property var steady: []
-            onSigChanged: { steady = view.rows; contentY = 0 }
-            Component.onCompleted: steady = view.rows
+            onSigChanged: renew()
+            Component.onCompleted: renew()
+            // по кілька рядків за кадр: уся сторінка разом зупиняла рух на десяту секунди
+            function renew() { bricks.clear(); steady = view.rows; contentY = 0; lay() }
+            function lay() { for (let i = 0; i < 2 && bricks.count < steady.length; i++) bricks.append({}) }
+            ListModel { id: bricks; dynamicRoles: true }
+            FrameAnimation { running: bricks.count < list.steady.length; onTriggered: list.lay() }
             Column {
                 id: col
                 y: list.steady[0]?.type === "head" ? -2 : 10; width: 808; spacing: 2
                 Repeater {
-                    model: list.steady
+                    model: bricks
                     SettingRow {
-                        required property var modelData
-                        cfg: view.cfg; o: modelData
+                        readonly property var row: list.steady[index] ?? ({})
+                        cfg: view.cfg; o: row
                         first: index === 0 || list.steady[index - 1]?.type === "head"
                         last: index === list.steady.length - 1 || list.steady[index + 1]?.type === "head"
-                        from: view.query ? SettingsKit.pages[modelData.p]?.[1] ?? "" : ""
+                        from: view.query ? SettingsKit.pages[row.p]?.[1] ?? "" : ""
                         onChanged: (k, v) => view.changed(k, v)
                     }
                 }
