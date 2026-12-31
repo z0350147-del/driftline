@@ -25,6 +25,9 @@ Column {
         if (what === "record" && s.tools.recording) s.tools.stop(); else { waitShut.what = what; waitShut.start() }
     }
     property bool shots: false
+    // 0 звичайні кнопки, 1 кнопки знімків: старий ряд гасне, і тільки потім виїжджає новий
+    property real swap: shots ? 1 : 0
+    Behavior on swap { NumberAnimation { duration: dash.cfg.animationMs; easing.type: Easing.OutCubic } }
     Timer { id: waitShut; property string what; interval: 520; onTriggered: if (what === "color") dash.s.tools.pickColor(); else if (what === "full") dash.s.tools.wholeScreen(); else dash.s.tools.capture(what === "record", what === "text" ? "text" : "") }
     readonly property var chat: aiTab         // бічне вікно говорить через цю вкладку
     function talk(called) { aiTab.mic(called) }
@@ -111,7 +114,8 @@ Column {
             }
         }
         Row {
-            visible: !dash.shots
+            opacity: Math.max(0, 1 - dash.swap * 2); visible: opacity > 0; enabled: !dash.shots
+            transform: Translate { x: -dash.swap * 60 }
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             // кожне натискання +5 хв, після 30 вимикає
             Toggle { property int min: 0; size: 46; icon: "timer"; on: min > 0; label: min ? min + L.t(" хв") : L.t("Таймер"); onClicked: { min = (min + 5) % 35; dash.timerRequested(min) } }
@@ -121,7 +125,8 @@ Column {
             Toggle { size: 46; icon: "tune"; label: L.t("Налаштування"); onClicked: dash.s.settingsOpen() }
         }
         Row {
-            visible: dash.shots
+            opacity: Math.max(0, dash.swap * 2 - 1); visible: opacity > 0; enabled: dash.shots
+            transform: Translate { x: (1 - dash.swap) * 60 }
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             Toggle { size: 46; icon: "shot"; label: L.t("Частина екрана"); onClicked: dash.capture("area") }
             Toggle { size: 46; icon: "full"; label: L.t("Весь екран"); onClicked: dash.capture("full") }
