@@ -28,8 +28,9 @@ const presets = [
     make("leftin", side("slide", "left"), side("slidefade", "right", 30), 450),
     make("updown", side("slide", "top"), side("slide", "bottom"), 550, { bez: [0.65, 0, 0.35, 1] }),
     make("bounce", side("slide"), null, 500, { bez: [0.34, 1.45, 0.64, 1] }),
-    make("spring", side("slide"), null, 500, { curve: "spring", spring: [1, 220, 20] }),
-    make("softspring", side("slidefade", "vert", 30), null, 500, { curve: "spring", spring: [1.2, 140, 22] }),
+    // пружини швидкі: перебиту анімацію Hyprland докручує стрибком, і що повільніша, то помітніше
+    make("spring", side("slide"), null, 500, { curve: "spring", spring: [1, 320, 26] }),
+    make("softspring", side("slidefade", "vert", 30), null, 500, { curve: "spring", spring: [1.2, 300, 32] }),
     make("snap", side("slidefade", "", 15), null, 180),
     make("cinema", side("slidefade", "", 60), null, 900, { bez: [0.76, 0, 0.24, 1] }),
     { preset: "off", on: false }
