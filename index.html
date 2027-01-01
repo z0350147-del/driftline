@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Driftline: an animated desktop shell for Hyprland</title>
-<meta name="description" content="Driftline is a free desktop shell for Hyprland, built with Quickshell. An island, a dock, 142 widget looks, 94 themes, a lock screen and a launcher, all animated.">
+<title>Driftline: an animated desktop shell for Hyprland, niri and Sway</title>
+<meta name="description" content="Driftline is a free desktop shell for Hyprland, niri, Sway and driftwm, built with Quickshell. An island, a dock, 169 widget looks, 94 themes, a lock screen and a launcher, all animated.">
 <meta name="theme-color" content="#140f24">
 <link rel="canonical" href="https://z0350147-del.github.io/driftline/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Driftline: an animated desktop shell for Hyprland">
-<meta property="og:description" content="An island, a dock, 142 widget looks and 94 themes. Free and open source.">
+<meta property="og:title" content="Driftline: an animated desktop shell for Hyprland, niri and Sway">
+<meta property="og:description" content="An island, a dock, 169 widget looks and 94 themes. Free and open source.">
 <meta property="og:url" content="https://z0350147-del.github.io/driftline/">
 <meta property="og:image" content="https://z0350147-del.github.io/driftline/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -56,11 +56,12 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
   <canvas id="scene" aria-hidden="true"></canvas>
   <div class="hero-in">
     <h1 class="float" data-i="h1">A Hyprland desktop that drifts</h1>
-    <p data-i="lead">Driftline is a free shell for Hyprland: an island, a dock, widgets, a lock screen and a launcher. Everything moves smoothly, and you can change all of it.</p>
+    <p data-i="lead">Driftline is a free shell for Hyprland, niri, Sway and driftwm: an island, a dock, widgets, a lock screen and a launcher. Everything moves smoothly, and you can change all of it.</p>
     <div class="cta">
       <a class="btn main" href="#install" data-i="install">Install Driftline</a>
+      <a class="btn" href="looks/" data-i="looksBtn">Looks from people</a>
     </div>
-    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.6 “Shchedryk”</a><span data-i="verNote">For Arch Linux, MIT license</span></p>
+    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.7</a><span data-i="verNote">For Arch, Fedora, openSUSE, Ubuntu, Debian, NixOS, Solus and Void. MIT license</span></p>
   </div>
 </section>
 
@@ -113,7 +114,7 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
 <section id="widgets" class="wide" data-name="Widgets" data-iname="nWidgets">
   <div class="head">
     <h2 class="float" data-i="wiH">Put widgets where you like</h2>
-    <p data-i="wiP">142 looks: clocks, players, lyrics, system meters, weather, notes. They live on the desktop and on the lock screen. Drag these around, they snap to a grid just like in the editor.</p>
+    <p data-i="wiP">169 looks, some in iOS style: clocks, players, lyrics, system meters, weather, notes. They live on the desktop and on the lock screen. Drag these around, they snap to a grid just like in the editor.</p>
   </div>
   <div class="board" id="board"></div>
   <p class="hint"><span data-i="wiHint">With a keyboard: Tab to a widget, arrows to move it.</span> <button class="link" id="wiReset" data-i="wiReset">Put them back</button></p>
@@ -173,7 +174,7 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
     <div><dt data-i="m12">VPN and calendars</dt><dd data-i="m12d">WireGuard and OpenVPN next to Wi-Fi. Google (read-only) or CalDAV calendars.</dd></div>
     <div><dt data-i="m13">Any screen</dt><dd data-i="m13d">Smaller on a laptop, normal on a big monitor. Every monitor gets its own island, dock and widgets.</dd></div>
     <div><dt data-i="m14">Light under load</dt><dd data-i="m14d">When a game keeps the computer busy, moving widgets freeze and give the power back.</dd></div>
-    <div><dt data-i="m15">Ready-made looks</dt><dd data-i="m15d">13 desktops and 12 lock screens. One click, and the whole screen changes.</dd></div>
+    <div><dt data-i="m15">Ready-made looks</dt><dd data-i="m15d">14 desktops and 12 lock screens. One click, and the whole screen changes.</dd></div>
     <div><dt data-i="m16">Cursors and terminal</dt><dd data-i="m16d">A choice of cursors, and kitty with fish in your theme colours, if you want them.</dd></div>
     <div><dt data-i="m17">Drifty, the AI</dt><dd data-i="m17d">Talk to it or type. It opens apps, clicks with its own pointer and changes settings, and it asks first. Gemini, Claude or OpenAI with your own key, or Ollama on your computer.</dd></div>
     <div><dt data-i="m18">Click a notification</dt><dd data-i="m18d">It opens the app the message came from.</dd></div>
@@ -185,10 +186,10 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
 <section id="install" class="wrap" data-name="Install" data-iname="nInstall">
   <div class="head">
     <h2 class="float" data-i="inH">Install</h2>
-    <p data-i="inP">Made and tested on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2. It adapts to laptop screens and several monitors. Hyprland must use the Lua config, hyprland.lua.</p>
+    <p data-i="inP">Used every day on Arch Linux with Hyprland 0.57 and Quickshell 0.3.2. The installer was also run in clean copies of Fedora, openSUSE Tumbleweed, Ubuntu 26.10, Debian sid, NixOS, Solus and Void. It works with niri, Sway and driftwm too, and partly with labwc and Wayfire. It adapts to laptop screens and several monitors. If you use Hyprland, it needs the Lua config, hyprland.lua.</p>
   </div>
   <ol class="steps">
-    <li><h3 data-i="s0">Run one command</h3><p data-i="s0p">A menu installs the packages, downloads Driftline and adds it to Hyprland. You pick the language, main monitor, size and keys, and can leave parts out. The steps below do the same by hand.</p>
+    <li><h3 data-i="s0">Run one command</h3><p data-i="s0p">A menu installs the packages, downloads Driftline and adds it to your window manager. You pick the language, main monitor, size and keys, and can leave parts out. The steps below do the same by hand on Arch with Hyprland.</p>
       <div class="code"><pre tabindex="0"><code translate="no">curl -fsSL https://raw.githubusercontent.com/z0350147-del/driftline/main/install.sh | bash</code></pre><button class="copy" data-i="copy">Copy</button></div></li>
     <li><h3 data-i="s1">Or by hand: install the packages</h3>
       <div class="code"><pre tabindex="0"><code translate="no">sudo pacman -S --needed quickshell hyprland cava grim slurp wl-clipboard cliphist \

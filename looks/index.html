@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data: https://*.supabase.co https://avatars.githubusercontent.com; connect-src 'self' https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Driftline looks: desktops from people</title>
+<meta name="description" content="Ready-made Driftline desktops from people: colours, widgets and a wallpaper in one click. Publish your own.">
+<meta name="theme-color" content="#140f24">
+<link rel="canonical" href="https://z0350147-del.github.io/driftline/looks/">
+<meta property="og:title" content="Driftline looks: desktops from people">
+<meta property="og:description" content="Colours, widgets and a wallpaper in one click. Publish your own.">
+<meta property="og:image" content="https://z0350147-del.github.io/driftline/img/og.jpg">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="looks.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i="skip"></a>
+<header class="hbar">
+  <a class="home" href="../" data-ia="home"><img src="../favicon.svg" alt="" width="34" height="34"></a>
+  <nav class="tabs" data-ia="menu"><a href="#" data-tab="all" data-i="all"></a><a href="#liked" data-tab="liked" data-i="liked"></a><a href="#mine" data-tab="mine" data-i="mine"></a></nav>
+  <div class="who"><button class="lang" id="lang"></button><button class="btn small" id="login" data-i="login"></button><button class="me" id="me" hidden><img alt="" width="36" height="36"><span></span></button></div>
+</header>
+<main id="main" class="hub">
+  <section id="feed">
+    <div class="head"><div><h1 id="title"></h1><p id="lead"></p></div><a class="btn main" href="#new" data-i="publish"></a></div>
+    <div class="tools" id="tools"><div class="seg" id="sort" role="group" data-ia="order"><button data-sort="new" data-i="sNew"></button><button data-sort="likes" data-i="sLikes"></button><button data-sort="gets" data-i="sGets"></button></div>
+      <input class="in" id="find" type="search" maxlength="32" autocomplete="off" data-ip="find" data-ia="find"></div>
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <div class="note" id="note" hidden><p></p><button class="btn"></button></div>
+    <button class="btn more" id="more" data-i="more" hidden></button>
+  </section>
+  <section id="make" hidden>
+    <div class="head"><div><h1 data-i="newH"></h1><p data-i="newP"></p></div></div>
+    <form id="form" novalidate>
+      <div class="pics">
+        <label class="drop big" id="shotBox"><input type="file" accept="image/*" id="shot"><img alt="" hidden><span><b data-i="shotB"></b><small data-i="shotS"></small></span></label>
+        <label class="drop" id="wallBox"><input type="file" accept="image/*" id="wall"><img alt="" hidden><span><b data-i="wallB"></b><small data-i="wallS"></small></span></label>
+      </div>
+      <div class="fields">
+        <label><span data-i="fTitle"></span><input class="in" id="fTitle" maxlength="32" autocomplete="off"></label>
+        <label><span data-i="fAbout"></span><textarea class="in" id="fAbout" maxlength="300" rows="3"></textarea></label>
+        <label><span data-i="fCode"></span><textarea class="in code" id="fCode" rows="3" spellcheck="false" placeholder="driftline1:…"></textarea></label>
+        <p class="hint" id="codeHint"></p>
+        <div id="wallMore" hidden>
+          <label><span data-i="fWall"></span><input class="in" id="fWall" maxlength="40" autocomplete="off"></label>
+          <p class="hint" id="wallHint"></p>
+          <label class="tick"><input type="checkbox" id="fOk"><span data-i="fOk"></span></label>
+          <button type="button" class="link" id="noWall" data-i="noWall"></button>
+        </div>
+        <p class="bad" id="formBad" role="alert"></p>
+        <div class="row"><button class="btn main" id="send" data-i="publish"></button><a class="btn" href="#" data-i="cancel"></a></div>
+      </div>
+    </form>
+  </section>
+</main>
+<dialog id="look" aria-labelledby="lTitle">
+  <button class="x" id="lClose" data-ia="close">✕</button>
+  <img id="lShot" alt="">
+  <div class="body">
+    <div class="top"><div><h2 id="lTitle"></h2><p class="by"><img alt="" width="24" height="24"><a target="_blank" rel="noopener"></a></p></div><div class="nums"><button class="heart" id="lHeart"></button><span class="gets" id="lGets"></span></div></div>
+    <p id="lAbout"></p>
+    <div class="row"><button class="btn main" id="lUse" data-i="use"></button><button class="btn" id="lCode" data-i="copy"></button><button class="btn" id="lWall" data-i="getWall"></button></div>
+    <p class="hint" id="lHint" role="status"></p>
+    <div class="row last"><button class="link" id="lShare" data-i="share"></button><button class="link" id="lReport" data-i="report"></button><button class="link danger" id="lDrop" data-i="drop" hidden></button><button class="link" id="lShow" data-i="show" hidden></button></div>
+  </div>
+</dialog>
+<div id="toast" role="status" popover="manual"></div>
+<noscript><p class="hub">This page needs JavaScript.</p></noscript>
+<script src="words.js"></script><script src="looks.js"></script>
+</body>
+</html>
