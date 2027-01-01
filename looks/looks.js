@@ -6,6 +6,7 @@ const mem = { get(k) { try { return localStorage.getItem('dl-' + k) } catch { re
 let lang = mem.get('lang') === 'uk' ? 'uk' : 'en'
 const T = (k, o = {}) => WORDS[k][lang === 'uk' ? 1 : 0].replace(/\{(\w+)\}/g, (_, n) => o[n])
 const svg = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s }
+const TALK = 'M4 5h16v11H10l-4 4v-4H4Z'
 const HEART = 'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z'
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e }
 let tt; const toast = k => { const t = $('#toast'); t.textContent = T(k); try { t.hidePopover() } catch {} try { t.showPopover() } catch {} clearTimeout(tt); tt = setTimeout(() => { try { t.hidePopover() } catch {} }, 2600) }
@@ -14,24 +15,29 @@ const say = (t, n) => String(t ?? '').replace(/[<>\x00-\x1f\u200b-\u200f\u2028-\
 const LOGIN = /^[a-z\d](?:-?[a-z\d]){0,38}$/i
 
 // ── звідки беремо ──
-let repo = 'z0350147-del/driftline', all = null, me = mem.get('me') || ''
-if (!LOGIN.test(me)) me = ''
+let repo = 'z0350147-del/driftline', login = '', all = null, me = mem.get('me') || '', key = mem.get('key') || ''
+if (!LOGIN.test(me) || !/^gh[a-z]_\w{20,255}$/.test(key)) me = key = ''
 const hub = () => 'https://github.com/' + repo
 // поля форми: «### Назва», під нею відповідь; перший такий заголовок і є справжній
 function parts(body) { const o = {}, l = body.replace(/\r/g, '').split(/^### (.+?)[ \t]*$/m); for (let i = 1; i < l.length; i += 2) { const k = l[i].trim(); if (!(k in o)) o[k] = l[i + 1].trim() === '_No response_' ? '' : l[i + 1].trim() } return o }
 const pic = t => /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/.exec(t || '')?.[0] ?? ''
+const tagsOf = t => [...new Set(String(t ?? '').toLowerCase().split(/[\s,#;]+/).filter(x => /^[\p{L}\p{N}][\p{L}\p{N}-]{1,19}$/u.test(x)))].slice(0, 6)
+// головний колір вигляду → один із восьми кружечків
+function hueOf(c) { const [r, g, b] = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16) / 255), x = Math.max(r, g, b), d = x - Math.min(r, g, b); if (d < 0.13) return 7; const h = ((x === r ? (g - b) / d : x === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360; return h < 16 ? 0 : h < 42 ? 1 : h < 68 ? 2 : h < 168 ? 3 : h < 244 ? 4 : h < 288 ? 5 : h < 342 ? 6 : 0 }
+const head_ = () => ({ accept: 'application/vnd.github+json', ...key && { authorization: 'Bearer ' + key } })
 async function read(i) {
   const p = parts(i.body || ''), r = await decode(p['Look code'] || ''), shot = pic(p['Screenshot of the desktop']); if (!r || !shot) return null
-  return { id: String(i.number), title: say(i.title, 32) || 'Driftline', about: (p.Description || '').replace(/!?\[[^\]]*\]\([^)]*\)|<[^>]*>/g, '').trim().slice(0, 300), code: r.code, shot, wall: pic(p.Wallpaper), name: say(p['Wallpaper name'], 40) || say(i.title, 40), likes: i.likes, fans: i.fans, by: i.user.login, at: Date.parse(i.created_at) }
+  return { id: String(i.number), title: say(i.title, 32) || 'Driftline', tags: tagsOf(p.Tags), hue: hueOf(r.o.c[0]), talk: +i.comments || 0, about: (p.Description || '').replace(/!?\[[^\]]*\]\([^)]*\)|<[^>]*>/g, '').trim().slice(0, 300), code: r.code, shot, wall: pic(p.Wallpaper), name: say(p['Wallpaper name'], 40) || say(i.title, 40), likes: i.likes, fans: i.fans, by: i.user.login, at: Date.parse(i.created_at) }
 }
 // наживо з GitHub (60 запитів за годину на людину), тому пам'ятаємо пару хвилин. Хто саме лайкнув, знає список, який репозиторій складає сам
 async function live() {
   try { const s = JSON.parse(sessionStorage.getItem('dl-looks')); if (Date.now() - s.t < 120000) return s.l } catch {}
   const out = []
   for (let p = 1; p < 11; p++) {
-    const r = await fetch(`https://api.github.com/repos/${repo}/issues?state=open&labels=look&per_page=100&page=${p}`, { headers: { accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(12000) })
+    const r = await fetch(`https://api.github.com/repos/${repo}/issues?state=open&labels=look&per_page=100&page=${p}`, { headers: head_(), signal: AbortSignal.timeout(12000) })
+    if (r.status === 401 && key) { leaveMe(); return live() }
     if (!r.ok) throw Object.assign(new Error(), { busy: r.status === 403 || r.status === 429 })
-    const l = await r.json(); out.push(...l.filter(i => !i.pull_request).map(i => ({ number: i.number, title: i.title, body: i.body, created_at: i.created_at, user: { login: i.user.login }, likes: i.reactions['+1'] }))); if (l.length < 100) break
+    const l = await r.json(); out.push(...l.filter(i => !i.pull_request).map(i => ({ number: i.number, title: i.title, body: i.body, created_at: i.created_at, user: { login: i.user.login }, comments: i.comments, likes: i.reactions['+1'] }))); if (l.length < 100) break
   }
   try { sessionStorage.setItem('dl-looks', JSON.stringify({ t: Date.now(), l: out })) } catch {}
   return out
@@ -41,44 +47,88 @@ async function fetchAll() {
   const [a, b, c] = await Promise.allSettled([live(), saved(), fetch('starter/list.json').then(r => r.json())])
   const fans = new Map((b.value ?? []).map(i => [i.number, i.fans])), raw = a.value ?? b.value ?? []
   const people = (await Promise.all(raw.map(i => read({ ...i, fans: fans.get(i.number) ?? [] }).catch(() => null)))).filter(Boolean)
-  const ours = (c.value ?? []).map(x => ({ id: x.wall.replace('-wall.jpg', ''), title: x.title, about: x.about, code: x.code, shot: 'starter/' + x.shot, wall: 'starter/' + x.wall, name: x.wall_name, likes: 0, fans: [], by: '', at: 0 }))
+  const ours = (await Promise.all((c.value ?? []).map(async x => ({ ...x, r: await decode(x.code) })))).filter(x => x.r).map(x => ({ tags: x.tags ?? [], hue: hueOf(x.r.o.c[0]), talk: 0, id: x.wall.replace('-wall.jpg', ''), title: x.title, about: x.about, code: x.code, shot: 'starter/' + x.shot, wall: 'starter/' + x.wall, name: x.wall_name, likes: 0, fans: [], by: '', at: 0 }))
   if (a.status === 'rejected' && b.status === 'rejected' && !ours.length) throw a.reason
   return { list: [...people, ...ours], short: a.status === 'rejected' && !(b.value ?? []).length ? a.reason.busy ? 'busy' : 'down' : '' }
 }
 
-// ── стрічка ──
-let tab = 'all', sort = 'new', find = '', shown = 0, short = ''
-const PAGE = 24
-const same_ = (a, b) => a.toLowerCase() === b.toLowerCase(), mine = l => me && same_(l.by, me), liked = l => me && l.fans.some(f => same_(f, me))
-function heart(l, h = el('button', 'heart')) {
-  h.type = 'button'; h.replaceChildren(svg(HEART), el('span', '', num(l.likes))); h.setAttribute('aria-pressed', !!liked(l)); h.setAttribute('aria-label', T('likes') + ': ' + l.likes); h.title = T('likeHint'); h.hidden = !l.by
-  h.onclick = () => { toast('likeHint'); window.open(`${hub()}/issues/${l.id}`, '_blank', 'noopener') }; return h
+// ── мої лайки: одразу тут, а на GitHub це 👍 під заявкою ──
+let hearts = {}; try { hearts = JSON.parse(mem.get('hearts')) ?? {} } catch {}
+const same_ = (a, b) => a.toLowerCase() === b.toLowerCase(), mine = l => me && same_(l.by, me)
+const was = l => l.fans.some(f => same_(f, me)), liked = l => !!me && !!l.by && (hearts[l.id] ?? was(l))
+async function toggle(l) {
+  if (!me) return signIn()
+  const on = !liked(l), put = v => { hearts[l.id] = v; l.likes = Math.max(0, l.likes + (v ? 1 : -1)); mem.set('hearts', JSON.stringify(hearts)); paintHearts(l) }; put(on)
+  const u = `https://api.github.com/repos/${repo}/issues/${l.id}/reactions`, ask = async (u, o = {}) => { const r = await fetch(u, { ...o, headers: head_() }); if (!r.ok) throw r; return r }
+  try {
+    if (on) await ask(u, { method: 'POST', body: '{"content":"+1"}' })
+    else for (let p = 1; p < 11; p++) { const x = await (await ask(`${u}?content=%2B1&per_page=100&page=${p}`)).json(), m = x.find(r => r.user && same_(r.user.login, me)); if (m) { await ask(u + '/' + m.id, { method: 'DELETE' }); break } if (x.length < 100) break }
+    try { sessionStorage.removeItem('dl-looks') } catch {}
+  } catch (e) { put(!on); if (e.status === 401) { leaveMe(); signIn() } else toast('likeBad') }
 }
+const drawn = new Map()          // присет → його сердечка на сторінці
+function paintHearts(l) { for (const h of drawn.get(l.id) ?? []) heart(l, h) }
+
+// ── стрічка ──
+let tab = 'all', sort = 'hot', find = '', tag = '', hue = -1, allTags = false, shown = 0, short = ''
+const PAGE = 24, DAY = 864e5, fresh = l => l.at && Date.now() - l.at < 4 * DAY
+const face = l => l.by ? `https://github.com/${encodeURIComponent(l.by)}.png?size=64` : '../favicon.svg'
+function heart(l, h = el('button', 'heart')) {
+  if (!drawn.has(l.id)) drawn.set(l.id, new Set()); drawn.get(l.id).add(h)
+  h.type = 'button'; h.replaceChildren(svg(HEART), el('span', '', num(l.likes))); h.setAttribute('aria-pressed', liked(l)); h.setAttribute('aria-label', T('likes') + ': ' + l.likes); h.hidden = !l.by; h.onclick = () => toggle(l); return h
+}
+const img = (src, n) => { const i = el('img'); i.alt = ''; i.width = i.height = n; i.loading = 'lazy'; i.src = src; i.onerror = () => { i.onerror = null; i.src = '../favicon.svg' }; return i }
+const chip = (t, n) => { const b = el('button', 'tag', t); b.type = 'button'; if (n) b.append(el('i', '', num(n))); b.onclick = () => { tag = tag === t ? '' : t; if ($('#look').open) $('#look').close(); tab === 'all' ? load() : location.hash = '' }; return b }
+function person(by, l = { by }) { const b = el('button', 'author'); b.type = 'button'; b.append(img(face(l), 28), el('span', '', by || T('ours'))); b.onclick = () => byAuthor(by); return b }
+function byAuthor(by) { find = by || 'Driftline'; $('#find').value = find; tag = ''; hue = -1; if (sort === 'who') sort = 'hot'; sorts(); tab === 'all' ? load() : location.hash = '' }
 function card(l) {
-  const c = el('article', 'card'), b = el('button', 'pic'), i = el('img'), n = el('div', 'nums')
+  const c = el('article', 'card'), b = el('button', 'pic'), i = el('img'), n = el('div', 'nums'), m = el('div', 'meta'), t = el('div', 'tags')
   i.loading = 'lazy'; i.alt = l.title; i.src = l.shot; i.onerror = () => { i.onerror = null; i.src = '../favicon.svg' }; b.append(i); b.onclick = () => { location.hash = 'look=' + l.id }
-  if (l.by) n.append(heart(l)); c.append(b, el('h3', '', l.title), el('p', 'by', l.by || T('ours')), n); return c
+  if (l.by) { const s = el('a', 'say', num(l.talk)); s.prepend(svg(TALK)); s.href = `${hub()}/issues/${l.id}`; s.target = '_blank'; s.rel = 'noopener'; s.setAttribute('aria-label', T('talk') + ': ' + l.talk); n.append(heart(l), s) }
+  m.append(person(l.by, l), n); t.append(...l.tags.map(x => chip(x))); c.append(b, el('h3', '', l.title), m, t); if (fresh(l)) c.append(el('span', 'flag', T('fresh'))); return c
 }
 function note(k, b, act) { const n = $('#note'); n.hidden = !k; if (!k) return; n.firstElementChild.textContent = T(k); n.lastElementChild.hidden = !b; if (b) { n.lastElementChild.textContent = T(b); n.lastElementChild.onclick = act } }
 let getting = null
 const ready = () => all ? Promise.resolve() : getting ??= fetchAll().then(r => { all = r.list; short = r.short }).finally(() => { getting = null })
 async function load() {
-  const grid = $('#grid'), t = tab; note(); $('#more').hidden = true; shown = 0
-  if (tab !== 'all' && !me) { grid.replaceChildren(); return note('needLogin', 'login', ask) }
-  if (!all) grid.replaceChildren(...Array.from({ length: 6 }, () => el('div', 'card sk')))
+  const grid = $('#grid'), t = tab; note(); $('#more').hidden = true; $('#side').hidden = true; shown = 0
+  if (tab !== 'all' && !me) { grid.replaceChildren(); return note('needLogin', 'login', signIn) }
+  if (!all) grid.replaceChildren(...Array.from({ length: 8 }, () => el('div', 'card sk')))
   try { await ready() } catch (e) { grid.replaceChildren(); return note(e?.busy ? 'busy' : 'down', 'again', load) }
   if (t !== tab) return
-  grid.replaceChildren(); note(); shown = 0; more()
+  grid.replaceChildren(); drawn.clear(); note(); shown = 0; filters(); side(); more()
 }
+// тренд: лайки й розмови, що з часом важать менше
+const heat = l => (l.likes + l.talk * 0.5 + 1) / Math.pow((Date.now() - l.at) / DAY + 2, 0.9)
+const ORDER = { hot: (a, b) => heat(b) - heat(a), likes: (a, b) => b.likes - a.likes || b.at - a.at, new: (a, b) => b.at - a.at }
 function pickList() {
-  const f = find.trim().toLowerCase(), by = sort === 'likes' ? (a, b) => b.likes - a.likes || b.at - a.at : (a, b) => b.at - a.at
-  return all.filter(l => tab === 'mine' ? mine(l) : tab === 'liked' ? liked(l) : !f || l.title.toLowerCase().includes(f) || l.by.toLowerCase().includes(f)).sort(by)
+  const f = find.trim().toLowerCase(), has = x => x.toLowerCase().includes(f)
+  return all.filter(l => tab === 'mine' ? mine(l) : tab === 'liked' ? liked(l) : (!f || has(l.title) || has(l.by || 'Driftline') || l.tags.some(has)) && (!tag || l.tags.includes(tag)) && (hue < 0 || l.hue === hue)).sort(ORDER[sort] ?? ORDER.hot)
+}
+function authors() {
+  const m = new Map(); for (const l of pickList()) { const k = l.by.toLowerCase(), a = m.get(k) ?? { by: l.by, n: 0, likes: 0 }; a.n++; a.likes += l.likes; m.set(k, a) }
+  return [...m.values()].sort((a, b) => b.likes - a.likes || b.n - a.n).map(a => { const b = el('button', 'person'), s = el('span'); s.append(el('b', '', a.by || T('ours')), el('span', '', T('count', { n: num(a.n) }) + (a.by ? `, ${T('likes').toLowerCase()}: ${num(a.likes)}` : ''))); b.append(img(face(a), 56), s); b.onclick = () => byAuthor(a.by); return b })
+}
+function filters() {
+  const n = new Map(); for (const l of all) for (const t of l.tags) n.set(t, (n.get(t) ?? 0) + 1)
+  const l = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), top = allTags ? l : l.slice(0, 10); if (tag && !top.some(x => x[0] === tag)) top.unshift([tag, n.get(tag) ?? 0])
+  $('#tags').replaceChildren(...top.map(([t, c]) => { const b = chip(t, c); b.setAttribute('aria-pressed', t === tag); return b }))
+  if (!allTags && l.length > 10) { const b = el('button', 'tag', T('allTags')); b.type = 'button'; b.onclick = () => { allTags = true; filters() }; $('#tags').append(b) }
+  $('#hues').replaceChildren(...Array.from({ length: 8 }, (_, i) => { const b = el('button', 'h' + i); b.type = 'button'; b.title = T('c' + i); b.setAttribute('aria-label', T('c' + i)); b.setAttribute('aria-pressed', i === hue); b.onclick = () => { hue = hue === i ? -1 : i; load() }; return b }))
+}
+// збоку нові й ще не помічені; поки присетів мало, вони й так усі на видноті
+function side() {
+  const l = tab === 'all' && sort !== 'who' && all.length > 16 ? all.filter(l => l.by && l.likes < 5).sort(ORDER.new).slice(0, 6) : []; $('#side').hidden = l.length < 3
+  $('#side').lastElementChild.replaceChildren(...l.map(l => { const b = el('button', 'mini'), s = el('span'); b.type = 'button'; s.append(el('b', '', l.title), el('span', '', l.by)); b.append(img(l.shot, 112), s); b.onclick = () => { location.hash = 'look=' + l.id }; return b }))
 }
 function more() {
+  if (tab === 'all' && sort === 'who') { const a = authors(); $('#grid').append(...a); shown = a.length; $('#more').hidden = true; if (!a.length) note('emptyFind', 'clear', clear); return }
   const l = pickList(), part = l.slice(shown, shown + PAGE); $('#grid').append(...part.map(card)); shown += part.length; $('#more').hidden = shown >= l.length
-  if (!l.length) note(tab === 'liked' ? 'emptyLiked' : tab === 'mine' ? 'emptyMine' : find ? 'emptyFind' : 'empty', tab === 'liked' ? '' : 'publish', () => { location.hash = 'new' })
+  const filt = find || tag || hue >= 0
+  if (!l.length) tab === 'liked' ? note('emptyLiked') : tab === 'all' && filt ? note('emptyFind', 'clear', clear) : note(tab === 'mine' ? 'emptyMine' : 'empty', 'publish', () => { location.hash = 'new' })
   else if (short && tab === 'all') note(short, 'again', () => { all = null; load() })
 }
+function clear() { find = tag = ''; hue = -1; $('#find').value = ''; load() }
 
 // ── один присет ──
 let now = null
@@ -87,7 +137,7 @@ async function showLook(id) {
   try { await ready() } catch { toast('down'); return leave() }
   const l = all.find(x => x.id === id); if (!l) { toast('gone'); return leave() }
   if (location.hash !== '#look=' + id) return
-  now = l; $('#lShot').src = l.shot; $('#lShot').alt = l.title; $('#lTitle').textContent = l.title; $('#lAbout').textContent = l.about; $('#lHint').textContent = ''
+  now = l; $('#lShot').src = l.shot; $('#lShot').alt = l.title; $('#lTitle').textContent = l.title; $('#lAbout').textContent = l.about; $('#lTags').replaceChildren(...l.tags.map(x => chip(x))); $('#lHint').textContent = ''
   const a = $('#look .by a'); a.textContent = l.by || T('ours'); a.href = l.by ? 'https://github.com/' + encodeURIComponent(l.by) : '../'; $('#look .by img').src = l.by ? `https://github.com/${encodeURIComponent(l.by)}.png?size=48` : '../favicon.svg'
   const w = $('#lWall'); w.hidden = !l.wall; if (l.wall) { w.href = l.wall; w.title = fname(l.name); w.download = l.by ? '' : fname(l.name) + '.jpg' }
   $('#lReport').hidden = !l.by; $('#lReport').href = `${hub()}/issues/${l.id}`; heart(l, $('#lHeart'))
@@ -99,18 +149,26 @@ $('#lUse').onclick = () => { $('#lHint').textContent = T('useHint'); location.hr
 $('#lCode').onclick = () => copy(now.code)
 $('#lShare').onclick = () => copy(location.origin + location.pathname + '#look=' + now.id)
 $('#lClose').onclick = () => $('#look').close()
-for (const d of ['#look', '#ask']) $(d).onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close() }
+$('#look').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close() }
 $('#look').onclose = () => { now = null; if (location.hash.startsWith('#look=')) leave() }
 
-// ── моє ім'я: лише в цьому браузері ──
-function ask() { $('#aBad').textContent = ''; $('#aName').value = me; $('#ask').showModal() }
-$('#aClose').onclick = () => $('#ask').close()
-$('#askForm').onsubmit = e => {
-  e.preventDefault(); const n = $('#aName').value.trim().replace(/^@|^https?:\/\/github\.com\//, '')
-  if (!LOGIN.test(n)) { $('#aBad').textContent = T('eName'); return }
-  me = n; mem.set('me', n); $('#ask').close(); paintMe(); load()
+// ── вхід через GitHub: маленький сервер міняє дозвіл на ключ, бо сторінці GitHub його не дає ──
+// ключ лежить у цьому браузері й пускає лише до заявок Driftline
+function signIn() {
+  if (!login) return toast('noLogin')
+  const s = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); mem.set('back', JSON.stringify({ s, h: location.hash, t: Date.now() })); location.href = login + '/login?state=' + s
 }
-function paintMe() { $('#login').hidden = !!me; $('#me').hidden = !me; if (me) { $('#me img').src = `https://github.com/${me}.png?size=72`; $('#me span').textContent = me; $('#me').title = T('logout'); $('#me').setAttribute('aria-label', T('logout') + ', ' + me) } }
+async function arrive() {
+  const q = new URLSearchParams(location.hash.slice(1)); if (!q.has('in') && !q.has('no')) return
+  let b = null; try { b = JSON.parse(mem.get('back')) } catch {} mem.set('back', null)
+  history.replaceState(null, '', location.pathname + (b && !/[?&#]in=/.test(b.h) ? b.h : ''))
+  const k = q.get('in') ?? ''
+  // відповідь лише на наш власний запит: чужим посиланням у чужий акаунт не занесе
+  if (!b || b.s !== q.get('state') || Date.now() - b.t > 900000 || !/^gh[a-z]_\w{20,255}$/.test(k)) return toast('badLogin')
+  try { const r = await fetch('https://api.github.com/user', { headers: { authorization: 'Bearer ' + k } }), u = await r.json(); if (!r.ok || !LOGIN.test(u.login)) throw 0; me = u.login; key = k; hearts = {}; mem.set('hearts', null); mem.set('me', me); mem.set('key', k) } catch { toast('badLogin') }
+}
+function leaveMe(tell = false) { if (tell && login && key) fetch(login + '/out', { method: 'POST', body: key, keepalive: true }).catch(() => {}); me = key = ''; hearts = {}; for (const k of ['me', 'key', 'hearts']) mem.set(k, null); paintMe() }
+function paintMe() { $('#login').hidden = !!me; $('#me').hidden = $('#logout').hidden = !me; if (me) { $('#me img').src = `https://github.com/${me}.png?size=72`; $('#me span').textContent = me; $('#me').href = 'https://github.com/' + me } }
 
 // ── публікація: перевіряємо тут, а входить і підтверджує людина на GitHub ──
 const wallHint = () => { const v = $('#fWall').value.trim(); $('#wallHint').textContent = v ? T('savedAs', { n: fname(v) }) : '' }
@@ -134,7 +192,7 @@ $('#form').onsubmit = async e => {
   if (title.length < 2 || /[<>]/.test(title)) return bad('eTitle'); if (/[<>]/.test(about)) return bad('eAbout'); if (!v('fCode')) return bad('eCode')
   // вікно відкриваємо одразу: після очікування браузер його заблокував би
   const w = window.open('about:blank', '_blank'), r = await decode(v('fCode')); if (!r) { w?.close(); return bad('codeBad') }
-  const q = new URLSearchParams({ template: 'look.yml', title }); if (about) q.set('about', about); if (wn) q.set('wall_name', wn)
+  const q = new URLSearchParams({ template: 'look.yml', title }); if (about) q.set('about', about); const tg = tagsOf(v('fTags')); if (tg.length) q.set('tags', tg.join(', ')); if (wn) q.set('wall_name', wn)
   // дуже довгих адрес GitHub не приймає
   if ((q + r.code).length > 7000) await copy(r.code, 'goLong', document.body); else q.set('code', r.code)
   const u = `${hub()}/issues/new?${q}`; try { sessionStorage.removeItem('dl-looks') } catch {} all = null
@@ -160,11 +218,11 @@ function words() {
 const sorts = () => { for (const b of $$('[data-sort]')) b.setAttribute('aria-pressed', b.dataset.sort === sort) }
 for (const b of $$('[data-sort]')) b.onclick = () => { sort = b.dataset.sort; sorts(); load() }
 let ft; $('#find').oninput = e => { clearTimeout(ft); ft = setTimeout(() => { find = e.target.value; load() }, 250) }
-$('#more').onclick = more; $('#login').onclick = ask; $('#me').onclick = () => { me = ''; mem.set('me', null); paintMe(); if (tab !== 'all') load() }
+$('#more').onclick = more; $('#login').onclick = signIn; $('#logout').onclick = () => { leaveMe(true); load() }
 $('#lang').onclick = () => { lang = lang === 'uk' ? 'en' : 'uk'; mem.set('lang', lang); words(); shown = 0; route() }
 addEventListener('hashchange', route)
 ;(async () => {
   words(); sorts(); head('hAll', 'pAll')
-  try { const c = await (await fetch('config.json')).json(); if (/^[\w.-]+\/[\w.-]+$/.test(c.repo)) repo = c.repo } catch {}
-  route()
+  try { const c = await (await fetch('config.json')).json(); if (/^[\w.-]+\/[\w.-]+$/.test(c.repo)) repo = c.repo; if (/^https?:\/\/[\w.:-]+$/.test(c.login)) login = c.login } catch {}
+  await arrive(); paintMe(); route()
 })()
