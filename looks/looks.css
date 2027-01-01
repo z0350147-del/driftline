@@ -27,12 +27,8 @@
 .flag{position:absolute;left:20px;top:20px;background:#000c;color:#fff;border-radius:99px;padding:4px 14px;font-size:.85rem}
 .sk{height:300px;animation:sk 1.2s ease-in-out infinite alternate}@keyframes sk{to{opacity:.45}}
 .note{text-align:center;padding:64px 0;display:grid;gap:20px;justify-items:center;color:var(--muted)}.more{margin:36px auto 0;display:flex}
-#form{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(20px,4vw,48px);align-items:start}.pics,.fields{display:grid;gap:16px}
-.drop{position:relative;display:grid;place-items:center;text-align:center;min-height:150px;border:2px dashed var(--line);border-radius:24px;overflow:hidden;cursor:pointer;background:var(--surface);transition:border-color var(--fast) ease}
-.drop.big{aspect-ratio:16/9}.drop.over,.drop:focus-within{border-color:var(--accent)}.drop input{position:absolute;opacity:0;inset:0;cursor:pointer}.drop small{display:block;color:var(--muted);margin-top:4px;font-size:.95rem}
-.drop>span{padding:20px}.drop.full{border-style:solid}.drop.full>span{display:none}.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#form{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(20px,4vw,48px);align-items:start}.fields{display:grid;gap:16px}
 .fields label>span{display:block;font-weight:600;margin:0 0 8px 4px}.hint{color:var(--muted);font-size:.95rem;min-height:1.5em;display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}.hint:empty{display:none}.hint i{width:18px;height:18px;border-radius:50%;border:1px solid var(--line)}
-#wallMore{display:grid;gap:10px}.fields .tick{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.fields .tick span{margin:0;font-weight:400}.tick input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .bad{color:#ff9d92;min-height:1.6em}.row{display:flex;gap:10px;flex-wrap:wrap}.link{min-height:44px;color:var(--muted);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px;justify-self:start;padding:0 4px}.danger{color:#ff9d92}
 .btn:disabled{opacity:.55;cursor:default}
 dialog{margin:auto;width:min(980px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:var(--r-panel);background:var(--surface);color:var(--text);overflow:auto;overscroll-behavior:contain}
@@ -44,3 +40,5 @@ dialog .by{display:flex;align-items:center;gap:8px;margin-top:8px}dialog .by img
 @media (hover:hover) and (pointer:fine){.card .pic:hover img{transform:scale(1.03)}.tabs a:not([aria-current]):hover,.lang:hover,.me:hover{background:#2a2a30}.heart:hover{background:var(--raised)}.link:hover{color:var(--text)}}
 @media (max-width:760px){.head{flex-wrap:wrap}.hbar{flex-wrap:wrap;border-radius:28px}.tabs{order:3;width:100%}.tabs a{flex:1;text-align:center;padding:9px 6px}#form{grid-template-columns:1fr}.tools .in{max-width:none;margin:0}.seg button{padding:0 12px}.me span{display:none}.me{padding:4px}}
 @media (prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
+.how{display:grid;gap:24px;margin:0;padding:0;list-style:none;counter-reset:s}.how li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start;line-height:1.55}.how li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--on);font-weight:700}
+#ask{width:min(520px,calc(100% - 24px))}a.link{display:inline-flex;align-items:center}

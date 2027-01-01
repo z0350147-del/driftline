@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data: https://*.supabase.co https://avatars.githubusercontent.com; connect-src 'self' https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://github.com https://*.githubusercontent.com https://*.amazonaws.com; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Driftline looks: desktops from people</title>
 <meta name="description" content="Ready-made Driftline desktops from people: colours, widgets and a wallpaper in one click. Publish your own.">
@@ -26,7 +26,7 @@
 <main id="main" class="hub">
   <section id="feed">
     <div class="head"><div><h1 id="title"></h1><p id="lead"></p></div><a class="btn main" href="#new" data-i="publish"></a></div>
-    <div class="tools" id="tools"><div class="seg" id="sort" role="group" data-ia="order"><button data-sort="new" data-i="sNew"></button><button data-sort="likes" data-i="sLikes"></button><button data-sort="gets" data-i="sGets"></button></div>
+    <div class="tools" id="tools"><div class="seg" id="sort" role="group" data-ia="order"><button data-sort="new" data-i="sNew"></button><button data-sort="likes" data-i="sLikes"></button></div>
       <input class="in" id="find" type="search" maxlength="32" autocomplete="off" data-ip="find" data-ia="find"></div>
     <div class="grid" id="grid" aria-live="polite"></div>
     <div class="note" id="note" hidden><p></p><button class="btn"></button></div>
@@ -35,36 +35,37 @@
   <section id="make" hidden>
     <div class="head"><div><h1 data-i="newH"></h1><p data-i="newP"></p></div></div>
     <form id="form" novalidate>
-      <div class="pics">
-        <label class="drop big" id="shotBox"><input type="file" accept="image/*" id="shot"><img alt="" hidden><span><b data-i="shotB"></b><small data-i="shotS"></small></span></label>
-        <label class="drop" id="wallBox"><input type="file" accept="image/*" id="wall"><img alt="" hidden><span><b data-i="wallB"></b><small data-i="wallS"></small></span></label>
-      </div>
+      <ol class="how"><li data-i="st1"></li><li data-i="st2"></li><li data-i="st3"></li></ol>
       <div class="fields">
         <label><span data-i="fTitle"></span><input class="in" id="fTitle" maxlength="32" autocomplete="off"></label>
         <label><span data-i="fAbout"></span><textarea class="in" id="fAbout" maxlength="300" rows="3"></textarea></label>
         <label><span data-i="fCode"></span><textarea class="in code" id="fCode" rows="3" spellcheck="false" placeholder="driftline1:…"></textarea></label>
         <p class="hint" id="codeHint"></p>
-        <div id="wallMore" hidden>
-          <label><span data-i="fWall"></span><input class="in" id="fWall" maxlength="40" autocomplete="off"></label>
-          <p class="hint" id="wallHint"></p>
-          <label class="tick"><input type="checkbox" id="fOk"><span data-i="fOk"></span></label>
-          <button type="button" class="link" id="noWall" data-i="noWall"></button>
-        </div>
+        <label><span data-i="fWall"></span><input class="in" id="fWall" maxlength="40" autocomplete="off"></label>
+        <p class="hint" id="wallHint"></p>
         <p class="bad" id="formBad" role="alert"></p>
-        <div class="row"><button class="btn main" id="send" data-i="publish"></button><a class="btn" href="#" data-i="cancel"></a></div>
+        <div class="row"><button class="btn main" id="send" data-i="go"></button><a class="btn" href="#" data-i="cancel"></a></div>
       </div>
     </form>
   </section>
 </main>
+<dialog id="ask" aria-labelledby="aTitle">
+  <form class="body" id="askForm" method="dialog">
+    <h2 id="aTitle" data-i="login"></h2><p data-i="askP"></p>
+    <label class="fields"><span class="vh" data-i="askName"></span><input class="in" id="aName" maxlength="39" autocomplete="username" spellcheck="false" data-ip="askName"></label>
+    <p class="bad" id="aBad" role="alert"></p>
+    <div class="row"><button class="btn main" data-i="ok"></button><button type="button" class="btn" id="aClose" data-i="cancel"></button><a class="link" href="https://github.com/signup" target="_blank" rel="noopener" data-i="signup"></a></div>
+  </form>
+</dialog>
 <dialog id="look" aria-labelledby="lTitle">
   <button class="x" id="lClose" data-ia="close">✕</button>
   <img id="lShot" alt="">
   <div class="body">
-    <div class="top"><div><h2 id="lTitle"></h2><p class="by"><img alt="" width="24" height="24"><a target="_blank" rel="noopener"></a></p></div><div class="nums"><button class="heart" id="lHeart"></button><span class="gets" id="lGets"></span></div></div>
+    <div class="top"><div><h2 id="lTitle"></h2><p class="by"><img alt="" width="24" height="24"><a target="_blank" rel="noopener"></a></p></div><div class="nums"><button class="heart" id="lHeart"></button></div></div>
     <p id="lAbout"></p>
-    <div class="row"><button class="btn main" id="lUse" data-i="use"></button><button class="btn" id="lCode" data-i="copy"></button><button class="btn" id="lWall" data-i="getWall"></button></div>
+    <div class="row"><button class="btn main" id="lUse" data-i="use"></button><button class="btn" id="lCode" data-i="copy"></button><a class="btn" id="lWall" target="_blank" rel="noopener" data-i="getWall"></a></div>
     <p class="hint" id="lHint" role="status"></p>
-    <div class="row last"><button class="link" id="lShare" data-i="share"></button><button class="link" id="lReport" data-i="report"></button><button class="link danger" id="lDrop" data-i="drop" hidden></button><button class="link" id="lShow" data-i="show" hidden></button></div>
+    <div class="row last"><button class="link" id="lShare" data-i="share"></button><a class="link" id="lReport" target="_blank" rel="noopener" data-i="onHub"></a></div>
   </div>
 </dialog>
 <div id="toast" role="status" popover="manual"></div>
