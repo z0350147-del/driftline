@@ -272,7 +272,7 @@ def main(q):
     if q.get("dir") and not root: return say(error="nodir")
     lang = {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(q.get("lang"), "English")
     system = (ai.SYSTEM + ai.HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.")
-              + ai.ALOUD + (ai.HUSH if q.get("narrate") is False else ai.NARRATE) + (ai.DESK + " " if aifiles.OWN else "")
+              + ai.ALOUD + (ai.HUSH if q.get("narrate") is False else ai.NARRATE) + (ai.DESK % aifiles.DESK + " " if aifiles.DESK else "")
               + f"Speak {lang} unless the user clearly speaks or asks for another language; no lists, markdown or code. To find something on the screen, click it right away after one look. "
               "Before sending a message to someone, check that the right chat is open. It is now " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
     hands = aifiles.Hands(root, q.get("may"), ai.ask, ai.shoot, ai.point); look = ai.finder("gemini", key); hands.grid, hands.seek, hands.chats = 1000, look, look.chat

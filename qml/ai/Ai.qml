@@ -72,49 +72,45 @@ Singleton {
             badfile: L.t("Вкладення недоступне або його формат не підтримується"), nospace: L.t("Стіл ШІ не відповів. Вимкни його й увімкни знову") })[code] ?? n + ": " + (text || L.t("щось пішло не так"))
     }
 
-    // ── окремий стіл ШІ: невидимий сеанс зі своїми курсором і клавіатурою, а на столі space лежить його дзеркало ──
+    // ── воркспейс ШІ: справжній стіл Hyprland, на якому ШІ має власні курсор і клавіатуру (scripts/driftai.py) ──
     property int space: 0           // 0: ШІ працює на екрані людини
-    property bool spaceReady: false
-    property string spaceFrame: ""  // куди він кладе кадри
-    property int spaceShot: 0       // номер свіжого кадру
+    property bool spaceBusy: false  // плагін ще збирається чи вмикається
     property string spaceFault: ""
-    property bool own: false        // поточна відповідь працює на своєму столі
-    signal spaceShow()              // показати вікно-дзеркало
+    property bool own: false        // поточна відповідь працює на своєму воркспейсі
     function giveSpace(n) {
         if (busy) return
         spaceFault = ""; space = n
-        if (!aispace.dying) aispace.running = true
-        spaceShow()
+        spaceRun(["on", String(n)])
     }
     function freeSpace() {
         if (busy && own) stop()
-        space = 0; spaceReady = false
-        if (aispace.running) { aispace.dying = true; aispace.running = false }
+        space = 0
+        spaceRun(["off"])
     }
-    // дію людини у вікні-дзеркалі чи запит кадру передаємо столу
-    function desk(o) { if (spaceReady) aispace.write(JSON.stringify(o) + "\n") }
-    function lost(code) {
-        space = 0; spaceReady = false
-        spaceFault = ({ nokwin: L.t("Потрібен KWin (пакет kwin)"), nohypr: L.t("Не знайдено Hyprland"), nodbus: L.t("Потрібен пакет dbus"), nogrim: L.t("Потрібен пакет grim") })[code] ?? L.t("Окремий стіл не запустився")
+    function spaceRun(args) {
+        if (aispace.running) { aispace.next = args; return }      // спершу хай закінчить попереднє
+        spaceBusy = true
+        aispace.command = ["python3", Quickshell.shellPath("scripts/driftai.py")].concat(args); aispace.running = true
+    }
+    function spaceDone(text) {
+        if (aispace.next) return      // відповідь уже застаріла
+        let d; try { d = JSON.parse(text) } catch (e) { d = { error: "failed" } }
+        if (!d.error) { space = d.ws ?? 0; return }
+        if (aispace.command[2] !== "on") return
+        space = 0
+        spaceFault = ({ nogcc: L.t("Потрібен пакет base-devel"), noheaders: L.t("Потрібен пакет base-devel"), build: L.t("Плагін не зібрався під цю версію Hyprland"), nohypr: L.t("Не знайдено Hyprland") })[d.error] ?? L.t("Стіл ШІ не запустився")
         Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Стіл ШІ"), spaceFault])
     }
     Process {
         id: aispace
-        property bool dying: false      // вимкнули самі: це не збій
-        command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellPath("scripts/aispace.py"), "run"]; stdinEnabled: true
-        stdout: SplitParser { onRead: line => {
-            if (aispace.dying) return
-            let d; try { d = JSON.parse(line) } catch (e) { return }
-            if (d.ready) { a.spaceFrame = d.frame; a.spaceReady = true }
-            else if (d.frame !== undefined) a.spaceShot = d.frame
-            else if (d.error) a.lost(d.error)
-        } }
-        onExited: {
-            a.spaceReady = false
-            // поки старий стіл прибирався, увімкнули новий
-            if (dying) { dying = false; if (a.space > 0) running = true }
-            else if (a.space > 0) a.lost("failed")
-        }
+        property var next: null
+        stdout: StdioCollector { onStreamFinished: a.spaceDone(text) }
+        onRunningChanged: if (!running) Qt.callLater(() => {
+            if (aispace.running) return
+            a.spaceBusy = false
+            const args = aispace.next; aispace.next = null
+            if (args) a.spaceRun(args)
+        })
     }
 
     function near(d) { const h = Quickshell.env("HOME"); return d === h ? "~" : d.startsWith(h + "/") ? "~" + d.slice(h.length) : d }
@@ -176,7 +172,7 @@ Singleton {
         const c = chats.find(c => c.id === id)
         const l = history(c)
         own = space > 0
-        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: allow(c.may), voice: spoken || undefined, space: own || undefined }); talk.running = true
+        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: allow(c.may), voice: spoken || undefined, space: own ? space : undefined }); talk.running = true
     }
     function history(c) {
         // порожні й невдалі відповіді не посилаємо; двоє «user» поспіль зливаємо
@@ -310,7 +306,7 @@ Singleton {
         live = pile = step = heard = ""; asking = null; did = []; edge = 0; over = false; busyIn = cur
         const c = chats.find(c => c.id === cur)
         own = space > 0
-        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, called: called === true || undefined, space: own || undefined }); voice.who = by
+        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, called: called === true || undefined, space: own ? space : undefined }); voice.who = by
         liveUp = false; vstate = "start"; voiceLive = true; busy = true; voice.running = true
         return true
     }
@@ -414,5 +410,6 @@ Singleton {
     Component.onCompleted: {
         try { const d = JSON.parse(store.text()); if (Array.isArray(d.chats)) chats = d.chats; by = d.by ?? ""; picked = d.picked ?? {} } catch (e) {}
         cur = chats[0]?.id ?? 0
+        spaceRun(["status"])      // плагін міг лишитись у Hyprland після перезапуску оболонки
     }
 }

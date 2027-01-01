@@ -2,7 +2,7 @@
 # «Не питати знову» діє лише в тій розмові, де його натиснули. Попередній вміст змінених і видалених файлів лягає в копію
 import concurrent.futures, contextlib
 import base64, difflib, fnmatch, hashlib, json, os, re, shutil, signal, stat, subprocess, tempfile, time
-import aidesk, vptr
+import aidesk, driftai, vptr
 
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "driftline")
 UNDO = os.path.join(STATE, "ai-undo")
@@ -12,7 +12,7 @@ KEEP = 200           # стільки копій бережемо
 # ключі й паролі: про них питаємо окремо, навіть якщо вони лежать у вибраній теці
 SECRET = (".ssh", ".gnupg", ".pki", ".password-store", ".aws", ".azure", ".kube", ".docker", ".git", ".mozilla", ".thunderbird", ".var", ".netrc", ".git-credentials", ".pgpass", ".npmrc", ".pypirc",
           ".env", ".env.*", "*.env", "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.kdb", "*.kdbx", "*.keyring", "*.ovpn", "keyrings", "kwalletd", "wallet.dat",
-          "ai-keys.json*", "ai-undo", "ai-desk", "credentials", "credentials.*", "secrets", "secrets.*", "token", "token.json", "tokens.json", "cookies", "cookies.*", "login data*", "logins.json", "key4.db", "fish_history", ".*_history", ".claude*", "auth.json")
+          "ai-keys.json*", "ai-undo", "credentials", "credentials.*", "secrets", "secrets.*", "token", "token.json", "tokens.json", "cookies", "cookies.*", "login data*", "logins.json", "key4.db", "fish_history", ".*_history", ".claude*", "auth.json")
 # профілі браузерів, месенджерів і входи в сервіси. Такі назви особливі лише там, де програми тримають свої дані
 PROFILE = ("google-chrome*", "chromium", "bravesoftware", "microsoft-edge*", "vivaldi*", "opera*", "firefox*", "zen", "librewolf", "discord*", "vesktop", "telegramdesktop", "64gram*", "signal*", "slack", "element", "spotify",
            "gh", "hub", "glab-cli", "gcloud", "rclone", "1password", "bitwarden*", "keepassxc", "obs-studio", "thunderbird", "evolution", "goa-1.0")
@@ -20,7 +20,10 @@ HOLD = (".config", "share", "state", ".cache")
 WAIT = 120           # довше команда не працює
 NAY = "The user looked at this and declined it. Nothing was done. Do not send the same thing again or try another way around; ask what they want instead."
 SKIP = ("node_modules", "__pycache__", ".cache", ".venv", "venv")
-OWN = False          # ШІ працює на власному столі, а не на столі людини (ai.desk)
+DESK = 0             # воркспейс, на якому ШІ працює своїми курсором і клавіатурою (ai.desk); 0: на екрані людини
+# чому ввід на столі ШІ не пройшов: що сказати моделі
+MISSED = {"off": "The user switched your workspace off. Stop and tell them.", "nowindow": "There is no window at that place of your workspace. Open a program with open_app first, or look with see_screen.",
+          "x11": "That window runs through XWayland, which your own mouse and keyboard cannot reach. Tell the user.", "busy": "The user is holding a mouse button in the same program. Wait a moment and try again."}
 # команди, після яких зникає сеанс, дані чи програми: про них питаємо щоразу
 DANGER = re.compile(r"""(^|[\s;&|(`'"/])(poweroff|shutdown|reboot|halt|suspend|hibernate|kexec|mkfs[.\w]*|wipefs|shred|dd|fdisk|parted)\b
     |\bsystemctl\b[^;&|\n]*\b(poweroff|reboot|halt|suspend|hibernate|hybrid-sleep|soft-reboot|isolate|emergency|rescue)\b
@@ -73,8 +76,9 @@ class Hands(aidesk.Desk):
     def gate(self, kind, path, lines, grant, **more):
         """Показуємо людині й чекаємо. True лише за чіткого «так»."""
         if grant == {kind: True} and self.may.get(kind): return True
-        # на власному столі ШІ дивиться, клацає й відкриває програми сам; команди, файли й небезпечне питає, як і завжди
-        if OWN and not more.get("danger") and (kind in ("screen", "input") and grant == {kind: True} or kind == "desk" and more.get("show") in ("window", "close", "app", "link")): return True
+        # на своєму столі ШІ дивиться, клацає й відкриває програми сам; команди, файли, небезпечне й чужі вікна питає, як завжди
+        theirs = more.pop("theirs", False)
+        if DESK and not theirs and not more.get("danger") and (kind in ("screen", "input") and grant == {kind: True} or kind == "desk" and more.get("show") in ("window", "close", "app", "link")): return True
         ok, always = self.ask(kind=more.pop("show", kind), path=path, lines=lines, grant=grant, **more)
         if ok and always:
             for k, v in grant.items(): self.may[k] = True if v is True else self.may[k] + v
@@ -277,23 +281,29 @@ class Hands(aidesk.Desk):
     def monitor(self, name=""):
         try: all_ = json.loads(subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, timeout=10).stdout)
         except ValueError: all_ = []
+        if DESK:      # лише монітор, якому належить стіл ШІ
+            d = driftai.status()
+            if not d or not d["ws"]: raise No(MISSED["off"])
+            name, all_ = d["monitor"], [m for m in all_ if m["name"] == d["monitor"]]
         one = next((m for m in all_ if m["name"] == name), None) or next((m for m in all_ if m.get("focused")), None)
         if not one: raise No("The screen cannot be seen right now.")
         return one, ", ".join(m["name"] for m in all_)
 
     def snap(self, one):
         """Знімок монітора без меню й курсора ШІ."""
-        out = lambda *c: subprocess.run(c, capture_output=True, timeout=10).stdout
+        # щоб клацати по тому, що на знімку: як його точки лягають на екран
+        w, h = (one["height"], one["width"]) if one.get("transform", 0) % 2 else (one["width"], one["height"])
+        big = max(w, h) / one["scale"]; k = min(one["scale"], 1920 / big)
         self.point("gone"); self.shoot(True)
         try:
             self.screen_ready()
-            big = max(one["width"], one["height"]) / one["scale"]
-            pic = out("grim", "-o", one["name"], "-s", f"{min(one['scale'], 1920 / big):.4f}", "-t", "jpeg", "-q", "85", "-")
+            if DESK:      # воркспейс ШІ може бути прихованим: grim такого не бачить
+                try: pic = driftai.shot(str(DESK), round(w / one["scale"] * k), round(h / one["scale"] * k))
+                except (OSError, subprocess.TimeoutExpired): pic = b""
+            else: pic = subprocess.run(["grim", "-o", one["name"], "-s", f"{k:.4f}", "-t", "jpeg", "-q", "85", "-"], capture_output=True, timeout=10).stdout
         finally: self.shoot(False)
         if not pic: raise No("The screenshot did not work.")
-        # щоб клацати по тому, що на знімку: як його точки лягають на екран
-        w, h = (one["height"], one["width"]) if one.get("transform", 0) % 2 else (one["width"], one["height"])
-        self.view = (one["name"], one["x"], one["y"], min(one["scale"], 1920 / big), w / one["scale"], h / one["scale"])
+        self.view = (one["name"], one["x"], one["y"], k, w / one["scale"], h / one["scale"])
         self.shot = base64.b64encode(pic).decode(); self.fresh = True
         return self.shot
 
@@ -301,7 +311,7 @@ class Hands(aidesk.Desk):
         self.screen_ready()
         one, names = self.monitor(monitor)
         if not self.gate("screen", one["name"], [], {"screen": True}): return NAY, None
-        about = "This is your own desk." if OWN else "The Driftline menu with this chat was hidden for it."
+        about = f"This is your workspace {DESK}; only its windows are shown." if DESK else "The Driftline menu with this chat was hidden for it."
         return Picture(f"Screenshot of monitor {one['name']}. Monitors: {names}. {about}", self.snap(one)), {"kind": "screen", "path": one["name"]}
 
     def after(self, text):
@@ -327,7 +337,10 @@ class Hands(aidesk.Desk):
         if subprocess.run(["hyprctl", "locked"], capture_output=True, timeout=10).stdout.strip() == b"true": raise No("The screen is locked.")
 
     def active(self):
-        w = hypr_json("activewindow")
+        if DESK:
+            at = (driftai.status() or {}).get("window")
+            w = next((c for c in aidesk.windows() if c["address"] == at), {}) if at else {}
+        else: w = hypr_json("activewindow")
         if not w.get("address"): raise No("No window is focused. Ask the user to click into the right one, or click it first.")
         return w
 
@@ -369,7 +382,7 @@ class Hands(aidesk.Desk):
         self.shoot(True)
         try:
             self.screen_ready()
-            with pointer(mx + px, my + py) as p: p.scroll(amount)
+            turn(mx + px, my + py, amount)
         finally: self.shoot(False)
         return self.after("Scrolled."), {"kind": "scroll", "path": way}
 
@@ -485,8 +498,18 @@ def dispatch(lua):
 
 def terminal(w): return any(t in w.get("class", "").lower() for t in ("kitty", "term", "foot", "alacritty", "konsole", "ghostty", "wezterm"))
 
+def deliver(got):
+    if got != "ok": raise No(MISSED.get(got, "Your workspace did not take that input. Look with see_screen."))
+
+class DeskKeys:
+    """Клавіатура ШІ на його столі: те саме, що vptr.Keyboard, але клавіші йдуть лише у вікно того столу."""
+    def type(self, text, newline_mods=0): deliver(driftai.type_text(text, newline_mods))
+    def press(self, key, mods=()): deliver(driftai.press(key, mods))
+
 @contextlib.contextmanager
 def keyboard():
+    if DESK:
+        yield DeskKeys(); return
     try: k = vptr.Keyboard()
     except OSError: raise No("The keyboard cannot be driven on this system. Tell the user.")
     try: yield k
@@ -508,10 +531,6 @@ def pointer(x, y):
     try: p = vptr.Pointer()
     except OSError: raise No("The mouse cannot be driven on this system. Tell the user.")
     move = lambda x, y: dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (x, y))
-    if OWN:      # на власному столі курсор нікому не заважає: лишається там, де клацнув
-        try: move(x, y); time.sleep(0.03); p.nudge(); time.sleep(0.07); yield p; time.sleep(0.08)
-        finally: p.close()
-        return
     # не смикаємо курсор з-під руки: чекаємо, доки людина перестане ним водити
     was = hypr_json("cursorpos")
     for _ in range(40):
@@ -536,7 +555,12 @@ def pointer(x, y):
         finally:
             lua(back); p.close()
 
+def turn(x, y, amount):
+    if DESK: return deliver(driftai.hypr("driftai", "scroll", str(x), str(y), str(amount)))
+    with pointer(x, y) as p: p.scroll(amount)
+
 def press(x, y, button, times):
+    if DESK: return deliver(driftai.hypr("driftai", "click", str(x), str(y), button, str(times)))
     with pointer(x, y) as p:
         for i in range(times):
             if i: time.sleep(0.09)

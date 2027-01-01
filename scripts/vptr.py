@@ -45,6 +45,14 @@ class Wayland:
 
     def _now(self): return int(time.monotonic() * 1000) & 0xffffffff
 
+def keymap(syms):
+    """Своя розкладка XKB рівно з потрібних клавіш, по одній на символ: i-й символ має код evdev i + 1."""
+    codes = "".join(f"<K{i}> = {i + 9};" for i in range(len(syms)))
+    keys = "".join(f"key <K{i}> {{ [ {s} ] }};" for i, s in enumerate(syms))
+    return ("xkb_keymap {\nxkb_keycodes \"(unnamed)\" { minimum = 8; maximum = 255; %s };\n"
+            "xkb_types \"(unnamed)\" { include \"complete\" };\nxkb_compatibility \"(unnamed)\" { include \"complete\" };\n"
+            "xkb_symbols \"(unnamed)\" { %s };\n};\n" % (codes, keys)).encode() + b"\0"
+
 class Keyboard(Wayland):
     """Набирає будь-які символи напряму: буфер обміну не чіпає й від твоєї розкладки не залежить (так само робить wtype)."""
     MODS = {"SHIFT": 1, "CTRL": 4, "ALT": 8, "SUPER": 64}
@@ -58,12 +66,7 @@ class Keyboard(Wayland):
         self._round()
 
     def _keymap(self, syms):
-        """Своя розкладка рівно з потрібних клавіш: по одній на символ."""
-        codes = "".join(f"<K{i}> = {i + 9};" for i in range(len(syms)))
-        keys = "".join(f"key <K{i}> {{ [ {s} ] }};" for i, s in enumerate(syms))
-        text = ("xkb_keymap {\nxkb_keycodes \"(unnamed)\" { minimum = 8; maximum = 255; %s };\n"
-                "xkb_types \"(unnamed)\" { include \"complete\" };\nxkb_compatibility \"(unnamed)\" { include \"complete\" };\n"
-                "xkb_symbols \"(unnamed)\" { %s };\n};\n" % (codes, keys)).encode() + b"\0"
+        text = keymap(syms)
         with tempfile.TemporaryFile(dir=os.environ.get("XDG_RUNTIME_DIR")) as f:
             f.write(text); f.flush()
             msg = struct.pack("<IIII", self.id, 16 << 16 | 0, 1, len(text))
