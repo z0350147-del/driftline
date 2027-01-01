@@ -158,10 +158,12 @@ def ears(raw):
 PORT = 0
 def brain():
     global PORT
-    m = os.path.expanduser("~/.local/share/whisper/model.bin")
+    home = os.path.expanduser("~")
+    m = os.path.join(home, ".local/share/whisper/model.bin")
+    server = os.path.join(home, ".local/bin/whisper-server")
     if not os.path.exists(m): return False
     with socket.socket() as f: f.bind(("127.0.0.1", 0)); PORT = f.getsockname()[1]
-    try: p = subprocess.Popen(["setpriv", "--pdeathsig", "TERM", "whisper-server", "-m", m, "--host", "127.0.0.1", "--port", str(PORT), "-nt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try: p = subprocess.Popen(["setpriv", "--pdeathsig", "TERM", server, "-m", m, "--host", "127.0.0.1", "--port", str(PORT), "-nt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError: return False
     for _ in range(100):
         time.sleep(0.1)

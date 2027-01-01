@@ -94,7 +94,7 @@ Item {
     }
     function listen() { voice = "listen"; ear.over = false; ear.running = true; if (!can.running) can.running = true; warm.stop(); brain.running = Ai.by !== "gemini" }
     // під час розмови модель лишається в пам'яті: розпізнає вдвічі швидше
-    Process { id: brain; command: ["setpriv", "--pdeathsig", "TERM", "whisper-server", "-m", Quickshell.env("HOME") + "/.local/share/whisper/model.bin", "--host", "127.0.0.1", "--port", "8177", "-nt"] }
+    Process { id: brain; command: ["setpriv", "--pdeathsig", "TERM", Quickshell.env("HOME") + "/.local/bin/whisper-server", "-m", Quickshell.env("HOME") + "/.local/share/whisper/model.bin", "--host", "127.0.0.1", "--port", "8177", "-nt"] }
     Timer { id: warm; interval: 60000; onTriggered: brain.running = false }
     function hush() {
         voice = ""; Ai.spoken = ""
@@ -134,7 +134,7 @@ Item {
         id: stt
         property string query
         property string hint
-        command: ["sh", "-c", "read -r q; if [ \"$3\" = gemini ] && t=$(printf '%s\\n' \"$q\" | python3 \"$5\"); then printf '%s\\n' \"$t\"; else curl -sf -m 30 -F file=@\"$1\" -F language=\"$2\" -F prompt=\"$4\" -F response_format=text http://127.0.0.1:8177/inference || whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" --prompt \"$4\" -nt -np; fi; rm -f -- \"$1\"", "stt", n.wav,
+        command: ["sh", "-c", "read -r q; if [ \"$3\" = gemini ] && t=$(printf '%s\\n' \"$q\" | python3 \"$5\"); then printf '%s\\n' \"$t\"; else curl -sf -m 30 -F file=@\"$1\" -F language=\"$2\" -F prompt=\"$4\" -F response_format=text http://127.0.0.1:8177/inference || \"$HOME/.local/bin/whisper-cli\" -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" --prompt \"$4\" -nt -np; fi; rm -f -- \"$1\"", "stt", n.wav,
             n.cfg.voiceLang && n.cfg.voiceLang !== "auto" ? n.cfg.voiceLang : n.cfg.lang || "auto", Ai.by, hint, Quickshell.shellPath("scripts/hear.py")]
         stdinEnabled: true
         onStarted: { write(query + "\n"); stdinEnabled = false }

@@ -260,7 +260,7 @@ Scope {
                     }
                     Process {
                         id: stt
-                        command: ["sh", "-c", "whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f \"$1\"", "stt", card.wav, root.opts.voiceLang || "auto"]
+                        command: ["sh", "-c", "\"$HOME/.local/bin/whisper-cli\" -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f \"$1\"", "stt", card.wav, root.opts.voiceLang || "auto"]
                         stdout: StdioCollector { onStreamFinished: {
                             const t = text.replace(/\[[^\]]*\]/g, "").trim()
                             if (t) field.text = (field.text ? field.text + " " : "") + t
