@@ -31,7 +31,9 @@ PanelWindow {
 
     readonly property real gap: 12
     readonly property real reach: 130            // звідси бік починає тягнути до себе
-    property real cw: 560                        // колесо миші над віконцем міняє розмір
+    property int size: 720                       // збережена ширина
+    signal resized(int v)
+    property real cw: size                       // колесо миші над віконцем міняє розмір
     readonly property real ch: Math.round((cw - 12) * deskH / deskW) + 12
     property real px: gap                        // де стоїть картка
     property real py: -1
@@ -119,10 +121,13 @@ PanelWindow {
                 const right = w.px + w.cw / 2 > w.width / 2
                 const x = Math.max(w.gap, Math.min(w.width - next - w.gap, right ? w.px + w.cw - next : w.px))
                 w.cw = next; w.px = x
+                keep.restart()
             }
             onReleased: drop()
             onCanceled: drop()
         }
+
+        Timer { id: keep; interval: 600; onTriggered: w.resized(Math.round(w.cw)) }
 
         ClippingRectangle {
             id: view
@@ -132,16 +137,18 @@ PanelWindow {
                 anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900
                 source: w.up && w.cfg.wallpaper ? "file://" + encodeURI(w.cfg.wallpaper) : ""
             }
-            // стіл збирається в повному розмірі й зменшується зі згладжуванням (mipmap), інакше дрібний текст сиплеться;
-            // заодно тягнеться разом із карткою, бо самі ScreencopyView тримають пропорції
+            // стіл збирається в подвоєному розмірі віконця й зменшується рівно вдвічі: текст не сиплеться й не милиться
+            // (mipmap давав мило). Заодно тягнеться разом із карткою, бо самі ScreencopyView тримають пропорції
             Item {
                 id: stage
                 width: w.deskW; height: w.deskH
-                layer.enabled: true; layer.smooth: true; layer.mipmap: true
+                layer.enabled: true; layer.smooth: true
+                layer.textureSize: Qt.size(Math.min(w.deskW, w.cw - 12) * 2, Math.min(w.deskH, w.ch - 12) * 2)
                 transform: Scale { xScale: view.width / stage.width; yScale: view.height / stage.height }
                 Repeater {
                     model: w.up && w.desk ? w.desk.toplevels.values : []
                     ScreencopyView {
+                        id: shot
                         required property var modelData
                         readonly property var ipc: modelData.lastIpcObject
                         visible: !!w.mon && !!ipc?.at && ipc.mapped !== false && ipc.hidden !== true
@@ -153,12 +160,14 @@ PanelWindow {
                         z: visible ? (ipc.fullscreen ? 3000 : ipc.floating ? 2000 : 1000) - (ipc.focusHistoryID ?? 0) : 0
                         captureSource: modelData.wayland
                         live: true
-                        // Hyprland інколи відмовляє в кадрі, і без нової спроби вікно так і лишилось би порожнім
-                        onStopped: again.start()
+                        // сторож. Hyprland інколи відмовляє в кадрі (а stopped() Quickshell при цьому не шле), і live
+                        // тримається лише на перемальовуванні: обірвавшись, сам не відновиться, картинка застигає
                         Timer {
-                            id: again
-                            interval: 1000
-                            onTriggered: { parent.captureSource = null; parent.captureSource = Qt.binding(() => modelData.wayland) }
+                            interval: 700; repeat: true; running: w.up && shot.visible
+                            onTriggered: {
+                                if (shot.hasContent) shot.captureFrame() // нічого не робить, якщо кадр уже замовлено
+                                else { shot.captureSource = null; shot.captureSource = Qt.binding(() => shot.modelData.wayland) }
+                            }
                         }
                     }
                 }

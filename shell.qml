@@ -495,6 +495,7 @@ ShellRoot {
             property real aiCursorSize: 1
             property bool aiCursorName: true
             property bool aiPip: false          // віконце з видом на стіл ШІ
+            property int aiPipSize: 720
             property bool aiFree: false         // ШІ ніколи не питає дозволу
             property bool aiRisky: false        // навіть про небезпечне
             property bool aiNarrate: true
@@ -837,7 +838,7 @@ ShellRoot {
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
     AiCursor { cfg: root.theme }
-    AiPip { cfg: root.theme }
+    AiPip { cfg: root.theme; size: cfg.aiPipSize; onResized: v => root.save("aiPipSize", v) }
     Binding { target: Ai; property: "menuOpen"; value: root.open || root.aiSide !== "" }
     Binding { target: Ai; property: "free4"; value: cfg.aiFree }
     Binding { target: Ai; property: "risky"; value: cfg.aiFree && cfg.aiRisky }
