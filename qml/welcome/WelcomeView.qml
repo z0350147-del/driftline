@@ -70,7 +70,7 @@ Item {
         }
         Logo { id: mark; anchors.horizontalCenter: parent.horizontalCenter; width: 220; height: 220; c1: v.accent; running: brand.opacity > 0 }
         Loader { active: v.scene >= 2; anchors.horizontalCenter: parent.horizontalCenter; y: 250; sourceComponent: Wordmark { size: 62 } }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 344; text: "an animated shell for Hyprland"; color: "#ffffff"; opacity: brand.on ? 0.6 : 0; font.pixelSize: 20; Behavior on opacity { SequentialAnimation { PauseAnimation { duration: 900 } NumberAnimation { duration: 700 } } } }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 344; text: "an animated shell for " + Wm.title; color: "#ffffff"; opacity: brand.on ? 0.6 : 0; font.pixelSize: 20; Behavior on opacity { SequentialAnimation { PauseAnimation { duration: 900 } NumberAnimation { duration: 700 } } } }
         onOnChanged: if (on) mark.rise()
     }
 

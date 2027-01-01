@@ -45,14 +45,20 @@ Scope {
     }
     readonly property string hint: leaving ? L.t("Вітаю назад!")
         : pam.active ? L.t("Перевіряю пароль…")
-        : error ? (tries >= 3 ? L.t("Уже ") + tries + L.t(" помилки: Arch міг заблокувати вхід на 10 хвилин") : L.t("Не той пароль. Перевір мову клавіатури й спробуй ще"))
+        : error ? (tries >= 3 ? L.t("Уже ") + tries + L.t(" помилки: система могла заблокувати вхід на 10 хвилин") : L.t("Не той пароль. Перевір мову клавіатури й спробуй ще"))
         : typed ? L.t("Enter: увійти    Esc: назад")
         : L.t("Введи пароль від системи")
 
     function lock() { bye.stop(); testing = false; typed = ""; error = ""; open = false; leaving = false; peek = false; tries = 0; note = ""; session.locked = true; locked = true }
     function submit() { if (typed && !pam.active && !leaving) { error = ""; peek = false; pam.start() } }
     function back() { open = false; typed = ""; error = ""; peek = false }
-    IpcHandler { target: "lock"; function lock(): void { root.lock() } }
+    IpcHandler { target: "lock"; function lock(): void { root.lock() } function state(): string { return String(root.locked) } }
+    // в openSUSE служба login лежить не в /etc/pam.d, а Quickshell дивиться лише туди: без заміни замок не пустив би й із правильним паролем. У Solus вся тека в іншому місці
+    Process {
+        running: true
+        command: ["sh", "-c", "for d in /etc/pam.d /usr/share/defaults/etc/pam.d; do for s in login common-auth system-auth; do [ -f $d/$s ] && { echo $d $s; exit; }; done; done"]
+        stdout: StdioCollector { onStreamFinished: { const at = text.trim().split(" "); if (at.length === 2) { pam.configDirectory = at[0]; pam.config = at[1] } } }
+    }
     PamContext {
         id: pam
         config: "login"
@@ -144,6 +150,7 @@ Scope {
 
                 // поле вводу завжди активне, його не видно
                 TextInput {
+                    font.family: Theme.face
                     KeySound {}
                     id: input
                     width: 1; height: 1; opacity: 0; focus: true; enabled: !root.leaving
@@ -246,7 +253,7 @@ Scope {
                 // ── віджети: ховаються, коли вводиш пароль ──
                 WidgetBoard {
                     width: page.width; height: page.height
-                    cfg: root.cfg; s: root.s; h: root.h; list: root.cfg.lockWidgets; live: opacity > 0
+                    cfg: root.cfg; s: root.s; h: root.h; list: WidgetKit.fit(root.cfg.lockWidgets, root.cfg.lockSize, page.width, page.height); live: opacity > 0
                     opacity: page.ui * Math.max(0, 1 - page.k * 1.6); visible: opacity > 0.01
                     scale: 1 + 0.05 * page.k
                 }
@@ -420,7 +427,7 @@ Scope {
                             Icon { anchors.verticalCenter: parent.verticalCenter; name: "keys"; tint: root.a }
                             LockText { anchors.verticalCenter: parent.verticalCenter; text: root.lang; font.bold: true }
                         }
-                        MouseArea { id: kb; anchors.fill: parent; hoverEnabled: true; onClicked: { Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]); input.forceActiveFocus() } }
+                        MouseArea { id: kb; anchors.fill: parent; hoverEnabled: true; onClicked: { Wm.nextLayout(); input.forceActiveFocus() } }
                     }
                     Rectangle {
                         width: root.caps ? warn.implicitWidth + 32 : 0; height: 40; radius: 20; color: "#ffcf5c"; clip: true
@@ -477,9 +484,9 @@ Scope {
                     LockText { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Затисни, щоб спрацювало"); font.pixelSize: 11; opacity: 0.5 }
                     Row {
                         spacing: 8
-                        LockHold { label: L.t("Сон"); icon: "moon"; tint: root.a; cmd: ["systemctl", "suspend"] }
-                        LockHold { label: L.t("Перезапуск"); icon: "restart"; tint: "#ffcf5c"; cmd: ["systemctl", "reboot"] }
-                        LockHold { label: L.t("Вимкнути"); icon: "power"; tint: "#ff5a6a"; cmd: ["systemctl", "poweroff"] }
+                        LockHold { label: L.t("Сон"); icon: "moon"; tint: root.a; cmd: ["bash", Quickshell.shellPath("scripts/sys.sh"), "suspend"] }
+                        LockHold { label: L.t("Перезапуск"); icon: "restart"; tint: "#ffcf5c"; cmd: ["bash", Quickshell.shellPath("scripts/sys.sh"), "reboot"] }
+                        LockHold { label: L.t("Вимкнути"); icon: "power"; tint: "#ff5a6a"; cmd: ["bash", Quickshell.shellPath("scripts/sys.sh"), "poweroff"] }
                     }
                 }
 

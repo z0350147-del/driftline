@@ -69,7 +69,7 @@ Item {
             }
         }
         // колесо миші гортає групи вбік
-        WheelHandler { onWheel: e => bar.contentX = Math.max(0, Math.min(Math.max(0, bar.contentWidth - bar.width), bar.contentX - e.angleDelta.y)) }
+        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => bar.contentX = Math.max(0, Math.min(Math.max(0, bar.contentWidth - bar.width), bar.contentX - e.angleDelta.y)) }
     }
     NumberAnimation { id: jump; target: list; property: "contentY"; duration: 450; easing.type: Easing.OutCubic }
 

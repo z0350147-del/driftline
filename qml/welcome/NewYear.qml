@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import QtQuick
 import qs.qml.core
 import qs.qml.widgets
@@ -73,12 +72,12 @@ Scope {
     onShowChanged: if (show) { clear(); if (!cfg.nyBefore) keep() }
     // вікна заважали б: на кожному моніторі переходимо на порожній стіл
     function clear() {
-        const was = Hyprland.focusedMonitor?.name, go = n => Hyprland.dispatch('hl.dsp.focus({ monitor = "' + n + '" })')
+        const was = Wm.focusedMonitor?.name, go = n => Wm.output(n)
         let moved = false
-        for (const m of Hyprland.monitors.values) {
+        for (const m of Wm.monitors.values) {
             if (!m.activeWorkspace?.toplevels.values.length) continue
-            if (Hyprland.monitors.values.length > 1) { go(m.name); moved = true }
-            Hyprland.dispatch('hl.dsp.focus({ workspace = "empty" })')
+            if (Wm.monitors.values.length > 1) { go(m.name); moved = true }
+            Wm.empty()
         }
         if (moved && was) go(was)
     }
@@ -96,7 +95,7 @@ Scope {
 
     // ── вигляд: кожної секунди відліку нова барва, опівночі все інше ──
     readonly property var tones: ["#ffffff", "#ffd35c", "#ff5c7a", "#ff8a3d", "#ffd35c", "#8dff6a", "#3dffc8", "#4cc3ff", "#8f7bff", "#ff6bd6"]
-    readonly property var keys: ["color1", "color2", "background", "textColor", "cardColor", "matugen", "autoTheme", "islandColor", "widgetSkin", "widgets"]
+    readonly property var keys: ["color1", "color2", "background", "textColor", "cardColor", "matugen", "autoTheme", "islandColor", "widgetSkin", "widgets", "deskSize"]
     readonly property var feast: [["clock", "big", 460, 150, 1, true], ["shape", "date", 471, 570, 1.15], ["shape", "weather", 784, 607, 1.05], ["moon", "disc", 1201, 571, 1.4, true], ["viz", "wave", 0, 824, 1.6, true]]
     function pick() { const o = {}; for (const k of keys) o[k] = JSON.parse(JSON.stringify(cfg[k])); return o }
     function wear(o) { for (const k of keys) if (o[k] !== undefined) cfg[k] = o[k]; paint() }
@@ -105,14 +104,15 @@ Scope {
     function dress() {
         if (!cfg.nyBefore) keep()
         const was = cfg.nyBefore.was
-        wear({ color1: "#ffcf5c", color2: "#ff7a9c", background: "#f2090d24", textColor: "#fff5dc", cardColor: "#14ffffff", matugen: false, autoTheme: false, islandColor: "theme", widgetSkin: "glass", widgets: WidgetSets.build(feast, desk.width, desk.height) })
+        wear({ color1: "#ffcf5c", color2: "#ff7a9c", background: "#f2090d24", textColor: "#fff5dc", cardColor: "#14ffffff", matugen: false, autoTheme: false, islandColor: "theme", widgetSkin: "glass", widgets: WidgetSets.build(feast, desk.width, desk.height), deskSize: [desk.width, desk.height] })
         cfg.nyBefore = { was: was, now: pick(), wall: cfg.wallpaper }; cfg.nyFrom = Date.now(); store()
     }
     // що людина за цей час поміняла сама, лишається
     function undress() {
         const b = JSON.parse(JSON.stringify(cfg.nyBefore)), o = {}
         if (b.was) for (const k of keys) if (!b.now || WidgetSets.flat(b.now[k]) === WidgetSets.flat(cfg[k])) o[k] = b.was[k]
-        if (b.now && b.was && cfg.deskBefore?.list && WidgetSets.flat(cfg.deskBefore.list) === WidgetSets.flat(b.now.widgets)) cfg.deskBefore = { list: b.was.widgets }
+        if (b.now && b.was && cfg.deskBefore?.list && WidgetSets.flat(cfg.deskBefore.list) === WidgetSets.flat(b.now.widgets)) cfg.deskBefore = { list: b.was.widgets, size: b.was.deskSize }
+        if (!("widgets" in o)) delete o.deskSize
         cfg.nyBefore = null; cfg.nyMusic = false; wear(o); store()
     }
 

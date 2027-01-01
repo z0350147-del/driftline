@@ -25,7 +25,7 @@ Item {
     component Art: ClippingRectangle {
         color: Theme.fade(0.12)
         Icon { anchors.centerIn: parent; width: parent.width * 0.35; height: width; name: "note"; opacity: 0.6 }
-        Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: v.p?.trackArtUrl ?? "" }
+        Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; mipmap: true; source: v.p?.trackArtUrl ?? "" }
     }
     component Keys_: Row {
         spacing: 10

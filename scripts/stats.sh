@@ -62,5 +62,5 @@ heat() { # перший датчик процесора, який знайдет
 }
 heat
 echo "$gt"
-[ "$want_layout" = 1 ] && hyprctl -j devices | python3 -c 'import json,sys; k=json.load(sys.stdin)["keyboards"]; print(next((x["active_keymap"] for x in k if x.get("main")), "?"))'
+[ "$want_layout" = 1 ] && bash "$(dirname "$0")/ctl.sh" -j devices | python3 -c 'import json,sys; k=json.load(sys.stdin)["keyboards"]; print(next((x["active_keymap"] for x in k if x.get("main")), "?"))'
 exit 0

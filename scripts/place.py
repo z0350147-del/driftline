@@ -1,6 +1,7 @@
 # place.py: місто й координати за часовим поясом. Усе з файлів системи, в інтернет не ходить
 import filecmp, json, os, re
-base, here = "/usr/share/zoneinfo/", os.path.realpath("/etc/localtime")
+base = next((d for d in ("/usr/share/zoneinfo/", "/etc/zoneinfo/") if os.path.exists(d + "zone.tab")), "/usr/share/zoneinfo/")      # друге — NixOS
+here = os.path.realpath("/etc/localtime")
 rows = [l.rstrip("\n").split("\t") for l in open(base + "zone.tab", encoding="utf-8") if l[0] != "#"]
 name = here.split("zoneinfo/")[-1]
 # старі назви (Europe/Kiev) у списку немає: шукаємо той самий пояс під новою

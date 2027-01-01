@@ -26,6 +26,7 @@ Item {
     Rectangle {
         y: 62; width: 776; height: 42; radius: 14; color: Theme.fade(field.activeFocus ? 0.14 : 0.08)
         TextInput {
+            font.family: Theme.face
             KeySound {}
             id: field
             anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16

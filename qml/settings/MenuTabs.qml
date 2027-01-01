@@ -10,7 +10,7 @@ Item {
     signal changed(string key, var value)
     readonly property int step: 40
     readonly property int tall: 62 + order.length * step + 14
-    readonly property bool touched: order.join() !== MenuKit.stock.join() || MenuKit.stock.some(id => !MenuKit.shown(cfg, id))
+    readonly property bool touched: order.join() !== MenuKit.stock.join() || MenuKit.stock.some(id => id !== 0 && !MenuKit.shown(cfg, id))
     width: 776; height: tall
 
     function flip(id) {
@@ -64,7 +64,7 @@ Item {
                 onReleased: p.drop()
                 onCanceled: p.drop()
             }
-            T { visible: row.modelData === 0; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: L.t("Завжди є"); font.pixelSize: 12; opacity: 0.5 }
+            T { visible: row.modelData === 0; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: row.on ? L.t("Є, поки ввімкнено хоч один її блок") : L.t("Усі її блоки вимкнено"); font.pixelSize: 12; opacity: 0.5 }
             Rectangle {
                 visible: row.modelData !== 0; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                 width: 46; height: 26; radius: 13; color: row.on ? p.cfg.color1 : Theme.fade(0.16)

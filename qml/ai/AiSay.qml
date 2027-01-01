@@ -52,6 +52,7 @@ Item {
         radius: 18; color: r.mine ? Qt.alpha(r.cfg.color1, 0.26) : "transparent"
         Text { id: ruler; visible: false; text: r.mine ? r.msg.content : ""; textFormat: Text.PlainText; font.pixelSize: 14 }
         TextEdit {
+            font.family: Theme.face
             id: text
             visible: !!r.msg.content
             x: r.mine ? 15 : 4; y: r.mine ? 9 : 2; width: r.mine ? parent.width - 28 : parent.width - 8

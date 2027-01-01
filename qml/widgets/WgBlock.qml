@@ -16,7 +16,7 @@ Rectangle {
     ClippingRectangle {
         x: 18; y: 18; width: 124; height: 144; topLeftRadius: 62; topRightRadius: 62; bottomLeftRadius: 30; bottomRightRadius: 30; color: v.deep
         Icon { anchors.centerIn: parent; width: 42; height: 42; name: "note"; tint: v.color }
-        Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: v.p?.trackArtUrl ?? "" }
+        Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; mipmap: true; source: v.p?.trackArtUrl ?? "" }
     }
     T { x: 162; y: 28; width: 236; text: v.title; color: v.deep; maximumLineCount: 1; font { family: Theme.display; pixelSize: 18; weight: 800 } }
     T { x: 162; y: 56; width: 236; text: v.who; color: v.deep; opacity: 0.75; maximumLineCount: 1; font.pixelSize: 14 }

@@ -9,8 +9,12 @@ Item {
     id: pg
     property var cfg
     signal changed(string key, var value)
-    property string dir: "/Pictures/Wallpapers"
-    readonly property string full: Quickshell.env("HOME") + dir
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string wallDir: cfg.wallpaperDir || Thumbs.walls       // та сама тека, що у виборі шпалер
+    property string root: "walls"
+    property string deep: ""                                                // тека всередині вибраної
+    readonly property string full: (root === "walls" ? wallDir : home + root) + deep
+    onRootChanged: deep = ""
     readonly property string who: cfg.nick || Quickshell.env("USER")
     readonly property int hour: new Date().getHours()
     readonly property string hello: hour < 5 ? L.t("Доброї ночі") : hour < 11 ? L.t("Доброго ранку") : hour < 18 ? L.t("Добрий день") : L.t("Добрий вечір")
@@ -64,6 +68,7 @@ Item {
                 T { x: 18; anchors.verticalCenter: parent.verticalCenter; text: line.modelData[1]; opacity: 0.55 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: field.forceActiveFocus() }
                 TextInput {
+                    font.family: Theme.face
                     KeySound {}
                     id: field
                     x: 84; width: parent.width - 100; height: parent.height
@@ -85,14 +90,15 @@ Item {
     Item {
         y: 268; width: 808; height: 42
         T { anchors.verticalCenter: parent.verticalCenter; x: 4; text: L.t("Фото"); font { pixelSize: 16; bold: true } }
-        Segment { x: 62; cfg: pg.cfg; value: pg.dir; onPicked: d => pg.dir = d; model: [[L.t("Шпалери"), "/Pictures/Wallpapers"], [L.t("Зображення"), "/Pictures"], [L.t("Завантаження"), "/Downloads"], [L.t("Знімки"), "/Pictures/Screenshots"]] }
+        Segment { x: 62; cfg: pg.cfg; value: pg.root; onPicked: d => { pg.root = d; pg.deep = "" } model: [[L.t("Шпалери"), "walls"], [L.t("Зображення"), "/Pictures"], [L.t("Завантажене"), "/Downloads"], [L.t("Знімки"), "/Pictures/Screenshots"]] }
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 12
-            T { anchors.verticalCenter: parent.verticalCenter; visible: Thumbs.left > 0; text: L.t("ще ") + Thumbs.left; opacity: 0.55 }
+            Btn { cfg: pg.cfg; visible: pg.deep !== ""; icon: "prev"; label: pg.deep.split("/").pop(); onClicked: pg.deep = pg.deep.replace(/\/[^\/]*$/, "") }
+            T { anchors.verticalCenter: parent.verticalCenter; visible: text !== ""; text: Thumbs.left > 0 ? L.t("ще ") + Thumbs.left : photos.count ? L.t("Разом: ") + photos.count : ""; opacity: 0.55 }
             Btn { cfg: pg.cfg; visible: pg.cfg.avatar !== ""; label: L.t("Без фото"); onClicked: pg.changed("avatar", "") }
         }
     }
-    Pics { id: photos; dir: pg.full; sortField: FolderListModel.Time }
+    Pics { id: photos; dir: pg.full; showDirs: true; showDirsFirst: true; sortField: FolderListModel.Time }
     T { anchors.horizontalCenter: parent.horizontalCenter; y: 420; visible: photos.count === 0; text: L.t("Тут картинок немає. Вибери іншу теку."); opacity: 0.6 }
     GridView {
         x: -4; y: 322; width: 816; height: parent.height - y; clip: true; cellWidth: 102; cellHeight: 102; cacheBuffer: 300
@@ -100,6 +106,8 @@ Item {
         delegate: Item {
             id: ava
             required property string filePath
+            required property string fileName
+            required property bool fileIsDir
             required property int index
             readonly property bool chosen: pg.cfg.avatar === filePath
             width: 102; height: 102
@@ -108,7 +116,10 @@ Item {
                 anchors.centerIn: parent; width: 88; height: 88; radius: 44; color: "transparent"
                 scale: am.pressed ? 0.9 : am.containsMouse || ava.chosen ? 1.06 : 1
                 Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
-                Thumb { anchors.fill: parent; path: ava.filePath }
+                Thumb { visible: !ava.fileIsDir; anchors.fill: parent; path: ava.fileIsDir ? "" : ava.filePath }
+                Rectangle { visible: ava.fileIsDir; anchors.fill: parent; color: Qt.alpha(pg.cfg.color1, 0.18)
+                    Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 20; width: 26; height: 26; name: "folder"; tint: pg.cfg.color1 }
+                    T { anchors.horizontalCenter: parent.horizontalCenter; y: 50; width: 70; horizontalAlignment: Text.AlignHCenter; text: ava.fileName; font.pixelSize: 10 } }
                 Rectangle { anchors.fill: parent; radius: 44; color: "transparent"; border { width: ava.chosen ? 4 : am.containsMouse ? 2 : 0; color: ava.chosen ? pg.cfg.color1 : "#80ffffff" } }
             }
             MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pg.changed("avatar", ava.filePath) } }

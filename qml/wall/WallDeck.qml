@@ -16,9 +16,15 @@ Item {
     signal gone()
 
     // ---- стрічка
-    property bool loved: false          // вкладка «Улюблені»
+    property real away: web.on ? 1 : 0      // стрічка ховається, поки шукаємо
+    Behavior on away { NumberAnimation { duration: 240 } }
+    property string tabNow: "all"       // all, loved (улюблені), net (з інтернету)
+    readonly property bool loved: tabNow === "loved"
+    readonly property bool finding: web.on    // відкрито пошук в інтернеті
     property var all: []
-    readonly property var list: loved ? Favs.list : all
+    // web_ кладе наш пошук, ddg_ лишила схожа програма
+    readonly property var net: all.filter(p => /\/(web|ddg)_[^\/]*$/.test(p))
+    readonly property var list: loved ? Favs.list : tabNow === "net" ? net : all
     readonly property int count: list.length
     // карток стільки, щоб стрічка діставала до країв і на широкому моніторі
     readonly property int half: Math.max(7, Math.ceil((width / 2 - 240) / (thin + gap)) + 1)
@@ -36,7 +42,7 @@ Item {
     function real(v) { const r = v + (v > seam ? offB : offA); return loop ? ((r % count) + count) % count : r }
     function pathAt(v) { const r = real(v); return count > 0 && r >= 0 && r < count ? list[r] ?? "" : "" }
     readonly property string focus1: pathAt(target)
-    readonly property string title: { const n = focus1.slice(focus1.lastIndexOf("/") + 1); return n.replace(/\.[^.]*$/, "") }
+    readonly property string title: { const n = focus1.slice(focus1.lastIndexOf("/") + 1); return n.replace(/\.[^.]*$/, "").replace(/^(web|ddg)_/, "") }
 
     function aim(v) {
         if (!count || leaving) return
@@ -63,10 +69,15 @@ Item {
     function heal() { if (seam < 1000000 && Math.round(pos) - half > seam) { offA = offB; seam = 1000000 } }
     function love() { if (!leaving && !hand.dragging) Favs.toggle(focus1) }
     function tab(v) {
-        if (v === loved || leaving || hand.dragging) return
-        swap = true; loved = v; swap = false
+        web.shut()
+        if (v === tabNow || leaving || hand.dragging) return
+        swap = true; tabNow = v; swap = false
         deal.restart()
     }
+    // щойно завантажена: стаємо на неї, тло одразу показує
+    function landOn(path) { waiting = path; web.shut(); swap = true; tabNow = "net"; swap = false; arrive() }
+    property string waiting: ""
+    function arrive() { if (!waiting) return; const at = list.indexOf(waiting); if (at < 0) return; held = waiting; waiting = ""; locate(); deal.restart() }
     property bool swap: false
     property int where: 0
     property string held: ""
@@ -87,6 +98,7 @@ Item {
         if (l.join("\n") === all.join("\n")) return
         if (all.length) Thumbs.warm(folder)
         all = l
+        arrive()
     }
     Pics { id: files; dir: deck.folder; onCountChanged: deck.read(); onStatusChanged: if (status === FolderListModel.Ready) deck.read() }
     FrameAnimation {
@@ -204,7 +216,7 @@ Item {
             shift: Math.max(-1, Math.min(1, d / 4))
             accent: deck.cfg.color1
             loved: Favs.has(path); near: deck.leaving ? 0 : f * f
-            opacity: main && deck.chosen ? 1 - Math.pow(grow, 1.5) : deck.leaving ? 1 - deck.outro : Math.min(1, t * 3)
+            opacity: main && deck.chosen ? 1 - Math.pow(grow, 1.5) : deck.leaving ? 1 - deck.outro : Math.min(1, t * 3) * (1 - deck.away)
         }
     }
 
@@ -277,7 +289,8 @@ Item {
         else if (e.key === Qt.Key_Down) bar.turn(1)
         else if (e.key === Qt.Key_Space) { if (!e.isAutoRepeat) lucky() }
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (!e.isAutoRepeat) apply() }
-        else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { if (!e.isAutoRepeat) { Sfx.pick(); tab(!loved) } }
+        else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { if (!e.isAutoRepeat) { Sfx.pick(); const t = ["all", "loved", "net"]; tab(t[(t.indexOf(tabNow) + (e.key === Qt.Key_Tab ? 1 : 2)) % 3]) } }
+        else if (e.key === Qt.Key_Slash || (e.key === Qt.Key_S && !e.isAutoRepeat)) ask.forceActiveFocus()
         else if (e.key === Qt.Key_F || e.nativeScanCode === 41) { if (!e.isAutoRepeat && focus1) { Sfx.pick(); love() } }   // за місцем клавіші: розкладка не заважає
         else if (e.key === Qt.Key_Escape) closed()
         else e.accepted = false
@@ -287,20 +300,49 @@ Item {
         id: bar
         deck: deck
         anchors.horizontalCenter: parent.horizontalCenter
-        visible: deck.count > 0
+        visible: deck.count > 0 && opacity > 0
         y: parent.height - 92 + 130 * deck.outro
         scale: Math.min(1, (parent.width - 32) / width)
-        opacity: 1 - deck.outro
+        opacity: (1 - deck.outro) * (1 - deck.away)
         transform: Appear { from: 120; delay: 260 }
     }
 
     // вкладки над стрічкою
     Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter; y: deck.mid - 244 - 40 * deck.outro
-        width: tabs.width + 8; height: 50; radius: 25; color: Theme.alt("#000000", Theme.bg); opacity: 1 - deck.outro
+        anchors.horizontalCenter: parent.horizontalCenter; y: (web.on ? deck.height - 84 : deck.mid - 244) - 40 * deck.outro; Behavior on y { enabled: !deck.leaving; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+        width: tabs.width + 8 + ask.parent.width + 6; height: 50; radius: 25; color: Theme.alt("#000000", Theme.bg); opacity: 1 - deck.outro
         transform: Appear { from: 60; delay: 200 }
         MouseArea { anchors.fill: parent }
-        Segment { id: tabs; anchors.centerIn: parent; color: "transparent"; cfg: deck.cfg; value: deck.loved; model: [[L.t("Усі"), false], [L.t("Улюблені"), true]]; onPicked: v => deck.tab(v) }
+        Segment { id: tabs; x: 4; anchors.verticalCenter: parent.verticalCenter; color: "transparent"; cfg: deck.cfg; value: web.on ? "" : deck.tabNow; model: [[L.t("Усі"), "all"], [L.t("Улюблені"), "loved"], [L.t("З інтернету"), "net"]]; onPicked: v => deck.tab(v) }
+        Rectangle {
+            anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+            width: ask.activeFocus || ask.text || web.on ? 300 : 176; height: 38; radius: 19; color: Theme.fade(ask.activeFocus ? 0.16 : 0.09); border { width: ask.activeFocus ? 2 : 0; color: deck.cfg.color1 }
+            Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+            Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "search"; opacity: 0.6 }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: ask.forceActiveFocus() }
+            TextInput {
+                id: ask
+                font.family: Theme.face; font.pixelSize: 14
+                KeySound {}
+                x: 38; width: parent.width - 72; anchors.verticalCenter: parent.verticalCenter; clip: true; selectByMouse: true; maximumLength: 80
+                color: Theme.text; selectionColor: deck.cfg.color1; selectedTextColor: Theme.bg
+                Keys.onReturnPressed: web.find(text)
+                Keys.onEnterPressed: web.find(text)
+                Keys.onEscapePressed: { if (text) text = ""; else { web.shut(); deck.forceActiveFocus() } }
+                onTextChanged: if (text.trim().length > 1) soon.restart(); else { soon.stop(); web.shut() }
+                Timer { id: soon; interval: 700; onTriggered: web.find(ask.text) }
+                T { visible: !ask.text; text: L.t("Знайти в інтернеті"); font.pixelSize: 14; opacity: 0.5 }
+            }
+            Icon { visible: ask.text !== ""; x: parent.width - 29; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; name: "x"; opacity: 0.6; MouseArea { anchors.fill: parent; anchors.margins: -9; onClicked: { ask.text = ""; web.shut(); deck.forceActiveFocus() } } }
+        }
+    }
+    WallWeb {
+        id: web
+        cfg: deck.cfg; folder: deck.folder
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(1240, parent.width - 48); y: 72; height: parent.height - 72 - 104
+        opacity: (on ? 1 : 0) * (1 - deck.outro)
+        onSaved: path => { ask.text = ""; deck.forceActiveFocus(); deck.landOn(path) }
     }
 
     // улюблених ще нема
@@ -310,12 +352,22 @@ Item {
         MouseArea { anchors.fill: parent }
         Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 26; width: 34; height: 34; name: "heart"; tint: deck.cfg.color1 }
         T { id: none; anchors.horizontalCenter: parent.horizontalCenter; y: 76; text: L.t("Натисни серце на картці або клавішу F"); font.pixelSize: 15 }
-        Btn { anchors.horizontalCenter: parent.horizontalCenter; y: 116; cfg: deck.cfg; on: true; label: L.t("До всіх шпалер"); onClicked: deck.tab(false) }
+        Btn { anchors.horizontalCenter: parent.horizontalCenter; y: 116; cfg: deck.cfg; on: true; label: L.t("До всіх шпалер"); onClicked: deck.tab("all") }
+    }
+
+    // з інтернету ще нічого
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter; y: deck.mid - height / 2; visible: deck.tabNow === "net" && deck.count === 0 && !web.on
+        width: Math.max(bare.implicitWidth, 260) + 72; height: 176; radius: 34; color: Theme.alt("#000000", Theme.bg); opacity: 1 - deck.outro
+        MouseArea { anchors.fill: parent }
+        Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 26; width: 34; height: 34; name: "globe"; tint: deck.cfg.color1 }
+        T { id: bare; anchors.horizontalCenter: parent.horizontalCenter; y: 76; text: L.t("Знайди щось: вибране завантажиться й лишиться тут"); font.pixelSize: 15 }
+        Btn { anchors.horizontalCenter: parent.horizontalCenter; y: 116; cfg: deck.cfg; on: true; icon: "search"; label: L.t("Шукати"); onClicked: ask.forceActiveFocus() }
     }
 
     // порожня тека
     Rectangle {
-        anchors.centerIn: parent; visible: !deck.loved && deck.count === 0 && files.status !== FolderListModel.Loading
+        anchors.centerIn: parent; visible: deck.tabNow === "all" && deck.count === 0 && files.status !== FolderListModel.Loading
         width: Math.max(hint.implicitWidth, 260) + 72; height: 148; radius: 34; color: Theme.alt("#000000", Theme.bg); opacity: 1 - deck.outro
         transform: Appear { from: 40 }
         T { id: hint; anchors.horizontalCenter: parent.horizontalCenter; y: 36; text: L.t("Поклади картинки в ") + deck.folder; font.pixelSize: 15 }

@@ -1,6 +1,6 @@
 # що ШІ вміє робити з робочим столом: вікна, програми, посилання, звук, музика, нагадування, сама панель.
 # Усе проходить через той самий дозвіл, що й решта (Hands.gate), вид «desk»
-import configparser, difflib, json, os, re, shutil, subprocess, time, urllib.parse
+import configparser, difflib, json, os, re, shlex, shutil, subprocess, time, urllib.parse
 import aifiles as F
 
 SHELL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,15 +39,48 @@ def out(*c, wait=10):
 
 
 def windows():
-    try: l = json.loads(out("hyprctl", "-j", "clients").stdout)
+    try: l = json.loads(out(*F.CTL, "-j", "clients").stdout)
     except ValueError: l = []
     return sorted((w for w in l if w.get("mapped", True) and w.get("class")), key=lambda w: w.get("focusHistoryID", 99))
+
+
+def mine(w): return not F.DESK or w["workspace"].get("id") == F.DESK
 
 
 def title(w): return F.plain(f"{w['class']}: {w.get('title', '')}")[:90]
 
 
-def listed(l): return "\n".join(f"- {title(w)} (workspace {w['workspace']['name']}{', focused' if w.get('focusHistoryID') == 0 else ''})" for w in l[:40]) or "No windows are open."
+def listed(l): return "\n".join(f"- {title(w)} (workspace {w['workspace']['name']}{', focused' if w.get('focusHistoryID') == 0 else ''}{', yours' if F.DESK and mine(w) else ''})" for w in l[:40]) or "No windows are open."
+
+
+def default_browser():
+    """Основний браузер як (id, назви, Exec, клас вікна) або None."""
+    got = out("xdg-settings", "get", "default-web-browser").stdout.strip().removesuffix(".desktop")
+    return next((a for a in apps() if a[0] == got), None)
+
+
+def command(exec_line, *more):
+    """Exec із .desktop як список аргументів, без %u та інших підстановок."""
+    return [a for a in shlex.split(exec_line) if not re.fullmatch(r"%[a-zA-Z]|@@[uf]?", a)] + list(more)
+
+
+def klass(app): return app[3] or app[0].split(".")[-1]
+
+
+def default_of(what):
+    """Частина назви класу вікна, яке відкриє open.sh terminal | files."""
+    if what == "terminal":
+        return os.environ.get("TERMINAL") or next((t for t in TERMINALS if shutil.which(t)), "term")
+    got = out("xdg-mime", "query", "default", "inode/directory").stdout.strip().removesuffix(".desktop")
+    if got and not got.startswith("kitty"): return got.split(".")[-1]
+    return next((t for t in ("dolphin", "nautilus", "thunar", "nemo", "pcmanfm") if shutil.which(t)), "")
+
+
+def launch(cmd, expect=""):
+    """Запустити програму; на столі ШІ спершу попереджаємо плагін, щоб вікно з'явилось там."""
+    if F.DESK and expect: F.driftai.hypr("driftai", "expect", "20", expect.split()[0])
+    try: subprocess.Popen(cmd, cwd=os.path.expanduser("~"), env=F.desk_env(), start_new_session=True, **QUIET)
+    except OSError: raise F.No("The program did not start.")
 
 
 def apps():
@@ -70,18 +103,39 @@ def apps():
 
 
 class Desk:
-    def may_do(self, kind, path, *lines):
-        return self.gate("desk", F.plain(path)[:90], [["→", 0, F.plain(l)[:200]] for l in lines if l], {"desk": True}, show=kind)
+    def sight(self): return {w["address"]: w.get("title", "") for w in windows()}
 
-    def pick(self, name):
-        """Вікно за назвою; без назви те, що зараз активне."""
-        l = windows()
-        if not l: raise F.No("No windows are open.")
-        if not name.strip(): return next((w for w in l if w.get("focusHistoryID") == 0), l[0])
+    def arrive(self, before, only=None, wait=5.0):
+        """Чекаємо, доки щось справді відкриється: нове вікно або нова назва у браузері. Тоді виводимо його наперед і даємо домалюватись."""
+        if F.DESK: time.sleep(1); return True      # на його столі фокус людини не чіпаємо
+        till = time.monotonic() + wait; got = None; same = 0
+        while time.monotonic() < till:
+            time.sleep(0.15); self.still_wanted()
+            w = next((w for w in windows() if (not only or any(k in w["class"].lower() for k in only)) and before.get(w["address"]) != w.get("title", "") and (only or w["address"] not in before)), None)
+            if not w: continue
+            now = (w["address"], w.get("title", "")); same = same + 1 if now == got else 0; got = now
+            if same >= 4: break
+        if got: F.dispatch("hl.dsp.focus({ window = %s })" % json.dumps("address:" + got[0])); self.side = None
+        return bool(got)
+
+    def may_do(self, kind, path, *lines, theirs=False):
+        return self.gate("desk", F.plain(path)[:90], [["→", 0, F.plain(l)[:200]] for l in lines if l], {"desk": True}, show=kind, **({"theirs": True} if theirs else {}))
+
+    def pick(self, name, every=False):
+        """Вікно за назвою; без назви те, що зараз активне. На столі ШІ лише його вікна, якщо не сказано every."""
+        l = [w for w in windows() if every or mine(w)]
+        if not l: raise F.No("No windows are open." if not F.DESK else "There are no windows on your workspace.")
+        if not name.strip():
+            at = (F.driftai.status() or {}).get("window") if F.DESK else ""
+            return next((w for w in l if w["address"] == at or not at and w.get("focusHistoryID") == 0), l[0])
         kind = {"browser": BROWSERS, "brauzer": BROWSERS, "terminal": TERMINALS}.get(flat(name))
         if kind:
             some = next((w for w in l if any(k in w["class"].lower() for k in kind)), None)
             if some: return some
+        # названо точно вікно людини: схоже на назву своє замість нього не беремо
+        named = lambda w: flat(name) in (flat(w["class"]), flat(w["class"].split(".")[-1]))
+        theirs = next((w for w in windows() if named(w) and not mine(w)), None)
+        if not every and theirs and not any(map(named, l)): raise F.No(f"That window is on the user's workspace {theirs['workspace']['name']}, not yours. To use it, take it with window action=move workspace={F.DESK} (the user is asked).")
         # за рівного збігу береться те, у якому людина була останньою
         best = max(l, key=lambda w: (near(name, [w["class"], w["class"].split(".")[-1], w.get("initialTitle", "")]) + 0.001 * near(name, [w.get("title", "")]), -w.get("focusHistoryID", 99)))
         if near(name, [best["class"], best["class"].split(".")[-1], best.get("initialTitle", "")]) >= 0.7: return best
@@ -90,7 +144,7 @@ class Desk:
         raise F.No("There is no window like that. Open windows, use one of these names:\n" + listed(l))
 
     def window(self, action, name="", workspace=""):
-        """Закрити, показати, розгорнути, перенести: напряму через Hyprland, без пошуку хрестика на екрані."""
+        """Закрити, показати, розгорнути, перенести: напряму через менеджер вікон, без пошуку хрестика на екрані."""
         action = action.strip().lower()
         acts = {"close": None, "focus": None, "list": None, "move": None, "minimize": None,
                 "fullscreen": 'fullscreen({ mode = "fullscreen", action = "toggle", window = %s })', "maximize": 'fullscreen({ mode = "maximized", action = "toggle", window = %s })',
@@ -101,11 +155,13 @@ class Desk:
             if not self.may_do("window", "", "list"): return F.NAY, None
             return listed(windows()), None
         every = action == "close" and name.strip().lower() in ("all", "*")
-        targets = windows() if every else [self.pick(name)]
+        # чуже вікно на столі ШІ можна лише забрати собі, і лише з дозволу людини
+        take = bool(F.DESK) and action == "move" and workspace.strip() == str(F.DESK)
+        targets = [w for w in windows() if mine(w)] if every else [self.pick(name, take)]
         if not targets: raise F.No("No windows are open.")
         if action == "move" and not re.fullmatch(r"[1-9][0-9]?|empty|[em][+-]1", workspace.strip()): raise F.No("workspace is a number from 1, empty, e+1 (next) or e-1 (previous).")
         w = targets[0]; name = title(w)
-        if not self.may_do("close" if action == "close" else "window", "" if every else name, *([title(x) for x in targets] if every else [action + (" → " + workspace if action == "move" else "")])): return F.NAY, None
+        if not self.may_do("close" if action == "close" else "window", "" if every else name, *([title(x) for x in targets] if every else [action + (" → " + workspace if action == "move" else "")]), theirs=not mine(w)): return F.NAY, None
         self.still_wanted()
         ref = json.dumps("address:" + w["address"])
         did = {"kind": "window", "path": f"{action} · {'all' if every else name}"[:90]}
@@ -116,14 +172,22 @@ class Desk:
                 time.sleep(0.1); left = [x for x in windows() if x["address"] in gone]
                 if not left: return "Closed.", did
             return "Asked to close, but still open, probably asking about unsaved work or running programs:\n" + listed(left) + "\nTell the user, or look with see_screen. Do not force it.", did
-        if action == "focus": F.dispatch("hl.dsp.focus({ window = %s })" % ref)
+        if action == "focus":
+            if F.DESK: F.deliver(F.driftai.hypr("driftai", "focus", w["address"]))
+            else: F.dispatch("hl.dsp.focus({ window = %s })" % ref)
         elif action == "move":
-            to = workspace.strip(); F.dispatch("hl.dsp.window.move({ workspace = %s, follow = true, window = %s })" % (to if to.isdigit() else json.dumps(to), ref))
+            to = workspace.strip(); F.dispatch("hl.dsp.window.move({ workspace = %s, follow = %s, window = %s })" % (to if to.isdigit() else json.dumps(to), "false" if F.DESK else "true", ref))
         elif action == "minimize": F.dispatch('hl.dsp.window.move({ workspace = "special:magic", follow = false, window = %s })' % ref)
+        elif action in ("left", "right", "up", "down") and F.DESK:
+            F.deliver(F.driftai.hypr("driftai", "step", w["address"], action[0]))
+            # біля краю Hyprland може віддати вікно на сусідній монітор людини
+            if any(x["address"] == w["address"] and not mine(x) for x in windows()):
+                F.dispatch("hl.dsp.window.move({ workspace = %d, follow = false, window = %s })" % (F.DESK, ref))
         else: F.dispatch("hl.dsp.window." + acts[action] % ref)
-        return "Done." + (" It is hidden on the special workspace; focus brings it back." if action == "minimize" else ""), did
+        return "Done." + (" It is hidden on the special workspace; focus brings it back." if action == "minimize" and not F.DESK else ""), did
 
     def workspace(self, to):
+        if F.DESK: raise F.No("You stay on your own workspace; which workspace is on the screen is the user's choice.")
         to = {"next": "e+1", "previous": "e-1", "prev": "e-1"}.get(to.strip().lower(), to.strip().lower())
         if not re.fullmatch(r"[1-9][0-9]?|empty|e[+-]1", to): raise F.No("to is a number, next, previous or empty.")
         if not self.may_do("window", "", "workspace " + to): return F.NAY, None
@@ -144,20 +208,38 @@ class Desk:
         shown = plainly or app[1][0]
         if not self.may_do("app", shown): return F.NAY, None
         self.still_wanted(); before = windows(); did = {"kind": "app", "path": F.plain(shown)[:80]}
-        if app and new.strip().lower() != "yes":
-            have = next((w for w in before if near(w["class"], [x for x in (app[0], app[0].split(".")[-1], app[3]) if x]) >= 0.85), None)
+        more = new.strip().lower() == "yes"
+        if app and not more:
+            have = [w for w in before if near(w["class"], [x for x in (app[0], app[0].split(".")[-1], app[3]) if x]) >= 0.85]
             if have:
-                F.dispatch("hl.dsp.focus({ window = %s })" % json.dumps("address:" + have["address"])); return "It was already open, its window is in front now: " + title(have), did
-        if plainly: cmd = ["bash", os.path.join(SHELL, "scripts", "open.sh"), plainly]
+                w = next((w for w in have if mine(w)), have[0])
+                if not F.DESK:
+                    F.dispatch("hl.dsp.focus({ window = %s })" % json.dumps("address:" + w["address"])); return self.after("It was already open, its window is in front now: " + title(w) + "."), did
+                if mine(w):
+                    F.deliver(F.driftai.hypr("driftai", "focus", w["address"])); return "It is already on your workspace: " + title(w), did
+                # друга копія тієї самої програми здебільшого лише вискакує людині перед очі
+                return (f"It is already open on the user's workspace {w['workspace']['name']} and was left there: {title(w)}. If it has to be used for the task, take it with "
+                        f"window action=move name={w['class']} workspace={F.DESK} (the user is asked), or call open_app with new=yes if the program can have one more window."), None
+        expect = klass(app) if app else ""
+        if plainly:
+            cmd = ["bash", os.path.join(SHELL, "scripts", "open.sh"), plainly]
+            if F.DESK and plainly == "browser":
+                app = default_browser()
+                if app: cmd, expect = command(app[2], "--new-window"), klass(app)
+            elif F.DESK: expect = default_of(plainly)
         else:
             run = shutil.which("gtk-launch") or shutil.which("gtk4-launch")
-            cmd = [run, app[0]] if run else ["sh", "-c", re.sub(r"%[a-zA-Z]", "", app[2])]
-        subprocess.Popen(cmd, cwd=os.path.expanduser("~"), start_new_session=True, **QUIET)
+            cmd = [run, app[0]] if run else command(app[2])
+            if F.DESK and any(b in app[0].lower() for b in BROWSERS): cmd = command(app[2], "--new-window")
+        launch(cmd, expect)
         known = {w["address"] for w in before}
-        for _ in range(40):
+        for _ in range(60 if F.DESK else 40):
             time.sleep(0.1); self.still_wanted()
             w = next((w for w in windows() if w["address"] not in known), None)
-            if w: return "Opened: " + title(w), did
+            if w:
+                if F.DESK: return "Opened: " + title(w) + ("" if mine(w) else f" — but it appeared on workspace {w['workspace']['name']}, not on yours."), did
+                if self.may.get("screen"): self.arrive(dict.fromkeys(known, ""), wait=2.5)
+                return self.after("Opened: " + title(w) + "."), did
         return "Started, but no window has appeared yet: it may still be loading or sits in the tray.", did
 
     def open_link(self, url):
@@ -165,7 +247,15 @@ class Desk:
         if not re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", url): url = "https://" + url
         if not re.fullmatch(r"https?://[^\s\"'<>\\]+", url): raise F.No("Only web addresses that start with http or https.")
         if not self.may_do("link", url): return F.NAY, None
-        self.still_wanted(); subprocess.Popen(["xdg-open", url], cwd=os.path.expanduser("~"), start_new_session=True, **QUIET)
+        self.still_wanted()
+        if not F.DESK:
+            before = self.sight(); subprocess.Popen(["xdg-open", url], cwd=os.path.expanduser("~"), start_new_session=True, **QUIET)
+            came = self.arrive(before, BROWSERS) if self.may.get("screen") else True
+            return self.after("Opened in the browser." if came else "Sent to the browser, but the page has not appeared yet: wait a little and look."), {"kind": "link", "path": F.plain(url)[:80]}
+        # на столі ШІ потрібне нове вікно: вкладка у вікні людини вискочила б у неї перед очима
+        app = default_browser()
+        if not app: raise F.No("No default browser is set. Open one with open_app and type the address.")
+        launch(command(app[2], "--new-window", url), klass(app))
         return "Opened in the browser.", {"kind": "link", "path": F.plain(url)[:80]}
 
     def media(self, action):

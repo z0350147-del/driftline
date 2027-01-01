@@ -15,12 +15,16 @@ Item {
     property string sel: ""
     property bool moving: false
     property bool held: false       // віджет притиснуто мишею
+    property rect bin               // куди тягнути, щоб прибрати
+    property bool binned: false     // курсор уже над цим місцем
     property real guideX: -1
     property real guideY: -1
+    property string wants: ""      // віджет, якому потрібна клавіатура
     property var hot: []        // елементи, що приймають кліки поза редактором
     property bool frosted: false    // під віджетами шпалера столу: картки можуть бути скляні
     readonly property var items: WidgetKit.norm(list)
     signal commit(var list)
+    signal asked()                  // подвійний клац: усі налаштування
     function find(id) { return items.find(o => o.id === id) }
     function patch(id, p) { commit(items.map(o => o.id === id ? Object.assign({}, o, p) : o)) }
     function remove(id) { const x = boxOf(id); if (x) x.leave(); else commit(items.filter(o => o.id !== id)) }
@@ -68,14 +72,14 @@ Item {
             property alias dir: face.dir
             Behavior on k { enabled: box.ready && !grip.pressed; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             readonly property bool picked: b.edit && b.sel === modelData
-            readonly property bool clash: b.edit && !!d && b.items.some(o => o.id !== modelData && WidgetKit.hits(d, o, 0))
+            readonly property bool clash: b.edit && !!d && WidgetKit.clash(d, b.items)
             onFreshChanged: if (fresh) { d = fresh; place() }
             function place() { x = d.x; y = d.y; k = d.k }
             function leave() { gone.start() }
             Component.onCompleted: { place(); sync(); ready = true; if (!b.s.booting) come.start() }
             // після заставки віджети з'являються по черзі
             Connections { target: b.s; ignoreUnknownSignals: true; function onBootingChanged() { if (b.s.booting) { come.stop(); box.opacity = 0; box.pop = 0.7 } else come.restart() } }
-            Component.onDestruction: b.track(box, false)
+            Component.onDestruction: { b.track(box, false); if (b.wants === modelData) b.wants = "" }
             readonly property string type: d?.type ?? ""
             onTypeChanged: if (ready) sync()
             function sync() { b.track(box, WidgetKit.hot.indexOf(type) >= 0) }
@@ -85,7 +89,8 @@ Item {
             Behavior on y { enabled: box.ready && !area.drag.active; NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
             opacity: 0
             property real pop: 0.7
-            scale: pop * (area.drag.active ? 1.03 : 1)
+            scale: pop * (area.drag.active ? b.binned ? 0.6 : 1.03 : 1)
+            Behavior on scale { enabled: box.picked; NumberAnimation { duration: 160 } }
             SequentialAnimation {
                 id: come
                 PauseAnimation { duration: b.edit ? 0 : 300 + box.index * 80 }
@@ -102,7 +107,9 @@ Item {
                 }
                 ScriptAction { script: b.commit(b.items.filter(o => o.id !== box.modelData)) }
             }
-            WidgetFace { id: face; cfg: b.cfg; s: b.s; h: b.h; d: box.d; k: box.k; live: b.live; frost: b.frosted ? mist : null; at: Qt.point(box.x, box.y); enabled: !b.edit && (!b.s.locked || box.type === "player") }
+            readonly property bool wants: face.wants
+            onWantsChanged: b.wants = wants ? modelData : b.wants === modelData ? "" : b.wants
+            WidgetFace { id: face; cfg: b.cfg; s: b.s; h: b.h; d: box.d; k: box.k; live: b.live; frost: b.frosted ? mist : null; at: Qt.point(box.x, box.y); enabled: !b.edit && (!b.s.locked || box.type === "player" || box.type === "iosMusic") }
 
             // ── лише в редакторі ──
             Rectangle {
@@ -117,25 +124,35 @@ Item {
                 drag { target: box; threshold: 4; minimumX: 0; maximumX: b.width - box.width; minimumY: 0; maximumY: b.height - box.height }
                 drag.onActiveChanged: b.moving = drag.active
                 onPressed: b.sel = box.modelData
-                onPositionChanged: if (drag.active) b.snap(box)
+                onPositionChanged: m => {
+                    if (!drag.active) return
+                    // з Alt не липне
+                    if (m.modifiers & Qt.AltModifier) { b.guideX = -1; b.guideY = -1 } else b.snap(box)
+                    const p = mapToItem(b, m.x, m.y); b.binned = b.bin.width > 0 && p.x >= b.bin.x && p.y >= b.bin.y && p.x < b.bin.x + b.bin.width
+                }
+                onCanceled: { b.binned = false; b.guideX = -1; b.guideY = -1 }
+                onDoubleClicked: b.asked()
                 onReleased: {
                     b.guideX = -1; b.guideY = -1
+                    if (b.binned) { b.binned = false; b.sel = ""; Sfx.pick(); b.remove(box.modelData); return }
                     const nx = Math.round(box.x), ny = Math.round(box.y)
                     if (nx !== box.d.x || ny !== box.d.y) b.patch(box.modelData, { x: nx, y: ny })
                 }
                 onWheel: e => b.resize(box.modelData, box.d.k + (e.angleDelta.y > 0 ? 0.05 : -0.05))
             }
-            // хрестик: прибрати
+            HoverHandler { id: near; enabled: b.edit; margin: 14 }
+            // мінус: прибрати
             Rectangle {
-                visible: box.picked && !area.drag.active; x: parent.width - 13; y: -13; width: 26; height: 26; radius: 13; color: xm.containsMouse ? "#d9485f" : "#000000"; border { width: 1; color: "#66ffffff" }
+                visible: b.edit && (box.picked || near.hovered) && !area.drag.active; x: Math.max(-13, 4 - box.x); y: Math.max(-13, 4 - box.y); width: 28; height: 28; radius: 14; color: xm.containsMouse ? "#d9485f" : "#3a3a3c"; border { width: 1; color: "#80ffffff" }
                 scale: xm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 160 } }
-                Text { anchors.centerIn: parent; text: "✕"; color: "#ffffff"; font { pixelSize: 11; bold: true } }
-                MouseArea { id: xm; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: { Sfx.pick(); const id = box.modelData; b.sel = ""; b.remove(id) } }
+                Rectangle { anchors.centerIn: parent; width: 12; height: 2.5; radius: 1.25; color: "#ffffff" }
+                MouseArea { id: xm; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: { Sfx.pick(); const id = box.modelData; if (b.sel === id) b.sel = ""; b.remove(id) } }
             }
             // куток для зміни розміру
             Rectangle {
                 visible: box.picked; x: parent.width - 11; y: parent.height - 11; width: 24; height: 24; radius: 12; color: b.cfg.color1; border { width: 3; color: Theme.bg }
                 scale: grip.pressed ? 1.25 : grip.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 160 } }
+                Rectangle { visible: grip.pressed; x: 30; y: 0; width: 54; height: 24; radius: 12; color: "#000000"; Text { anchors.centerIn: parent; text: Math.round(box.k * 100) + "%"; color: "#ffffff"; font { pixelSize: 12; bold: true } } }
                 MouseArea {
                     id: grip
                     anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.SizeFDiagCursor; preventStealing: true

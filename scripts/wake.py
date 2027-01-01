@@ -6,7 +6,7 @@ stdout рядками JSON: ready, name (почув ім'я: далі чекає
 import sys
 sys.dont_write_bytecode = True
 import json, os, re, subprocess, threading
-import listen
+import ear, listen
 
 STEP, RATE = listen.STEP, listen.RATE
 sec = lambda s: int(s * RATE / STEP)
@@ -60,6 +60,7 @@ def main(lang):
         except (OSError, ValueError): return ""
     hint = HINT.get(lang, "Drifty, hello.")
     voice = listen.neural() or listen.volume()
+    near = ear.Ear()      # кличуть і з другого кінця кімнати
     may = [True]      # чи зараз наша черга слухати
     def orders():
         for l in sys.stdin: may[0] = l.strip() == "1"
@@ -74,10 +75,10 @@ def main(lang):
         b = rec.stdout.read(STEP * 2)
         if len(b) < STEP * 2: return
         if not may[0]: got, on, known, skip, run, quiet = [], False, False, False, 0, 0; continue
-        v = listen.rms(b); got.append(b)
-        is_ = v > 40 and voice(b)      # у тиші мережу не будимо
+        v = listen.rms(b); b = near(b); got.append(b)
+        is_ = v > 25 and voice(b)      # у тиші мережу не будимо
         if on and over: is_ = is_ and v > back * 1.7      # поверх музики фраза кінчається, щойно стихло до тла
-        loud = loud + 1 if is_ and v > max(300, back * 1.7) else max(0, loud - 1)
+        loud = loud + 1 if is_ and v > max(near.loud(), back * 1.7) else max(0, loud - 1)
         if loud < 3 and not known: back = back * 0.97 + v * 0.03
         was, quiet = quiet, 0 if is_ else quiet + 1
         run = run + 1 if is_ else max(0, run - 1)

@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.qml.core
 
-// чат зі ШІ з лівого краю: зачіпка і вікно — одне желейне тіло.
+// чат зі ШІ з краю екрана (лівого чи правого, на висоті з налаштувань): зачіпка і вікно — одне желейне тіло.
 // кути тверді, а правий край — одна пружна дуга: відстає від руху й легенько коливається
 Scope {
     id: d
@@ -14,6 +14,8 @@ Scope {
     property bool may: true         // не на весь екран і не під час запуску
     readonly property bool open: !!screen && s.aiSide === screen.name
     property real k: 0              // наскільки витягнуто вікно: 0..1
+    readonly property bool flip: cfg.aiEdge === "right"     // усе рахується для лівого краю, а для правого малюється дзеркально
+    onFlipChanged: { hide(); zone.reset() }
     property var host               // вкладка ШІ в меню: голос живе там
 
     function show() { s.open = false; s.aiSide = screen.name }
@@ -33,18 +35,22 @@ Scope {
         id: win
         screen: d.screen
         visible: d.may
-        anchors { top: true; left: true }
-        margins.top: Math.max(56, Math.round((d.screen?.height ?? 1080) * 0.3 - zone.h / 2)) - 8
+        anchors { top: true; left: !d.flip; right: d.flip }
+        readonly property real tall: d.screen?.height ?? 1080
+        readonly property real spot: tall * Math.max(0.1, Math.min(0.9, d.cfg.aiSpot))
+        // вікно лишається на екрані, навіть коли крапля біля самого низу
+        readonly property int from: Math.max(56, Math.min(Math.round(tall - zone.h - 12), Math.round(spot - zone.h / 2))) - 8
+        margins.top: from
         implicitWidth: zone.w + 40; implicitHeight: zone.h + 16
         exclusiveZone: Screens.over
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
         // вікно живе, доки його не закриють: клавіатуру забирає лише на мить відкриття, далі — за кліком
-        WlrLayershell.keyboardFocus: !d.open || (Ai.busy && !Ai.asking) ? WlrKeyboardFocus.None : grab.running ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+        WlrLayershell.keyboardFocus: !d.open || (Ai.busy && !Ai.asking && !Ai.own) ? WlrKeyboardFocus.None : grab.running ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
         // клацання повз вікно доходять до програм; закрите ловить курсор лише краєм і краплею
         mask: Region {
             // панель програм зліва теж викликають краєм: тоді лишаємо їй усе, крім краплі
-            item: d.open ? zone : d.cfg.dockPos === "left" ? null : strip
+            item: d.open ? zone : d.cfg.dockPos === (d.flip ? "right" : "left") ? null : strip
             Region { item: bulge }
         }
 
@@ -56,8 +62,10 @@ Scope {
             readonly property real r: 46 * fit
             readonly property real shut: -3              // правий край схованого вікна
             readonly property real out: w + 10           // і відкритого
-            y: 8
+            x: d.flip ? win.width - width : 0; y: 8
             width: w + 10; height: h
+            readonly property real rest: clamp(win.spot - win.from - 8, h * 0.16, h * 0.84)      // де крапля спить
+            onRestChanged: { if (!d.open) { py = rest; draw() } }
             onWChanged: reset()
 
             // ---- фізика ----
@@ -83,7 +91,7 @@ Scope {
             function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) }
             // крапля живе лише біля схованого вікна — на витягнутому її нема
             function wantAmp() { return d.open || pulling || base > 40 ? 0 : near ? 36 : 13 }
-            function wantY() { return near ? clamp(hy, h * 0.3, h * 0.7) : h / 2 }
+            function wantY() { return near ? clamp(hy, Math.min(rest, h * 0.3), Math.max(rest, h * 0.7)) : d.open ? h / 2 : rest }
             function wantBase() {
                 if (!pulling) return d.open ? out : shut
                 // далі відкритого тягнеться туго й недалеко, лівіше схованого — ніяк
@@ -101,7 +109,7 @@ Scope {
                 return base + bend * hump(y, r, h - r, py) + drop * hump(y, py - half, py + half, py)
             }
             function reset() {
-                base = d.open ? out : shut; bv = 0; bend = 0; ev = 0; py = h / 2; pv = 0; amp = d.open ? 0 : 13; av = 0
+                base = d.open ? out : shut; bv = 0; bend = 0; ev = 0; py = d.open ? h / 2 : rest; pv = 0; amp = d.open ? 0 : 13; av = 0
                 draw()
             }
             function wake() { if (outline) sim.running = true }
@@ -148,10 +156,13 @@ Scope {
                 }
             }
 
-            Item { id: strip; width: 4; height: zone.h }
-            Item { id: bulge; x: Math.max(0, zone.base - 18); y: zone.py - 60; width: Math.max(18, zone.tip + 8 - x); height: 120 }
+            function mx(x, wide) { return d.flip ? width - x - wide : x }
+            Item { id: strip; x: zone.mx(0, 4); width: 4; height: zone.h }
+            Item { id: bulge; readonly property real lx: Math.max(0, zone.base - 18); x: zone.mx(lx, width); y: zone.py - 60; width: Math.max(18, zone.tip + 8 - lx); height: 120 }
 
             Shape {
+                width: zone.width; height: zone.h
+                transform: Scale { origin.x: zone.width / 2; xScale: d.flip ? -1 : 1 }
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     fillColor: d.s.skin
@@ -164,7 +175,7 @@ Scope {
             // вміст — тверде тіло: їде разом із вікном, не мнеться; желе лишається контуру
             Item {
                 id: box
-                x: Math.round(zone.lx)
+                x: Math.round(zone.mx(zone.lx, zone.w))
                 width: 908; height: 408
                 visible: d.k > 0.001
                 focus: true
@@ -191,27 +202,27 @@ Scope {
 
             // у спокої — риска, під курсором — іскра й стрілка «тягни», на відкритому вікні — ручка
             Rectangle {
-                x: zone.tip - 7; y: zone.py - height / 2; width: 2.5; height: 24; radius: 1.25; color: d.cfg.color1
+                x: zone.mx(zone.tip - 7, width); y: zone.py - height / 2; width: 2.5; height: 24; radius: 1.25; color: d.cfg.color1
                 opacity: zone.near || d.open ? 0 : 1 - d.k * 6
             }
             Icon {
-                x: zone.tip - 36; y: zone.py - height / 2; width: 18; height: 18; name: "spark"; tint: d.cfg.color1
+                x: zone.mx(zone.tip - 36, width); y: zone.py - height / 2; width: 18; height: 18; name: "spark"; tint: d.cfg.color1
                 opacity: zone.near && !d.open ? Math.max(0, 1 - d.k * 3) : 0
                 rotation: d.k * 360
                 Behavior on opacity { NumberAnimation { duration: 140 } }
             }
             T {
-                x: zone.tip - 15; y: zone.py - height / 2; text: "›"; color: d.cfg.color1; font { pixelSize: 18; bold: true }
+                x: zone.mx(zone.tip - 15, width); y: zone.py - height / 2; text: d.flip ? "‹" : "›"; color: d.cfg.color1; font { pixelSize: 18; bold: true }
                 visible: grip.containsMouse && !grip.pressed && !d.open && d.k < 0.1
                 transform: Translate { id: nudge }
                 SequentialAnimation {
                     running: grip.containsMouse && !grip.pressed && !d.open; loops: Animation.Infinite
-                    NumberAnimation { target: nudge; property: "x"; from: 0; to: 5; duration: 420; easing.type: Easing.OutSine }
+                    NumberAnimation { target: nudge; property: "x"; from: 0; to: d.flip ? -5 : 5; duration: 420; easing.type: Easing.OutSine }
                     NumberAnimation { target: nudge; property: "x"; to: 0; duration: 420; easing.type: Easing.InSine }
                 }
             }
             Rectangle {
-                x: zone.tip - 9 - width / 2; y: zone.py - height / 2
+                x: zone.mx(zone.tip - 9 - width / 2, width); y: zone.py - height / 2
                 width: zone.near ? 6 : 4; height: grip.pressed ? 90 : zone.near ? 76 : 54; radius: width / 2
                 color: zone.near ? d.cfg.color1 : Theme.fade(0.22)
                 opacity: Math.max(0, Math.min(1, d.k * 4 - 3))
@@ -223,14 +234,14 @@ Scope {
             // один хват на все: закрите — біля краю екрана, відкрите — на правому боці вікна
             MouseArea {
                 id: grip
-                x: d.open ? zone.out - 20 : 0
+                x: zone.mx(d.open ? zone.out - 20 : 0, width)
                 width: d.open ? 34 : Math.max(18, Math.min(56, zone.tip + 8))
                 height: zone.h
                 hoverEnabled: true; preventStealing: true
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 property real from: 0
                 property real held: 0      // відстань між курсором і краєм у мить захоплення: без стрибка
-                function spot(e) { return mapToItem(zone, e.x, e.y) }
+                function spot(e) { const p = mapToItem(zone, e.x, e.y); return Qt.point(d.flip ? zone.width - p.x : p.x, p.y) }
                 onPressed: e => { const p = spot(e); zone.hy = p.y; from = p.x; held = zone.at(p.y) - p.x }
                 onPositionChanged: e => {
                     const p = spot(e)

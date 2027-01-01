@@ -7,13 +7,14 @@ import QtQuick
 Singleton {
     id: l
     property bool on: true
-    property bool heavy: false
+    property bool busy: false
+    readonly property bool heavy: busy || Game.on
     property int run: 0
-    onOnChanged: { heavy = false; run = 0 }
+    onOnChanged: { busy = false; run = 0 }
     function feed(cpu, gpu) {
         if (!on) return
-        const turn = heavy ? cpu < 0.5 && gpu < 0.6 : cpu > 0.75 || gpu > 0.85
+        const turn = busy ? cpu < 0.5 && gpu < 0.6 : cpu > 0.75 || gpu > 0.85
         run = turn ? run + 1 : 0
-        if (run >= 3) { heavy = !heavy; run = 0 }
+        if (run >= 3) { busy = !busy; run = 0 }
     }
 }

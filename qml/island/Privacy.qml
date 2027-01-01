@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import QtQuick
 import qs.qml.core
@@ -33,17 +32,28 @@ Scope {
     // упав: за 5 секунд піднімаємо знову, інакше крапка мовчки зникла б
     Timer { interval: 5000; running: p.on && !watcher.running; onTriggered: watcher.running = Qt.binding(() => p.on) }
 
-    // Hyprland рахує всі покази екрана разом: «screencast>>1,0»
     // звичайний знімок теж дає цю подію, але лише на мить: чекаємо, чи показ триває
     property bool cast: false
     readonly property bool screen: on && (cast || recording)
+    // справжній показ комусь, а не свій запис: хто бере картинку, каже PipeWire
+    readonly property bool casting: cast && !recording
+    property real castSince: 0
+    signal shown(string who, bool on, int sec)
+    readonly property var castLinks: cast ? Pipewire.linkGroups.values.filter(l => l.source && l.target && /xdg-desktop-portal|xdph|niri|mutter|wlr|screen/i.test(l.source.name) && !l.source.audio) : []
+    PwObjectTracker { objects: p.castLinks.map(l => l.target) }
+    readonly property string castWho: castLinks.length ? nice(label(castLinks[0].target)) : ""
+    function nice(n) { return /webrtc|chrom/i.test(n) ? "" : n }
+    onCastingChanged: { if (casting) { castSince = Date.now(); named.restart() } else if (castSince) { named.stop(); shown("", false, Math.round((Date.now() - castSince) / 1000)); castSince = 0 } }
+    Timer { id: named; interval: 400; onTriggered: p.shown(p.castWho, true, 0) }
+    // дехто бере екран кадрами, і подія то вмикається, то гасне десятки разів за секунду: рахуємо лише паузу, довшу за кадр
     Timer { id: hold; interval: 1500; onTriggered: p.cast = true }
-    Connections { target: Hyprland; function onRawEvent(e) { if (e.name !== "screencast") return; if (e.data[0] === "1") hold.restart(); else { hold.stop(); p.cast = false } } }
+    Timer { id: rest; interval: 800; onTriggered: { hold.stop(); p.cast = false } }
+    Connections { target: Wm; function onScreencast(on) { if (!on) rest.restart(); else { rest.stop(); if (!p.cast && !hold.running) hold.start() } } }
 
     readonly property bool any: mic.length > 0 || cam.length > 0 || screen
     // камера важливіша за мікрофон, як на айфоні
     readonly property var dots: [cam.length ? "#6ee7a8" : "", mic.length ? "#ff9f43" : "", screen ? "#ff6b61" : ""].filter(x => x)
-    readonly property string who: [cam.length ? L.t("Камера: ") + cam.join(", ") : "", mic.length ? L.t("Мікрофон: ") + mic.join(", ") : "", screen ? L.t("Екран: ") + (recording ? L.t("запис") : L.t("показ")) : ""].filter(x => x).join("   ")
+    readonly property string who: [cam.length ? L.t("Камера: ") + cam.join(", ") : "", mic.length ? L.t("Мікрофон: ") + mic.join(", ") : "", screen ? L.t("Екран: ") + (recording ? L.t("запис") : castWho || L.t("показ")) : ""].filter(x => x).join("   ")
     property bool ready: false
     Timer { interval: 4000; running: true; onTriggered: p.ready = true }
     function tell(icon, text, now, old) { const n = now.find(x => old.indexOf(x) < 0); if (n && ready) started(icon, text, n) }
@@ -52,5 +62,4 @@ Scope {
     // власна розмова голосом: крапка горить, а повідомлення поверх меню не треба
     onMicChanged: { tell("mic", L.t("Мікрофон"), mic.filter(x => x !== "Driftline"), oldMic); oldMic = mic }
     onCamChanged: { tell("video", L.t("Камера"), cam, oldCam); oldCam = cam }
-    onCastChanged: if (cast && on && ready && !recording) started("desk", L.t("Екран показують"), "")
 }

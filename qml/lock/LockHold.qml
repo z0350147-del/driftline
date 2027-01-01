@@ -35,9 +35,9 @@ Item {
         Icon { anchors.centerIn: parent; width: 26; height: 26; name: r.icon; tint: r.done > 0.55 ? "#141019" : "#ffffff" }
         MouseArea {
             id: m; anchors.fill: parent; hoverEnabled: true
-            onPressed: { undo.stop(); go.start() }
-            onReleased: { go.stop(); undo.start() }
-            onCanceled: { go.stop(); undo.start() }
+            onPressed: { Sfx.hold(true); undo.stop(); go.start() }
+            onReleased: { Sfx.hold(false); go.stop(); undo.start() }
+            onCanceled: { Sfx.hold(false); go.stop(); undo.start() }
         }
     }
     LockText {
@@ -45,6 +45,6 @@ Item {
         text: m.pressed ? L.t("Тримай… ") + Math.round(r.done * 100) + "%" : r.label
         font.pixelSize: 12; opacity: m.containsMouse ? 1 : 0.75
     }
-    NumberAnimation { id: go; target: r; property: "done"; to: 1; duration: 1400; onFinished: { r.done = 0; Quickshell.execDetached(r.cmd) } }
+    NumberAnimation { id: go; target: r; property: "done"; to: 1; duration: 1400; onFinished: { Sfx.hold(false); r.done = 0; Quickshell.execDetached(r.cmd) } }
     NumberAnimation { id: undo; target: r; property: "done"; to: 0; duration: 350; easing.type: Easing.OutCubic }
 }

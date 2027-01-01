@@ -87,6 +87,7 @@ Item {
         Rectangle {
             visible: !!e.p?.words; x: 8; y: 50; width: parent.width - 16; height: 38; radius: 19; color: "#1c1c1e"
             TextInput {
+                font.family: Theme.face
                 KeySound {}
                 id: words
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }

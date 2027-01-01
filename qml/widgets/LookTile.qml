@@ -15,7 +15,8 @@ Rectangle {
     signal picked()
     signal pulled(var at)       // тягнуть; at: точка в координатах плитки
     signal dropped(bool done)
-    radius: 20; color: m.containsMouse ? "#2c2c2e" : "#1c1c1e"
+    radius: 20; readonly property bool ios: WidgetKit.ios(o?.type)     // їхні картки самі темні, тому тло світліше
+    color: m.containsMouse ? ios ? "#48484c" : "#2c2c2e" : ios ? "#313135" : "#1c1c1e"
     Behavior on color { ColorAnimation { duration: 160 } }
     border { width: sel ? 2 : 0; color: cfg.color1 }
     scale: m.pressed && !m.away ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }

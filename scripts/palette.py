@@ -3,7 +3,7 @@
 palette.py show   надрукувати JSON: кольори, які є на шпалері, і який акцент вийде з кожного
 palette.py set    взяти вибраний (або найпомітніший) і записати тему; друкує «акцент другий тло текст» для apply.sh
 Налаштування: matugenStyle (vivid, soft, photo, mono), matugenPick (колір) і matugenFor (для якої шпалери його вибрали)."""
-import fcntl, json, math, os, shutil, subprocess, sys
+import fcntl, json, math, os, shutil, subprocess, sys, tempfile
 
 FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "settings.json")
 COUNT = 8
@@ -49,8 +49,11 @@ def partner(color, found):
 
 def colors(path):
     """Різні відтінки з картинки, спершу найпомітніші. Друге значення: чи картинка взагалі кольорова."""
-    raw = subprocess.run(["magick", "-define", "jpeg:size=400x400", path + "[0]", "-resize", "120x120>", "-background", "black", "-alpha", "remove", "-colorspace", "sRGB", "-depth", "8", "rgb:-"],
-                         capture_output=True, timeout=30, check=True).stdout
+    # через файл, а не вивід: політика ImageMagick в openSUSE не дає писати в «-»
+    with tempfile.NamedTemporaryFile(suffix=".rgb") as t:
+        subprocess.run(["magick", "-define", "jpeg:size=400x400", path + "[0]", "-resize", "120x120>", "-background", "black", "-alpha", "remove", "-colorspace", "sRGB", "-depth", "8", "rgb:" + t.name],
+                       capture_output=True, timeout=30, check=True)
+        raw = open(t.name, "rb").read()
     bins = [[0.0, 0.0, 0.0, 0.0] for _ in range(36)]   # вага, світлота, a, b
     n = len(raw) // 3; lively = 0; tint = [0.0, 0.0]
     for i in range(0, n * 3, 3):
@@ -81,6 +84,9 @@ def colors(path):
 
 def scheme(color, style, light, found):
     mode = "light" if light else "dark"
+    if not shutil.which("matugen"):   # є не в кожній системі: тло й текст рахуємо самі, того ж відтінку
+        _, a, b = lab(*bytes.fromhex(color)); x = math.atan2(b, a); c = 0 if style == "mono" else 0.012
+        return accent(color, style, light), accent(partner(color, found), style, light), rgb(0.975 if light else 0.185, c * (0.6 if light else 1), x), rgb(0.23 if light else 0.92, c, x)
     d = json.loads(subprocess.run(["matugen", "color", "hex", "#" + color, "-t", STYLES[style], "-m", mode, "--dry-run", "--json", "strip"], capture_output=True, text=True, timeout=20, check=True).stdout)["colors"]
     base = lambda name: d[name][mode]["color"].lstrip("#")
     return accent(color, style, light), accent(partner(color, found), style, light), base("surface"), base("on_surface")

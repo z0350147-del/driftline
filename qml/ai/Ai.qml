@@ -49,6 +49,12 @@ Singleton {
     signal point(var at)             // курсор ШІ: де він зараз, false щоб сховати
     signal voiceState(string text)   // розмова голосом при закритому меню
     signal asked()
+    property bool hand: false       // справжню мишку зараз веде він
+    property double handAt: 0       // коли відпустив
+    property bool kept: false       // меню відкрив він сам, тож перед знімком воно лишається
+    property var spot: null         // де стоїть курсор, якому сказали лишитись
+    onHandChanged: if (!hand) handAt = Date.now()
+    onPoint: p => spot = p && p.stay ? p : p === "gone" || !p && !voiceLive ? null : spot
     signal hide()                   // меню має сховатись, бо він дивиться на екран
     signal show()
     property bool menuOpen: false
@@ -69,7 +75,49 @@ Singleton {
             net: L.t("Немає зв’язку. Перевір інтернет"), noollama: L.t("Ollama не запущена. Увімкни її й спробуй ще раз"), slow: L.t("Відповіді довго немає. Спробуй ще раз"),
             lost: L.t("Зв’язок обірвався посеред відповіді"), cut: L.t("Відповідь завелика й обірвалась"), nodir: L.t("Цю теку відкрити не можна. Вибери іншу"), notools: L.t("Ця модель не вміє працювати з файлами. Вибери іншу або прибери теку"), noeyes: L.t("Ця модель не вміє дивитись на картинки. Вибери іншу"), steps: L.t("Забагато кроків за раз. Напиши «далі», і він продовжить"), refusal: L.t("Модель відмовилась на це відповідати"),
             nomodels: L.t("Ollama працює, але моделей ще немає. Скачай якусь: ollama pull"),
-            badfile: L.t("Вкладення недоступне або його формат не підтримується") })[code] ?? n + ": " + (text || L.t("щось пішло не так"))
+            badfile: L.t("Вкладення недоступне або його формат не підтримується"), nospace: L.t("Стіл ШІ не відповів. Вимкни його й увімкни знову") })[code] ?? n + ": " + (text || L.t("щось пішло не так"))
+    }
+
+    // ── воркспейс ШІ: справжній стіл Hyprland, на якому ШІ має власні курсор і клавіатуру (scripts/driftai.py) ──
+    property int space: 0           // 0: ШІ працює на екрані людини
+    property bool spaceBusy: false  // плагін ще збирається чи вмикається
+    property string spaceFault: ""
+    property bool own: false        // поточна відповідь працює на своєму воркспейсі
+    property bool pip: false        // віконце з видом на стіл ШІ поверх програм (AiPip.qml)
+    function giveSpace(n) {
+        if (busy) return
+        spaceFault = ""; space = n
+        spaceRun(["on", String(n)])
+    }
+    function freeSpace() {
+        if (busy && own) stop()
+        space = 0
+        spaceRun(["off"])
+    }
+    function spaceRun(args) {
+        if (aispace.running) { aispace.next = args; return }      // спершу хай закінчить попереднє
+        spaceBusy = true
+        aispace.command = ["python3", Quickshell.shellPath("scripts/driftai.py")].concat(args); aispace.running = true
+    }
+    function spaceDone(text) {
+        if (aispace.next) return      // відповідь уже застаріла
+        let d; try { d = JSON.parse(text) } catch (e) { d = { error: "failed" } }
+        if (!d.error) { space = d.ws ?? 0; return }
+        if (aispace.command[2] !== "on") return
+        space = 0
+        spaceFault = ({ nogcc: L.t("Потрібен пакет base-devel"), noheaders: L.t("Потрібен пакет base-devel"), build: L.t("Плагін не зібрався під цю версію Hyprland"), nohypr: L.t("Не знайдено Hyprland") })[d.error] ?? L.t("Стіл ШІ не запустився")
+        Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Стіл ШІ"), spaceFault])
+    }
+    Process {
+        id: aispace
+        property var next: null
+        stdout: StdioCollector { onStreamFinished: a.spaceDone(text) }
+        onRunningChanged: if (!running) Qt.callLater(() => {
+            if (aispace.running) return
+            a.spaceBusy = false
+            const args = aispace.next; aispace.next = null
+            if (args) a.spaceRun(args)
+        })
     }
 
     function near(d) { const h = Quickshell.env("HOME"); return d === h ? "~" : d.startsWith(h + "/") ? "~" + d.slice(h.length) : d }
@@ -130,7 +178,8 @@ Singleton {
         live = pile = step = ""; asking = null; did = []; edge = 0; over = false; busyIn = id; busy = true; talk.ended = false
         const c = chats.find(c => c.id === id)
         const l = history(c)
-        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: allow(c.may), voice: spoken || undefined }); talk.running = true
+        own = space > 0
+        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: allow(c.may), voice: spoken || undefined, space: own ? space : undefined }); talk.running = true
     }
     function history(c) {
         // порожні й невдалі відповіді не посилаємо; двоє «user» поспіль зливаємо
@@ -207,9 +256,10 @@ Singleton {
     function work(d) {
         if (d.ask) { if (!silent(d)) { asking = d; step = ""; asked() } }
         // меню закрите: чекати, доки воно сховається, нема чого
-        else if (d.shoot === true) { step = L.t("Працює з екраном"); veil.interval = menuOpen ? 600 : 90; hide(); veil.restart() }
+        else if (d.shoot === true) { step = L.t("Працює з екраном"); veil.interval = menuOpen && !kept ? 600 : 90; hide(); veil.restart() }
         else if (d.cancel) { if (asking) reply(false, false); step = "" }
         else if (d.shoot === false) unveil()
+        else if (d.hand !== undefined) hand = d.hand
         else if (d.point !== undefined) point(d.point)
         else if (d.step) step = doing(d.step, d.path)
         else if (d.did) did = did.concat(d.did)
@@ -233,6 +283,7 @@ Singleton {
     signal called()
     signal requested(string text)   // живої розмови немає, а прохання є
     onWakeChanged: { deaf = false; waiting = false }
+    onWakeLangChanged: if (ear.running && !waiting) ear.signal(15)      // починає слухати новою мовою
     onIdleChanged: if (ear.running && !waiting) ear.write(idle ? "1\n" : "0\n")
     Process {
         id: ear
@@ -244,12 +295,12 @@ Singleton {
         stdout: SplitParser { onRead: line => {
             let d; try { d = JSON.parse(line) } catch (e) { return }
             if (d.name) { if (!a.idle) return; a.waiting = true; a.handed = null; Sfx.play("on"); a.voiceState(L.t("Слухаю…")); a.called() }
-            else if (d.go !== undefined) { a.waiting = false; a.hand(d.go); rouse.restart() }
+            else if (d.go !== undefined) { a.waiting = false; a.pass(d.go); rouse.restart() }
             else if (d.error) { a.deaf = true; Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Не можу слухати ім’я"), L.t("Потрібен whisper і його модель на цьому ПК")]) }
         } }
-        onExited: { if (a.waiting) { a.waiting = false; a.hand("") } nap.restart() }
+        onExited: { if (a.waiting) { a.waiting = false; a.pass("") } nap.restart() }
     }
-    function hand(t) {
+    function pass(t) {
         handed = t
         if (voiceLive) { if (voice.running) voice.write(JSON.stringify({ ask: "first", text: t }) + "\n") }
         else if (t) requested(t)
@@ -263,7 +314,8 @@ Singleton {
         if (!called) handed = null
         live = pile = step = heard = ""; asking = null; did = []; edge = 0; over = false; busyIn = cur
         const c = chats.find(c => c.id === cur)
-        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, called: called === true || undefined }); voice.who = by
+        own = space > 0
+        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, called: called === true || undefined, space: own ? space : undefined }); voice.who = by
         liveUp = false; vstate = "start"; voiceLive = true; busy = true; voice.running = true
         return true
     }
@@ -283,7 +335,7 @@ Singleton {
     function hangup(bad) {
         if (!voiceLive) return
         commit(bad)
-        voiceLive = false; busy = false; vstate = ""; level = 0; asking = null; step = ""; veil.stop(); hid = false; point(false)
+        voiceLive = false; busy = false; vstate = ""; level = 0; asking = null; step = ""; veil.stop(); hid = false; hand = false; point(false)
         voice.running = false
         if (pending.length) next.restart()
     }
@@ -310,7 +362,7 @@ Singleton {
     }
     function shush() { if (voiceLive) voice.signal(10) }      // перебити кнопкою
     function doing(what, path) {
-        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), scroll: L.t("Гортає"), type_text: L.t("Друкує"), open_chat: L.t("Відкриває чат") + " " + path, press_keys: L.t("Натискає клавіші"), window: L.t("Керує вікнами"), workspace: L.t("Керує вікнами"), open_app: L.t("Відкриває") + " " + path, open_link: L.t("Відкриває сторінку"), media: L.t("Керує музикою"), volume: L.t("Міняє звук"), brightness: L.t("Міняє яскравість"), driftline: L.t("Керує панеллю"), get_settings: L.t("Дивиться налаштування"), set_setting: L.t("Змінює налаштування"), remind: L.t("Ставить нагадування"), copy_text: L.t("Копіює"), computer_info: L.t("Дивиться стан комп’ютера"), wait: L.t("Чекає"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
+        return ({ list_files: L.t("Дивиться, які є файли"), read_file: L.t("Читає ") + path, search_files: L.t("Шукає ") + path, edit_file: L.t("Міняє ") + path, write_file: L.t("Пише ") + path, delete_file: L.t("Видаляє ") + path, move_file: L.t("Переносить ") + path, click: L.t("Клацає"), cursor: L.t("Веде курсор"), scroll: L.t("Гортає"), type_text: L.t("Друкує"), open_chat: L.t("Відкриває чат") + " " + path, press_keys: L.t("Натискає клавіші"), window: L.t("Керує вікнами"), workspace: L.t("Керує вікнами"), open_app: L.t("Відкриває") + " " + path, open_link: L.t("Відкриває сторінку"), read_page: L.t("Читає сторінку"), download: L.t("Завантажує"), open_file: L.t("Відкриває") + " " + path, plan: L.t("Обмірковує"), step_done: L.t("Перевіряє"), media: L.t("Керує музикою"), volume: L.t("Міняє звук"), brightness: L.t("Міняє яскравість"), driftline: L.t("Керує панеллю"), get_settings: L.t("Дивиться налаштування"), set_setting: L.t("Змінює налаштування"), remind: L.t("Ставить нагадування"), copy_text: L.t("Копіює"), computer_info: L.t("Дивиться стан комп’ютера"), wait: L.t("Чекає"), run_command: L.t("Виконує ") + path.split("\n")[0], see_screen: L.t("Дивиться на екран") })[what] ?? ""
     }
     // повернути файли, як були до відповіді номер at
     function undo(at) {
@@ -367,5 +419,6 @@ Singleton {
     Component.onCompleted: {
         try { const d = JSON.parse(store.text()); if (Array.isArray(d.chats)) chats = d.chats; by = d.by ?? ""; picked = d.picked ?? {} } catch (e) {}
         cur = chats[0]?.id ?? 0
+        spaceRun(["status"])      // плагін міг лишитись у Hyprland після перезапуску оболонки
     }
 }

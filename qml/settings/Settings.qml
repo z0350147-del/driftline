@@ -20,6 +20,21 @@ Scope {
     function openLooks(tab) { view.looksTab = tab; openPage(12) }
     onOpenChanged: if (!open) up = false; else { view.reset(); Qt.callLater(view.forceActiveFocus) }
 
+    // нові кольори: знімок старого вигляду лягає зверху й тане, а під ним усе міняється за один раз
+    property var acts: []
+    function blend(act) {
+        if (!up || !view.visible) { act(); return }
+        acts.push(act); melt.stop(); old.opacity = 1; old.scheduleUpdate(); late.restart()
+    }
+    function land() {
+        late.stop()
+        if (!acts.length) return
+        const list = acts; acts = []
+        for (const f of list) f()
+        melt.restart()
+    }
+    Timer { id: late; interval: 120; onTriggered: win.land() }
+
     IpcHandler {
         target: "settings"
         function toggle(): void { win.open = !win.open }
@@ -60,9 +75,16 @@ Scope {
             Behavior on opacity { NumberAnimation { duration: 220 } }
             cfg: win.cfg; desk: Qt.size(parent.width, parent.height)
             themes: list.text().trim().split("\n").map(l => l.split("|"))
-            onPicked: t => win.picked(t)
+            onPicked: t => win.blend(() => win.picked(t))
             onChanged: (k, v) => win.changed(k, v)
             onCloseRequested: win.open = false
+        }
+        ShaderEffectSource {
+            id: old
+            x: view.x; y: view.y; width: view.width; height: view.height; scale: view.scale; transformOrigin: Item.Top
+            sourceItem: view; live: false; opacity: 0; visible: opacity > 0 && view.visible
+            onScheduledUpdateCompleted: win.land()
+            SequentialAnimation { id: melt; PauseAnimation { duration: 50 } NumberAnimation { target: old; property: "opacity"; to: 0; duration: 320; easing.type: Easing.OutCubic } }
         }
     }
 }

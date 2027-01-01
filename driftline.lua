@@ -156,7 +156,10 @@ for _, b in ipairs(built) do if keys[b[1]] and keys[b[1]] ~= "" then own(keys[b[
 
 -- файловий менеджер, якщо його поставили разом з оболонкою
 local files = io.open(os.getenv("HOME") .. "/.local/bin/driftline-slack")
-if files then files:close(); own("SUPER + E", os.getenv("HOME") .. "/.local/bin/driftline-slack") end
+if files then
+    files:close(); own("SUPER + E", os.getenv("HOME") .. "/.local/bin/driftline-slack")
+    hl.env("GTK_USE_PORTAL", "1")   -- щоб Firefox і програми на GTK вибирали файли теж у ньому
+end
 
 -- клавіші, які людина прибрала зовсім, чиї б вони не були; пишуть налаштування
 local okOff, off = pcall(dofile, home .. "off.lua")
@@ -165,6 +168,8 @@ if okOff and type(off) == "table" then for _, k in ipairs(off) do pcall(hl.unbin
 pcall(dofile, home .. "kb.lua")
 
 pcall(dofile, home .. "colors.lua")
+-- перехід між столами з налаштувань; має йти після anim() вище
+pcall(dofile, home .. "anim.lua")
 -- якщо оболонка впаде під час блокування, сеанс можна відновити
 hl.config({ misc = { allow_session_lock_restore = true } })
 pcall(dofile, home .. "userbinds.lua")

@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import QtQuick
 import qs.qml.core
 
@@ -93,7 +92,7 @@ Item {
     Grid {
         columns: 2; spacing: 10; visible: ex.page === 4
         Repeater {
-            model: [L.t("Сон"), L.t("Перезавантажити"), L.t("Вимкнути"), L.t("Вийти з Hyprland")]
+            model: [L.t("Сон"), L.t("Перезавантажити"), L.t("Вимкнути"), L.t("Вийти з Hyprland").replace("Hyprland", Wm.title)]
             Rectangle {
                 id: hold
                 required property string modelData
@@ -111,8 +110,8 @@ Item {
                 function run() {
                     level = 0
                     ex.s.open = false
-                    if (index === 3) Hyprland.dispatch("hl.dsp.exit()")
-                    else Quickshell.execDetached(["systemctl", ["suspend", "reboot", "poweroff"][index]])
+                    if (index === 3) Wm.exit()
+                    else Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/sys.sh"), ["suspend", "reboot", "poweroff"][index]])
                 }
 
                 NumberAnimation { id: fill; target: hold; property: "level"; to: 1; onFinished: hold.run() }
@@ -153,9 +152,9 @@ Item {
 
                 MouseArea {
                     id: area; anchors.fill: parent; hoverEnabled: true
-                    onPressed: { drain.stop(); fill.duration = 1500 * (1 - hold.level); fill.start() }
-                    onReleased: { fill.stop(); drain.start() }
-                    onCanceled: { fill.stop(); drain.start() }
+                    onPressed: { Sfx.hold(true); drain.stop(); fill.duration = 1500 * (1 - hold.level); fill.start() }
+                    onReleased: { Sfx.hold(false); fill.stop(); drain.start() }
+                    onCanceled: { Sfx.hold(false); fill.stop(); drain.start() }
                 }
             }
         }

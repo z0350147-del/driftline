@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import qs.qml.core
 import qs.qml.settings
+import qs.qml.widgets
 
 // налаштування ззовні, ними користується і ШІ: qs ipc call config describe | check <ключ> <JSON> | apply <ключ> <JSON>
 // пункти, варіанти й межі ті самі, що у вікні налаштувань (SettingsKit)
@@ -38,11 +39,11 @@ Scope {
             else if (o.type === "fx") pick("wallAnim", o.title, cfg.wallAnim, swap(SettingsKit.fx))
             else if (o.type === "stepper") num(o.key, o.title, 3, 10, 0)
             else if (o.type === "toggle") add(o.key, o.title, "bool", cfg.columns.indexOf(o.key) >= 0, { column: true })
-            else if (o.type === "widget") add("widget:" + o.key, L.t("Віджети на робочому столі") + ": " + o.title, "bool", cfg.widgets.some(w => w.type === o.key))
             else if (o.type === "passpick") pick(o.key, o.title, cfg.lockPass, [["shapes", L.t("Фігурки")], ["dots", L.t("Крапки")], ["wave", L.t("Хвиля")], ["line", L.t("Лінія")], ["code", L.t("Шифр")], ["hide", L.t("Без сліду")]])
             else if (o.type === "city") add("city", o.title, "place", cfg.city, { note: "{\"city\": name, \"lat\": number, \"lon\": number}" })
             else if (o.type === "lockpick") add("lockWall", o.title, "image", cfg.lockWall, { note: "full path to a picture, or \"\" to use the desktop one" })
         }
+        for (const t of WidgetKit.types) add("widget:" + t.id, L.t("Віджети на робочому столі") + ": " + t.name, "bool", cfg.widgets.some(w => w.type === t.id))
         pick("cursorLook", L.t("Курсор"), cfg.cursorLook, Cursors.list)
         pick("eqPreset", L.t("Еквалайзер"), cfg.eqPreset, s.eq.presets.map(p => [p[0], L.t(p[0])]))
         num("eqBass", L.t("Бас"), 0, 12, 1)

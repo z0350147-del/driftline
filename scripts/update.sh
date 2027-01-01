@@ -49,12 +49,9 @@ alive() {
 
 # ── програми ──
 lack() { bash "${1:-$dir/install.sh}" --missing 2>/dev/null; }
-install() { # поки pacman працює, пишемо у файл, що ми живі
+install() { # поки пакети ставляться, пишемо у файл, що ми живі. Чим саме ставити, знає установник
     local pid n=0 code
-    case " $* " in
-        *" bluez "*) pkexec sh -c 'pacman -S --needed --noconfirm "$@" || exit; systemctl enable --now bluetooth.service; exit 0' sh "$@" ;;
-        *) pkexec pacman -S --needed --noconfirm "$@" ;;
-    esac > "$out.log" 2>&1 < /dev/null 9>&- &
+    bash "${setup:-$dir/install.sh}" --get "$@" > "$out.log" 2>&1 < /dev/null 9>&- &
     pid=$!
     while kill -0 $pid 2>/dev/null; do tell pkgs "$tag" $((n++)); sleep 1; done
     wait $pid; code=$?
@@ -96,8 +93,9 @@ run() {
 
     # чого бракує новій версії, каже її ж установник. Без людини пароль не питаємо
     if [ "$auto" != auto ]; then
-        tmp=$(mktemp); g show "$next:install.sh" > "$tmp"; need=$(lack "$tmp"); rm -f "$tmp"
+        tmp=$(mktemp); g show "$next:install.sh" > "$tmp"; need=$(lack "$tmp"); setup=$tmp
         [ -z "$need" ] || [ "$need" = "$(cat "$out.declined" 2>/dev/null)" ] || install $need
+        rm -f "$tmp"
     fi
     # поки качали, панель могла перезапуститись, а екран могли заблокувати
     kill -0 "$pid" 2>/dev/null || pid=$(here | head -1)
@@ -118,7 +116,7 @@ run() {
         halt "$new"; g reset -q --hard; kept=kept; start 9>&-
     fi
     if alive; then
-        [ $lua = 1 ] && hyprctl reload > /dev/null 2>&1
+        [ $lua = 1 ] && bash "$(dirname "$(realpath "$0")")/ctl.sh" reload > /dev/null 2>&1
         tell done "$tag" $kept
     else
         # нова версія не завелась: вертаємо стару

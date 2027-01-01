@@ -18,7 +18,7 @@ Scope {
     function run(i) {
         open = false
         if (items[i][0] === "lock") lockRequested()
-        else Quickshell.execDetached(["systemctl", items[i][0]])
+        else Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/sys.sh"), items[i][0]])
     }
     IpcHandler { target: "power"; function toggle(): void { pm.sel = 0; pm.open = !pm.open } }
 
@@ -60,13 +60,14 @@ Scope {
                         readonly property bool holding: pm.held === index && pm.open
                         onHoldingChanged: {
                             fill.stop(); drain.stop()
+                            Sfx.hold(holding)
                             if (holding) { fill.duration = 1500 * (1 - level); fill.start() }
                             else if (pm.open) drain.start()
                             else level = 0
                         }
                         onLevelChanged: wave.requestPaint()
                         onPhaseChanged: wave.requestPaint()
-                        NumberAnimation { id: fill; target: btn; property: "level"; to: 1; onFinished: { btn.level = 0; pm.run(btn.index) } }
+                        NumberAnimation { id: fill; target: btn; property: "level"; to: 1; onFinished: { Sfx.hold(false); btn.level = 0; pm.run(btn.index) } }
                         NumberAnimation { id: drain; target: btn; property: "level"; to: 0; duration: 450; easing.type: Easing.OutCubic }
                         NumberAnimation on phase { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: btn.level > 0 }
                         Canvas {

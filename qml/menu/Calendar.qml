@@ -55,6 +55,7 @@ Row {
         Rectangle {
             x: 10; y: 252; width: 240; height: 38; radius: 19; color: Qt.alpha(Theme.bg, input.activeFocus ? 0.24 : 0.14)
             TextInput {
+                font.family: Theme.face
                 KeySound {}
                 id: input
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }

@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import qs.qml.core
@@ -14,7 +13,7 @@ PanelWindow {
     signal changed(var list)
     signal menu(real x, real y, var widget)
     readonly property size full: Qt.size(Screens.home?.width ?? width, Screens.home?.height ?? height)
-    readonly property bool covered: Hyprland.monitors.values.find(o => o.name === w.screen?.name)?.activeWorkspace?.hasFullscreen ?? false
+    readonly property bool covered: Wm.monitors.values.find(o => o.name === w.screen?.name)?.activeWorkspace?.hasFullscreen ?? false
     anchors { top: true; bottom: true; left: true; right: true }
     exclusiveZone: Screens.over
     WlrLayershell.layer: WlrLayer.Bottom
@@ -25,9 +24,9 @@ PanelWindow {
         anchors.centerIn: parent; width: w.full.width; height: w.full.height
         scale: Math.min(w.width / Math.max(1, width), w.height / Math.max(1, height))
         opacity: w.hush ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 260 } }
-        live: visible && !w.covered; cfg: w.cfg; s: w.s; h: w.h; list: w.cfg.widgets
+        live: visible && !w.covered; cfg: w.cfg; s: w.s; h: w.h; list: WidgetKit.fit(w.cfg.widgets, w.cfg.deskSize, w.full.width, w.full.height)
         // скло показує шматок шпалери під собою: коли екран іншої форми, шматок був би не той
-        frosted: w.cfg.widgetSkin === "glass" && Math.abs(w.width / Math.max(1, w.height) - width / Math.max(1, height)) < 0.02
+        frosted: WidgetKit.frosty(w.cfg, list) && Math.abs(w.width / Math.max(1, w.height) - width / Math.max(1, height)) < 0.02
         onCommit: l => w.changed(l)
     }
 }

@@ -11,9 +11,10 @@ ClippingRectangle {
     readonly property real tabW: 620 / tabs.length
     readonly property color tile: Theme.alt("#1c1c1e", Theme.fade(0.07))
     readonly property color soft: Theme.alt("#3a3a3c", Theme.fade(0.18))
-    readonly property int main: 86 + (has("system") ? 36 : 0) + (has("status") ? 16 : 0)
+    readonly property int main: Math.max(0, under - 8) + (has("system") ? under ? 36 : 28 : 0) + (has("status") ? 16 : 0)
     function has(k) { return cfg.columns.indexOf(k) >= 0 }
-    onTabsChanged: if (tabs.indexOf(tab) < 0) tab = 0
+    onTabsChanged: if (tabs.indexOf(tab) < 0) tab = tabs[0] ?? 0
+    readonly property int under: has("controls") || has("media") ? 94 : 0
     radius: 24; color: "#141019"
     Image { anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900; source: Thumbs.url(p.cfg.wallpaper); opacity: 0.85 }
 
@@ -70,38 +71,39 @@ ClippingRectangle {
             id: home
             x: 12; y: p.tabs.length > 1 ? 88 : 54; width: 620; height: 138
             opacity: p.tab === 0 ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 200 } } Behavior on y { Glide {} }
-            readonly property int lead: p.has("controls") ? 142 : 0
+            readonly property int lead: p.has("controls") ? p.has("media") ? 142 : 396 : 0
             Tile {
-                width: 134; height: 86; opacity: p.has("controls") ? 1 : 0; Behavior on opacity { Glide {} }
+                width: p.has("media") ? 134 : 388; height: 86; Behavior on width { Glide {} } opacity: p.has("controls") ? 1 : 0; Behavior on opacity { Glide {} }
                 Grid { anchors.centerIn: parent; columns: 3; columnSpacing: 12; rowSpacing: 10; Repeater { model: ["net", "bt", "shield", "moon", "sun", "half"]; Dot { required property string modelData; required property int index; icon: modelData; on: index === 0 } } }
             }
             Tile {
-                x: home.lead; width: 340; height: 86; opacity: p.has("media") ? 1 : 0; Behavior on opacity { Glide {} } Behavior on x { Glide {} }
+                x: home.lead; width: p.has("controls") ? 340 : 620; height: 86; Behavior on width { Glide {} } opacity: p.has("media") ? 1 : 0; Behavior on opacity { Glide {} } Behavior on x { Glide {} }
                 Rectangle { x: 12; y: 12; width: 38; height: 38; radius: 10; color: p.soft; Icon { anchors.centerIn: parent; width: 18; height: 18; name: "note" } }
                 Rectangle { x: 62; y: 20; width: 120; height: 8; radius: 4; color: Theme.fade(0.7) }
                 Rectangle { x: 62; y: 35; width: 76; height: 6; radius: 3; color: Theme.fade(0.25) }
-                Rectangle { x: 12; y: 62; width: 196; height: 5; radius: 2.5; color: p.soft; Rectangle { width: 88; height: 5; radius: 2.5; color: p.cfg.color1 } }
+                Rectangle { x: 12; y: 62; width: parent.width - 144; height: 5; radius: 2.5; color: p.soft; Rectangle { width: 88; height: 5; radius: 2.5; color: p.cfg.color1 } }
                 Row { anchors { right: parent.right; rightMargin: 14 } y: 51; spacing: 7; Dot { icon: "prev" } Dot { width: 36; icon: "play"; on: true } Dot { icon: "next" } }
             }
             Tile {
                 id: tide
-                x: home.lead + (p.has("media") ? 348 : 0); width: 48; height: 86; clip: true; Behavior on x { Glide {} }
+                x: home.lead + (p.has("media") ? 348 : 0); width: p.has("media") ? 48 : 108; height: 86; clip: true; Behavior on x { Glide {} } Behavior on width { Glide {} }
+                opacity: p.has("controls") ? 1 : 0; Behavior on opacity { Glide {} }
                 Rectangle { y: 36; width: parent.width; height: 50; bottomLeftRadius: parent.radius; bottomRightRadius: parent.radius; color: p.cfg.color1 }
-                Icon { x: 16; y: 62; width: 16; height: 16; name: "volume"; tint: Theme.alt("#000000", Theme.bg) }
+                Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 62; width: 16; height: 16; name: "volume"; tint: Theme.alt("#000000", Theme.bg) }
             }
-            Repeater { model: ["keys", "volume"]; Tile { required property string modelData; required property int index; x: tide.x + 56; y: index * 47; width: 74; height: 39; Dot { anchors.centerIn: parent; icon: parent.modelData } } }
+            Repeater { model: ["keys", "volume"]; Tile { required property string modelData; required property int index; x: tide.x + tide.width + 8; y: index * 47; width: p.has("media") ? 74 : 108; opacity: tide.opacity; height: 39; Dot { anchors.centerIn: parent; icon: parent.modelData } } }
             Repeater {
                 model: [[L.t("Процесор"), 0.34], [L.t("Відеокарта"), 0.18], [L.t("Памʼять"), 0.52], [L.t("Диск"), 0.7]]
                 Tile {
                     required property var modelData
                     required property int index
-                    x: index * 157; y: 94; width: 149; height: 28; radius: 10; opacity: p.has("system") ? 1 : 0; Behavior on opacity { Glide {} }
+                    x: index * 157; y: p.under; Behavior on y { Glide {} } width: 149; height: 28; radius: 10; opacity: p.has("system") ? 1 : 0; Behavior on opacity { Glide {} }
                     T { x: 10; y: 5; width: 90; text: parent.modelData[0]; font.pixelSize: 9; opacity: 0.6 }
                     T { anchors { right: parent.right; rightMargin: 10 } y: 4; text: Math.round(parent.modelData[1] * 100) + "%"; font { pixelSize: 10; bold: true } }
                     Rectangle { x: 10; y: 21; width: 129; height: 3; radius: 1.5; color: p.soft; Rectangle { width: parent.width * parent.parent.modelData[1]; height: 3; radius: 1.5; color: p.cfg.color1 } }
                 }
             }
-            T { x: 8; y: p.has("system") ? 127 : 91; text: L.t("Нових сповіщень немає"); font.pixelSize: 9; opacity: p.has("status") ? 0.5 : 0; Behavior on opacity { Glide {} } Behavior on y { Glide {} } }
+            T { x: 8; y: p.under - 3 + (p.has("system") ? 36 : 0); text: L.t("Нових сповіщень немає"); font.pixelSize: 9; opacity: p.has("status") ? 0.5 : 0; Behavior on opacity { Glide {} } Behavior on y { Glide {} } }
         }
 
         // ── решта вкладок ──

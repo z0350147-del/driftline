@@ -64,7 +64,7 @@ ClippingRectangle {
                     Behavior on side { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
                     Behavior on color { ColorAnimation { duration: 250 } }
                 }
-                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); w.pick = dot.modelData.from; w.tuned({ pick: dot.modelData.from }) } }
+                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); w.pick = dot.modelData.from; w.tuned({ pick: dot.modelData.from, accent: dot.modelData.accent }) } }
             }
         }
     }

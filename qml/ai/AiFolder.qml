@@ -36,7 +36,7 @@ Rectangle {
         id: list
         x: 20; y: 138; width: 600; height: 180; clip: true; cellWidth: 200; cellHeight: 42; boundsBehavior: Flickable.StopAtBounds
         model: dirs
-        WheelHandler { onWheel: e => list.contentY = Math.max(0, Math.min(Math.max(0, list.contentHeight - list.height), list.contentY - e.angleDelta.y * 0.7)) }
+        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => list.contentY = Math.max(0, Math.min(Math.max(0, list.contentHeight - list.height), list.contentY - e.angleDelta.y * 0.7)) }
         delegate: Item {
             id: d
             required property string fileName

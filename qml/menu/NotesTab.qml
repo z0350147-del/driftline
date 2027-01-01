@@ -9,10 +9,10 @@ Item {
     id: n
     property var cfg
     width: 880; height: 300
-    property var list: []       // { id, text, at, pin }: перший рядок text це назва
+    property var list: []       // { id, text, at, pin, pics }: перший рядок text це назва
     property real cur: 0        // id відкритої нотатки (час створення, в int не влазить)
     readonly property var note: list.find(x => x.id === cur) ?? null
-    readonly property bool typing: edit.activeFocus || head.activeFocus || find.activeFocus
+    readonly property bool typing: edit.activeFocus || head.activeFocus || find.activeFocus || album.busy || dict.on
     property bool filling: false    // поля заповнює програма, а не людина
     property var gone: null         // щойно видалена, ще можна повернути
     property string hint: ""        // підпис кнопки під курсором
@@ -39,13 +39,14 @@ Item {
     function tally(t) { const all = (t ?? "").match(/^[☐☑] /gm) ?? []; return all.length ? all.filter(x => x[0] === "☑").length + "/" + all.length : "" }
 
     function pick(id) {
+        if (id !== cur) { dict.drop(); dict.bad = ""; album.close(); album.bad = "" }
         filling = true; cur = id; copied = false
         const p = split(note?.text ?? ""); head.text = p[0]; edit.text = shown(p[1]); edit.cursorPosition = edit.length; flick.contentY = 0
         filling = false
     }
     function add() {
         find.text = ""
-        const blank = list.find(x => !x.text.trim())
+        const blank = list.find(x => !x.text.trim() && !x.pics?.length)
         const id = blank?.id ?? Date.now()
         if (!blank) list = [{ id: id, text: "", at: id }].concat(list)
         pick(id); arrange(); head.forceActiveFocus(); saver.restart()
@@ -53,9 +54,18 @@ Item {
     function drop() {
         if (!note) return
         const i = order().indexOf(cur)
-        gone = note.text.trim() ? note : null; if (gone) forget.restart()
+        waste(); gone = note.text.trim() || note.pics?.length ? note : null; if (gone) forget.restart()
         list = list.filter(x => x.id !== cur); arrange()
         const left = order(); pick(left[Math.min(i, left.length - 1)] ?? 0); save()
+    }
+    // видалене вже не повернуть: фото з нього теж прибираємо
+    function waste() { if (gone?.pics?.length) Quickshell.execDetached(["rm", "-f", "--"].concat(gone.pics.map(f => album.dir + "/" + f))); gone = null }
+    function pics(f) { list = list.map(x => x.id === cur ? Object.assign({}, x, { pics: f(Array.from(x.pics ?? [])), at: Date.now() }) : x); save() }
+    // надиктоване стає туди, де курсор
+    function insert(t) {
+        if (!note) return
+        const s = edit.cursorPosition, before = s > 0 ? edit.getText(s - 1, s) : ""
+        edit.insert(s, (before && !/\s/.test(before) ? " " : "") + t)
     }
     function undo() { if (!gone) return; const g = gone; gone = null; list = [g].concat(list); find.text = ""; pick(g.id); arrange(); save() }
     function pin() { list = list.map(x => x.id === cur ? Object.assign({}, x, { pin: !x.pin }) : x); arrange(); save() }
@@ -85,7 +95,7 @@ Item {
         }
     }
 
-    onVisibleChanged: if (visible) arrange(); else { if (saver.running) save(); if (find.text) find.text = "" }
+    onVisibleChanged: if (visible) arrange(); else { dict.drop(); album.close(); if (saver.running) save(); if (find.text) find.text = "" }
     Component.onCompleted: {
         try { const l = JSON.parse(store.text()); if (Array.isArray(l)) list = l } catch (e) {}
         arrange(); pick(order()[0] ?? 0)
@@ -93,7 +103,7 @@ Item {
     ListModel { id: rows }
     FileView { id: store; path: Quickshell.statePath("memo.json"); blockLoading: true; printErrors: false }
     Timer { id: saver; interval: 500; onTriggered: n.save() }
-    Timer { id: forget; interval: 7000; onTriggered: n.gone = null }
+    Timer { id: forget; interval: 7000; onTriggered: n.waste() }
     Timer { id: calm; interval: 1600; onTriggered: n.copied = false }
     Shortcut { enabled: n.visible; sequence: "Ctrl+N"; onActivated: n.add() }
     Shortcut { enabled: n.visible; sequence: "Ctrl+F"; onActivated: find.forceActiveFocus() }
@@ -115,6 +125,7 @@ Item {
             Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; name: "search"; opacity: 0.55 }
             MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: find.forceActiveFocus() }
             TextInput {
+                font.family: Theme.face
                 KeySound {}
                 id: find
                 x: 35; width: parent.width - 64; anchors.verticalCenter: parent.verticalCenter; clip: true; selectByMouse: true
@@ -146,12 +157,13 @@ Item {
                 width: 246; height: 48; radius: 15
                 color: sel ? Qt.alpha(n.cfg.color1, 0.28) : m.containsMouse ? Theme.fade(0.1) : "transparent"
                 Behavior on color { ColorAnimation { duration: 160 } }
-                T { x: 14; y: 7; width: row.it?.pin ? 196 : 218; text: row.parts[0] ?? L.t("Порожня нотатка"); opacity: row.parts.length ? 1 : 0.5; font.bold: true }
+                T { x: 14; y: 7; width: row.it?.pin ? 196 : 218; text: row.parts[0] ?? (row.it?.pics?.length ? L.t("Фото") : L.t("Порожня нотатка")); opacity: row.parts.length || row.it?.pics?.length ? 1 : 0.5; font.bold: true }
                 Row {
                     x: 14; y: 26; spacing: 7
                     T { id: when; text: n.day(row.it?.at ?? row.nid); font.pixelSize: 11; opacity: 0.75 }
                     T { id: sum; visible: text !== ""; text: row.score; font { pixelSize: 11; bold: true } color: n.cfg.color1 }
-                    T { width: 218 - when.width - 7 - (sum.visible ? sum.width + 7 : 0); text: row.parts[1] ?? ""; font.pixelSize: 11; opacity: 0.5 }
+                    Icon { id: cam; visible: !!row.it?.pics?.length; width: 13; height: 13; y: 1; name: "image"; tint: n.cfg.color1 }
+                    T { width: 218 - when.width - 7 - (sum.visible ? sum.width + 7 : 0) - (cam.visible ? 20 : 0); text: row.parts[1] ?? ""; font.pixelSize: 11; opacity: 0.5 }
                 }
                 Icon { visible: !!row.it?.pin; x: 218; y: 8; width: 15; height: 15; name: "pin"; tint: n.cfg.color1 }
                 MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.pick(row.nid); edit.forceActiveFocus() } }
@@ -174,9 +186,10 @@ Item {
         x: 282; width: 598; height: 300; radius: 24; color: Theme.fade(0.055)
         border { width: edit.activeFocus || head.activeFocus ? 2 : 0; color: n.cfg.color1 }
         TextInput {
+            font.family: Theme.face
             KeySound {}
             id: head
-            visible: !!n.note; x: 20; y: 14; width: 558; clip: true; selectByMouse: true; maximumLength: 60
+            visible: !!n.note; x: 20; y: 14; width: n.note?.pics?.length ? 436 : 558; clip: true; selectByMouse: true; maximumLength: 60
             color: Theme.text; font { pixelSize: 20; bold: true } selectionColor: n.cfg.color1; selectedTextColor: Theme.bg
             onTextChanged: n.write()
             Keys.onReturnPressed: { edit.forceActiveFocus(); edit.cursorPosition = 0 }
@@ -186,10 +199,11 @@ Item {
         Flickable {
             id: flick
             visible: !!n.note
-            x: 20; y: 48; width: 560; height: 196; clip: true; boundsBehavior: Flickable.StopAtBounds
+            x: 20; y: 48; width: n.note?.pics?.length ? 436 : 560; height: 196; clip: true; boundsBehavior: Flickable.StopAtBounds
             contentHeight: Math.max(height, edit.contentHeight)
             MouseArea { width: flick.width; height: flick.contentHeight; cursorShape: Qt.IBeamCursor; onClicked: { edit.forceActiveFocus(); edit.cursorPosition = edit.length } }
             TextEdit {
+                font.family: Theme.face
                 KeySound {}
                 id: edit
                 width: flick.width; wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText; selectByMouse: true
@@ -237,11 +251,14 @@ Item {
                 // курсор не заходить під квадратик
                 function settle() {
                     if (busy || n.filling || selectionStart !== selectionEnd) return
+                    if (text.length !== length) { Qt.callLater(settle); return }      // курсор уже зсунувся, а text ще без нової літери
                     const s = lineAt(cursorPosition), k = markAt(s)
                     if (k && cursorPosition < s + k) cursorPosition = s + k
                 }
                 onCursorPositionChanged: settle()
                 Keys.onPressed: event => {
+                    // у буфері картинка, а не текст
+                    if (event.matches(StandardKey.Paste) && !canPaste) { album.paste(); event.accepted = true; return }
                     if (selectionStart !== selectionEnd) return
                     const s = lineAt(cursorPosition), k = markAt(s), lead = cursorPosition === s + k
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -292,17 +309,35 @@ Item {
             }
         }
         T {
-            visible: !!n.note; x: 20; width: 300; y: 263; font.pixelSize: 11; opacity: 0.5
-            text: n.copied ? L.t("Скопійовано") : n.hint || L.t("Змінено") + " " + n.day(n.note?.at ?? n.cur)
+            visible: !!n.note; x: 20; y: 263; font.pixelSize: 11; opacity: 0.5
+            color: dict.bad || album.bad ? n.cfg.color1 : Theme.text; width: 290
+            text: dict.state2 === "listen" ? L.t("Слухаю… говори, я пишу") : dict.state2 === "work" ? L.t("Розбираю сказане…") : n.hint || dict.bad || album.bad ? n.hint || dict.bad || album.bad : n.copied ? L.t("Скопійовано") : n.hint || L.t("Змінено") + " " + n.day(n.note?.at ?? n.cur)
         }
         Row {
             visible: !!n.note; anchors.right: parent.right; anchors.rightMargin: 12; y: 254; spacing: 6
+            Tool {
+                id: micBtn
+                icon: "mic"; on: dict.on; tip: dict.on ? L.t("Досить") : dict.cloud ? L.t("Диктувати. Розпізнає Gemini") : L.t("Диктувати. Розпізнає цей комп’ютер")
+                onClicked: { if (!dict.on) edit.forceActiveFocus(); dict.flip() }
+                SequentialAnimation on opacity { running: dict.state2 === "listen" && n.visible; loops: Animation.Infinite; onStopped: micBtn.opacity = 1
+                    NumberAnimation { to: 0.55; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine } }
+            }
+            Tool { icon: "image"; tip: L.t("Додати фото") + "  Ctrl+V"; onClicked: album.picking = true }
             Tool { icon: "todo"; tip: L.t("Список справ") + "  Ctrl+L"; onClicked: edit.tick() }
             Tool { icon: "text"; tip: L.t("Розмір тексту"); onClicked: n.cfg.noteSize = ({ 13: 15, 15: 18, 18: 22 })[n.cfg.noteSize] ?? 13 }
             Tool { icon: "copy"; tip: L.t("Копіювати"); onClicked: n.copy() }
             Tool { icon: "pin"; on: !!n.note?.pin; tip: n.note?.pin ? L.t("Відкріпити") : L.t("Закріпити вгорі"); onClicked: n.pin() }
             Tool { icon: "trash"; tip: L.t("Видалити"); onClicked: n.drop() }
         }
+        DropArea { anchors.fill: parent; enabled: !!n.note; onDropped: d => { if (d.hasUrls) { album.put(d.urls.map(String)); d.accept() } } }
+        NotePics {
+            id: album
+            visible: !!n.note; cfg: n.cfg; pics: n.note?.pics ?? []
+            onDone: if (n.visible) edit.forceActiveFocus()
+            onAdded: names => n.pics(l => l.concat(names))
+            onRemoved: name => { n.pics(l => l.filter(x => x !== name)); Quickshell.execDetached(["rm", "-f", "--", dir + "/" + name]) }
+        }
+        Dictate { id: dict; cfg: n.cfg; onSaid: t => n.insert(t) }
         Column {
             visible: !n.note; anchors.centerIn: parent; spacing: 12
             Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 40; name: "clip"; opacity: 0.4 }

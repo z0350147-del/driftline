@@ -84,6 +84,7 @@ Item {
     }
 
     TextInput {
+        font.family: Theme.face
         KeySound {}
         id: input
         x: 20; y: 18; width: parent.width - 76

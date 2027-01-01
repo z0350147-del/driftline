@@ -52,6 +52,7 @@ Item {
 
     Icon { x: 20; y: 20; name: "clip"; tint: v.cfg.accent }
     TextInput {
+        font.family: Theme.face
         KeySound {}
         id: input
         x: 52; y: 18; width: parent.width - 72

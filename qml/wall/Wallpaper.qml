@@ -43,7 +43,7 @@ PanelWindow {
     onSourceChanged: { if (cfg.wallFrom === "cursor" && String(fx.front.source) !== "") cursor.running = true; else { fx.origin = Qt.point(0.5, 0.5); put() } }
     Process {
         id: cursor
-        command: ["hyprctl", "cursorpos"]
+        command: Wm.ctl.concat(["cursorpos"])
         stdout: StdioCollector { onStreamFinished: {
             const c = text.split(",").map(Number)
             fx.origin = c.length === 2 && !isNaN(c[0] + c[1]) ? Qt.point(Math.max(0, Math.min(1, (c[0] - w.screen.x) / Screens.of(w.screen) / w.width)), Math.max(0, Math.min(1, (c[1] - w.screen.y) / Screens.of(w.screen) / w.height))) : Qt.point(0.5, 0.5)

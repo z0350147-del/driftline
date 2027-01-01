@@ -12,5 +12,8 @@ Singleton {
         const a = Array.from(cfg.menuOrder ?? []).filter((id, i, l) => stock.indexOf(id) >= 0 && l.indexOf(id) === i)
         return a.concat(stock.filter(id => a.indexOf(id) < 0))
     }
-    function shown(cfg, id) { return id === 0 || (id === 9 ? cfg.aiPlace === "island" || cfg.aiPlace === "both" : Array.from(cfg.menuHide ?? []).indexOf(id) < 0) }
+    // головна складається з блоків: вимкнули всі, і вкладки немає
+    readonly property var blocks: ["controls", "media", "system", "status"]
+    function home(cfg) { return blocks.some(k => cfg.columns.indexOf(k) >= 0) }
+    function shown(cfg, id) { return id === 0 ? home(cfg) : (id === 9 ? cfg.aiPlace === "island" || cfg.aiPlace === "both" : Array.from(cfg.menuHide ?? []).indexOf(id) < 0) }
 }

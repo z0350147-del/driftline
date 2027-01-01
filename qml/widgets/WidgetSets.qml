@@ -26,14 +26,17 @@ Singleton {
                 ["clock", "flip", 1540, 60, 1], ["system", "text", 1528, 240, 1.1], ["spaces", "grid", 1616, 490, 1.1], ["toggles", "grid", 1660, 688, 1.1], ["volume", "bar", 1528, 864, 1.1]] },
         { id: "stage", name: L.t("Музика"), sub: L.t("Платівка, текст пісні й хвиля"),
             desk: [["player", "vinyl", 60, 270, 1.4], ["lyrics", "lines", 60, 700, 1.3], ["viz", "bars", 620, 760, 1.6, true], ["clock", "stack", 1640, 60, 1.2], ["volume", "pill", 1761, 420, 1.1], ["photo", "polaroid", 1420, 80, 0.9]] },
-        { id: "day", name: L.t("Робочий день"), sub: L.t("Справи, фокус, погода й вода"),
-            desk: [["clock", "digits", 40, 60, 1.1], ["calendar", "month", 40, 280, 1.2], ["agenda", "list", 40, 640, 1.2], ["weather", "hours", 1439, 60, 1.05], ["forecast", "curve", 1440, 250, 1.1], ["focus", "card", 1496, 460, 1.2], ["water", "drops", 1506, 626, 1.1], ["until", "bar", 1506, 764, 1.1], ["note", "glass", 1572, 906, 1.1]] },
+        { id: "day", name: L.t("Робочий день"), sub: L.t("Справи, фокус і погода"),
+            desk: [["clock", "digits", 40, 60, 1.1], ["calendar", "month", 40, 280, 1.2], ["agenda", "list", 40, 640, 1.2], ["weather", "hours", 1439, 60, 1.05], ["forecast", "curve", 1440, 250, 1.1], ["focus", "card", 1496, 460, 1.2], ["until", "bar", 1506, 626, 1.1], ["note", "glass", 1572, 768, 1.1]] },
         { id: "space", name: L.t("Космос"), sub: L.t("Місяць, орбіти й світовий час"),
             desk: [["moon", "disc", 70, 80, 1.8, true], ["sun", "arc", 60, 450, 1.2], ["moon", "week", 60, 880, 1.1], ["clock", "words", 720, 360, 1.45, true], ["year", "dots", 760, 640, 1, true], ["time", "orbit", 1490, 80, 1.5], ["world", "row", 1354, 860, 1.1]] },
         { id: "board", name: L.t("Табло"), sub: L.t("Чорні панелі з крапок, як на вокзалі"),
             desk: [["board", "time", 80, 137, 1.3], ["board", "date", 631, 137, 1.3], ["board", "ram", 80, 413, 1.3], ["board", "load", 356, 413, 1.3], ["board", "music", 80, 689, 1.3], ["board", "weather", 631, 689, 1.3]] },
         { id: "shapes", name: L.t("Фігури"), sub: L.t("Кольорові форми замість карток"),
-            desk: [["shape", "clock", 744, 150, 1.8], ["shape", "date", 420, 300, 1.25], ["shape", "ram", 1225, 296, 1.25], ["shape", "weather", 300, 690, 1.2], ["player", "block", 740, 670, 1.05], ["shape", "load", 1215, 690, 1.1]] }
+            desk: [["shape", "clock", 744, 150, 1.8], ["shape", "date", 420, 300, 1.25], ["shape", "ram", 1225, 296, 1.25], ["shape", "weather", 300, 690, 1.2], ["player", "block", 740, 670, 1.05], ["shape", "load", 1215, 690, 1.1]] },
+        { id: "ios", name: L.t("Як на айфоні"), sub: L.t("Охайні картки двома стовпчиками"),
+            desk: [["iosWeather", "medium", 60, 92, 1.1], ["iosClock", "small", 60, 301, 1.1], ["iosCalendar", "small", 269, 301, 1.1], ["iosMusic", "medium", 60, 510, 1.1], ["iosRings", "small", 60, 719, 1.1], ["iosTasks", "small", 269, 719, 1.1],
+                ["iosPhoto", "large", 1464, 92, 1.1], ["iosPower", "pcwide", 1464, 510, 1.1], ["iosCalendar", "month", 1464, 719, 1.1], ["iosControl", "small", 1673, 719, 1.1]] }
     ]
     readonly property var locks: [
         { id: "dawn", name: L.t("День і хвиля"), sub: L.t("Великий день, час і жива хвиля"),
@@ -80,20 +83,20 @@ Singleton {
     // ── що стоїть зараз і як повернути своє ──
     function flat(o) { return Array.isArray(o) ? "[" + o.map(flat).join() + "]" : o && typeof o === "object" ? "{" + Object.keys(o).sort().map(k => k + ":" + flat(o[k])).join() + "}" : String(o) }
     function plain(l) { return JSON.parse(JSON.stringify(l ?? [])) }
-    function sign(l, look) { return flat(WidgetKit.norm(plain(l)).map(o => [o.type, o.look, o.x, o.y, o.k, o.bare === true, o.text ?? ""])) + (look ? flat(plain(look)) : "") }
+    function sign(l, look) { return flat(WidgetKit.norm(plain(l)).map(o => [o.type, o.look, o.x, o.y, o.k, o.bare === true, o.text ?? ""].concat(o.paint ? [o.paint] : []))) + (look ? flat(plain(look)) : "") }
     function now(cfg, lock) { return lock ? sign(cfg.lockWidgets, cfg.lockLook ?? {}) : sign(cfg.widgets) }
     function mark(set, lock, w, h) { return sign(list(set, lock, w, h), lock ? face(set) : null) }
-    function worn(cfg, lock, w, h) { const n = now(cfg, lock); return (lock ? locks : desks).find(s => mark(s, lock, w, h) === n) ?? null }
+    function worn(cfg, lock, w, h) { const n = now(cfg, lock), z = (lock ? cfg.lockSize : cfg.deskSize) ?? []; return (lock ? locks : desks).find(s => mark(s, lock, z[0] || w, z[1] || h) === n) ?? null }
     // своя розкладка лежить окремо: можна приміряти хоч усі набори підряд і повернутись до неї
     function mine(cfg, lock) { const b = lock ? cfg.lockBefore : cfg.deskBefore; return b?.list && sign(b.list, lock ? b.look ?? {} : null) !== now(cfg, lock) ? b : null }
     function wear(set, lock, cfg, w, h, save) {
-        if (!worn(cfg, lock, w, h)) save(lock ? "lockBefore" : "deskBefore", lock ? { list: plain(cfg.lockWidgets), look: plain(cfg.lockLook ?? {}) } : { list: plain(cfg.widgets) })
+        if (!worn(cfg, lock, w, h)) save(lock ? "lockBefore" : "deskBefore", lock ? { list: plain(cfg.lockWidgets), look: plain(cfg.lockLook ?? {}), size: plain(cfg.lockSize) } : { list: plain(cfg.widgets), size: plain(cfg.deskSize) })
         save(lock ? "lockWidgets" : "widgets", list(set, lock, w, h))
         if (lock) save("lockLook", face(set))
     }
     function back(cfg, lock, save) {
         const b = plain(mine(cfg, lock)); if (!b.list) return
-        save(lock ? "lockWidgets" : "widgets", b.list); if (lock) save("lockLook", b.look ?? {})
+        save(lock ? "lockWidgets" : "widgets", b.list); if (b.size?.length === 2) save(lock ? "lockSize" : "deskSize", b.size); if (lock) save("lockLook", b.look ?? {})
     }
     function build(list, w, h) {
         const f = Math.min(w / 1920, h / 1080), now = Date.now().toString(36)

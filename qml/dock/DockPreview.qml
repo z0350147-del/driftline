@@ -29,19 +29,23 @@ ClippingRectangle {
         opacity: 0.75
     }
     Text {
-        x: p.pos === "left" ? p.width - width - 12 : 12; y: 10; color: "#ffffff"; font.pixelSize: 11
+        x: p.pos === "left" ? p.width - width - 12 : 12; y: p.pos === "top" ? p.height - 24 : 10; color: "#ffffff"; font.pixelSize: 11
         style: Text.Outline; styleColor: "#80000000"
         text: !p.cfg.dockOn ? L.t("Панель програм вимкнено") : L.t("Тягни іконки, щоб переставити. Витягни з панелі, щоб прибрати")
     }
 
+    // угорі панель стоїть під островом
+    Rectangle { visible: p.pos === "top"; anchors.horizontalCenter: parent.horizontalCenter; y: 6; width: 110; height: 22; radius: 11; color: Theme.skin(p.cfg.islandColor, p.cfg.color1); T { anchors.centerIn: parent; text: "12:45"; font { pixelSize: 11; bold: true } } }
+
     Rectangle {
         id: body
+        readonly property int gap: p.cfg.dockGap
         width: p.vertical ? p.thick : p.len
         height: p.vertical ? p.len : p.thick
         // якщо іконок багато, прев'ю зменшується, щоб усе влізло
         scale: Math.min(1, (p.vertical ? p.height - 16 : p.width - 24) / p.len)
-        x: p.pos === "left" ? 10 - width * (1 - scale) / 2 : p.pos === "right" ? p.width - width - 10 + width * (1 - scale) / 2 : (p.width - width) / 2
-        y: p.vertical ? (p.height - height) / 2 : p.pos === "top" ? 32 - height * (1 - scale) / 2 : p.height - height - 10 + height * (1 - scale) / 2
+        x: p.pos === "left" ? gap - width * (1 - scale) / 2 : p.pos === "right" ? p.width - width - gap + width * (1 - scale) / 2 : (p.width - width) / 2
+        y: p.vertical ? (p.height - height) / 2 : p.pos === "top" ? 32 + gap - height * (1 - scale) / 2 : p.height - height - gap + height * (1 - scale) / 2
         Behavior on x { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
         Behavior on y { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
         radius: p.cfg.dockRadius

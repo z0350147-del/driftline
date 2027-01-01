@@ -1,6 +1,5 @@
 pragma Singleton
 import Quickshell
-import Quickshell.Hyprland
 import QtQuick
 
 // знайти програму, яка надіслала сповіщення: її вікно або, якщо воно закрите, ярлик
@@ -10,7 +9,7 @@ Singleton {
     function entry(note) { return (note.desk && DesktopEntries.byId(note.desk)) || (note.app && DesktopEntries.heuristicLookup(note.app)) || null }
     function window(note) {
         const e = entry(note), names = [note.desk, e?.id, e?.startupClass, note.app].map(plain).filter(n => n.length > 1)
-        const all = Hyprland.toplevels.values.map(t => ({ t: t, c: plain(t.wayland?.appId || t.lastIpcObject?.class) })).filter(x => x.c)
+        const all = Wm.toplevels.values.map(t => ({ t: t, c: plain(t.wayland?.appId || t.lastIpcObject?.class) })).filter(x => x.c)
         // спершу точний збіг, і лише потім схожі назви: «code» і «com.microsoft.VSCode»
         for (const n of names) { const x = all.find(o => o.c === n); if (x) return x.t }
         for (const n of names) if (n.length > 3) { const x = all.find(o => o.c.includes(n) || o.c.length > 3 && n.includes(o.c)); if (x) return x.t }
@@ -22,7 +21,7 @@ Singleton {
     function show(note, acted) { if (plain(note.app) === "driftline") return; next = { desk: note.desk ?? "", app: note.app ?? "", acted: acted === true }; wait.interval = acted ? 250 : 1; wait.restart() }
     Timer { id: wait; onTriggered: {
         const n = a.next, w = a.window(n)
-        if (w) Hyprland.dispatch('hl.dsp.focus({ window = "address:0x' + String(w.address).replace(/^0x/, "") + '" })')
+        if (w) Wm.focus(w)
         else if (!n.acted) Screens.open(a.entry(n))
     } }
 }

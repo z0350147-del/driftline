@@ -15,6 +15,7 @@ Item {
     property bool canUndo: false
     property bool canRedo: false
     property bool adding: false     // відкрито каталог
+    property bool tuning: false     // відкрито всі налаштування вибраного
     property bool hidden: false     // Tab: сховати все й роздивитись
     property var ghost: null        // віджет, який тягнуть із каталогу
     signal undo()
@@ -28,11 +29,15 @@ Item {
     readonly property var d: board.sel ? board.find(board.sel) ?? null : null
     readonly property bool typing: panel.typing
     readonly property bool west: panel.west && panel.k > 0.01     // панель зайшла на лівий край
-    onOpenChanged: { hidden = false; adding = false }
+    onOpenChanged: { hidden = false; adding = false; tuning = false; more.open = false }
     onLockChanged: adding = false
     onAddingChanged: { if (adding) { hidden = false; browse() } panel.sync() }
-    onHiddenChanged: panel.sync()
-    onDChanged: { if (d) hidden = false; panel.sync() }
+    onTuningChanged: panel.sync()
+    onHiddenChanged: { more.open = false; panel.sync() }
+    onDChanged: {
+        if (d) { hidden = false; more.open = false; if (adding && panel.covers(d)) adding = false }
+        panel.sync()
+    }
 
     // великі написи й хвиля задумані без картки
     function plain(type, look) { return ["clock/poster", "clock/big", "clock/left", "weather/big", "viz/wave"].indexOf(type + "/" + look) >= 0 }
@@ -42,8 +47,11 @@ Item {
         if (type === "viz" && look === "wave") { o.k = Math.min(2.5, width / WidgetKit.look(type, look)[2]) }
         const z = WidgetKit.size(o), at = x === undefined ? WidgetKit.spot(o, board.items, width - panel.width - 16, height) : { x: Math.round(x), y: Math.round(y) }
         at.x = Math.max(0, Math.min(width - z[0], at.x)); at.y = Math.max(0, Math.min(height - z[1], at.y))
+        const kin = board.items.find(i => WidgetKit.ios(i.type) && i.paint)
+        if (WidgetKit.ios(type) && kin) o.paint = kin.paint     // новий під колір решти
         board.commit(board.items.concat(Object.assign(o, at))); board.sel = o.id
     }
+    function drop() { const id = d.id; board.sel = ""; board.remove(id) }
     // новий вигляд стає серединою туди ж, де був старий
     function wear(look) {
         const l = WidgetKit.type(d.type).looks, i = l.findIndex(x => x[0] === d.look), j = l.findIndex(x => x[0] === look), a = WidgetKit.size(d)
@@ -63,7 +71,8 @@ Item {
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Тут поки порожньо"); color: "#ffffff"; font { family: Theme.display; pixelSize: 34; weight: 700 } }
         Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
             EditKnob { cfg: e.cfg; on: true; label: "+  " + L.t("Додати віджет"); onClicked: e.adding = true }
-            EditKnob { cfg: e.cfg; label: L.t("Готові вигляди"); onClicked: e.looksWanted() } }
+            EditKnob { cfg: e.cfg; label: L.t("Готові вигляди"); onClicked: e.looksWanted() }
+            EditKnob { visible: e.canUndo; cfg: e.cfg; label: L.t("Скасувати"); onClicked: e.undo() } }
     }
 
     // ── смужка вгорі ──
@@ -86,20 +95,63 @@ Item {
         Row {
             id: row
             x: 8; y: 8; spacing: 6
-            EditKnob { cfg: e.cfg; low: !bar.sunk; label: L.t("Робочий стіл"); on: !e.lock; onClicked: e.place(false) }
-            EditKnob { cfg: e.cfg; low: !bar.sunk; label: L.t("Екран блокування"); on: e.lock; onClicked: e.place(true) }
-            Item { width: 17; height: 36; Rectangle { anchors.centerIn: parent; width: 1; height: 20; color: "#33ffffff" } }
-            EditKnob { cfg: e.cfg; low: !bar.sunk; label: "+  " + L.t("Додати віджет"); on: panel.on && panel.mode === "add"; onClicked: { const was = panel.on && panel.mode === "add"; e.board.sel = ""; e.adding = !was } }
-            EditKnob { cfg: e.cfg; low: !bar.sunk; label: L.t("Готові вигляди"); onClicked: e.looksWanted() }
-            Item { width: 17; height: 36; Rectangle { anchors.centerIn: parent; width: 1; height: 20; color: "#33ffffff" } }
+            // де редагуємо
+            Rectangle { width: seg.width; height: 36; radius: 18; color: "#1c1c1e"
+                Row { id: seg
+                    EditKnob { cfg: e.cfg; label: L.t("Робочий стіл"); on: !e.lock; onClicked: if (e.lock) e.place(false) }
+                    EditKnob { cfg: e.cfg; label: L.t("Екран блокування"); on: e.lock; onClicked: if (!e.lock) e.place(true) } } }
+            Item { width: 9; height: 36 }
+            EditKnob { cfg: e.cfg; label: "+  " + L.t("Додати віджет"); on: panel.on && panel.mode === "add"; onClicked: { const was = panel.on && panel.mode === "add"; e.tuning = false; e.board.sel = ""; e.adding = !was } }
+            EditKnob { cfg: e.cfg; label: L.t("Готові вигляди"); onClicked: e.looksWanted() }
+            Item { width: 9; height: 36 }
             EditKnob { cfg: e.cfg; low: !bar.sunk; icon: "back"; tip: L.t("Скасувати, Ctrl+Z"); opacity: e.canUndo ? 1 : 0.35; onClicked: e.undo() }
             EditKnob { cfg: e.cfg; low: !bar.sunk; icon: "arrow"; tip: L.t("Повернути, Ctrl+Y"); opacity: e.canRedo ? 1 : 0.35; onClicked: e.redo() }
-            EditKnob { cfg: e.cfg; low: !bar.sunk; icon: "grid"; tip: L.t("Розкласти рівно"); onClicked: e.board.commit(WidgetKit.tidy(e.board.items, e.width, e.height)) }
-            EditKnob { cfg: e.cfg; low: !bar.sunk; icon: "eye"; tip: L.t("Сховати панелі, Tab"); onClicked: e.hidden = true }
-            EditKnob { cfg: e.cfg; low: !bar.sunk; icon: "trash"; tip: L.t("Прибрати всі"); danger: true; onClicked: { e.board.sel = ""; e.board.commit([]) } }
-            Item { width: 17; height: 36; Rectangle { anchors.centerIn: parent; width: 1; height: 20; color: "#33ffffff" } }
-            EditKnob { cfg: e.cfg; low: !bar.sunk; label: L.t("Готово"); on: true; onClicked: e.closed() }
+            EditKnob { id: dots; cfg: e.cfg; label: L.t("Ще"); on: more.open; onClicked: more.open = !more.open }
+            Item { width: 9; height: 36 }
+            EditKnob { cfg: e.cfg; label: L.t("Готово"); on: true; onClicked: e.closed() }
         }
+    }
+    MouseArea { anchors.fill: parent; z: 8; enabled: more.open; visible: enabled; acceptedButtons: Qt.AllButtons; onPressed: more.open = false; onWheel: {} }
+    EditMenu {
+        id: more
+        z: 9
+        cfg: e.cfg
+        x: Math.round(Math.min(e.width - width - 12, bar.x + bar.width / 2 + (8 + dots.x + dots.width / 2 - bar.width / 2) * bar.fit - width / 2)); y: bar.sunk ? bar.y - height - 8 : bar.y + bar.height * bar.fit + 8
+        rows: [["grid", L.t("Розкласти рівно"), "", "tidy"], ["eye", L.t("Сховати панелі"), "Tab", "hide"]].concat(e.board.items.length ? [["trash", L.t("Прибрати всі"), "", "clear", true]] : [])
+        onPicked: what => {
+            if (what === "tidy") e.board.commit(WidgetKit.tidy(e.board.items, e.width, e.height))
+            else if (what === "hide") e.hidden = true
+            else { e.board.sel = ""; e.board.commit([]) }
+        }
+    }
+
+    // ── кнопки біля вибраного віджета ──
+    EditBubble {
+        id: bubble
+        cfg: e.cfg; board: e.board; d: e.d
+        shown: e.open && !e.hidden && !e.board.held && !e.ghost && !e.calm && !(panel.on && panel.mode === "edit")
+        east: panel.on && !panel.west ? panel.width + 16 : 0; west: panel.on && panel.west ? panel.width + 16 : 0
+        onLook: l => e.wear(l)
+        onTune: { e.adding = false; e.tuning = true }
+        onCopy: e.copy()
+        onRemove: e.drop()
+    }
+
+    // ── поки віджет тягнуть: сюди, щоб прибрати ──
+    Rectangle {
+        id: bin
+        readonly property bool on: e.open && e.board.moving
+        readonly property bool hot: on && e.board.binned
+        property real k: on ? 1 : 0
+        Behavior on k { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        visible: k > 0.01; opacity: k; anchors.horizontalCenter: parent.horizontalCenter; y: e.height - (height + 18) * k
+        width: bt.implicitWidth + 74; height: 52; radius: 26; color: hot ? "#d9485f" : "#e6000000"; border { width: 1; color: hot ? "#ffffff" : "#40ffffff" }
+        Behavior on color { ColorAnimation { duration: 140 } }
+        scale: hot ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        onXChanged: e.board.bin = Qt.rect(x, e.height - height - 18, width, height)
+        onWidthChanged: e.board.bin = Qt.rect(x, e.height - height - 18, width, height)
+        Icon { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 19; height: 19; name: "trash"; tint: "#ffffff" }
+        Text { id: bt; x: 52; anchors.verticalCenter: parent.verticalCenter; text: bin.hot ? L.t("Відпусти, щоб прибрати") : L.t("Перетягни сюди, щоб прибрати"); color: "#ffffff"; font { pixelSize: 14; bold: true } }
     }
 
     // ── панель збоку: з того краю, де не заважає вибраному віджету ──
@@ -108,14 +160,15 @@ Item {
         property bool west: false
         property real k: on && !e.board.moving && !e.ghost && !e.calm ? 1 : 0
         Behavior on k { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+        function covers(o) { return !west && o.x + WidgetKit.size(o)[0] > e.width - width - 16 }
         function side() {
-            if (!e.d) return false
+            if (!e.d || e.adding) return false
             const x = e.d.x, r = x + WidgetKit.size(e.d)[0], w = width + 24
             return r > e.width - w && x >= w
         }
         // поки віджет тримають, нічого не відкриваємо: він може поїхати далі
         function sync() {
-            const want = e.open && !e.hidden && (e.adding || !!e.d)
+            const want = e.open && !e.hidden && (e.adding || !!e.d && e.tuning)
             if (!want) { on = false; return }
             if (e.board.held) return
             if (side() !== west) { if (k > 0.1) { on = false; swap.restart(); return } west = side() }
@@ -127,14 +180,14 @@ Item {
         Connections { target: e; function onOpenChanged() { panel.sync() } }
         visible: k > 0.01 || !!e.ghost; opacity: Math.min(1, k * 1.6)     // схована панель віддала б мишу, і тягнути стало б нічим
         x: west ? -width + (width + 16) * k : e.width - (width + 16) * k; y: 68; room: e.height - 84
-        cfg: e.cfg; s: e.s; h: e.h; board: e.board; lock: e.lock; d: e.d; adding: e.adding
+        cfg: e.cfg; s: e.s; h: e.h; board: e.board; lock: e.lock; d: e.d; adding: e.adding; tuning: e.tuning
         onAdd: (t, l) => e.add(t, l)
         onLook: l => e.wear(l)
         onCopy: e.copy()
         onSend: e.send(e.d)
-        onRemove: { const id = e.d.id; e.board.sel = ""; e.board.remove(id) }
-        onBack: { e.board.sel = ""; e.adding = true }
-        onClosed: { e.board.sel = ""; e.adding = false }
+        onRemove: e.drop()
+        onBack: { e.board.sel = ""; e.tuning = false; e.adding = true }
+        onClosed: { e.tuning = false; e.adding = false }
         onLeave: e.leave()
         onPulled: (o, at) => {
             if (!e.ghost) { const wave = o.type === "viz" && o.look === "wave", k = wave ? e.width / o.w : 1; e.ghost = { type: o.type, look: o.look, w: o.w * k, h: o.h * k, k: k, bare: e.plain(o.type, o.look) } }
@@ -145,15 +198,13 @@ Item {
         onDropped: done => { const g = e.ghost; e.ghost = null; e.board.guideX = -1; e.board.guideY = -1; if (g && done) e.add(g.type, g.look, shade.x, shade.y) }
     }
 
-    // коротка підказка на старті
+    // підказка, поки нічого не вибрано
     Rectangle {
-        property bool on: false
-        Connections { target: e; function onOpenChanged() { hint.on = e.open } }
-        Timer { interval: 9000; running: hint.on; onTriggered: hint.on = false }
         id: hint
+        readonly property bool on: e.open && !e.lock && !e.board.moving && e.board.items.length > 0
         anchors.horizontalCenter: parent.horizontalCenter; y: e.height - height - 18; width: ht.implicitWidth + 36; height: 38; radius: 19; color: "#e6000000"; border { width: 1; color: "#26ffffff" }
         opacity: on && !e.d && !e.adding && !e.hidden ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 300 } }
-        Text { id: ht; anchors.centerIn: parent; color: "#ccffffff"; font.pixelSize: 13; text: L.t("Тягни віджет, щоб пересунути   ·   клацни, щоб змінити вигляд   ·   коліщатко міняє розмір   ·   Esc виходить") }
+        Text { id: ht; anchors.centerIn: parent; color: "#ccffffff"; font.pixelSize: 13; text: L.t("Клацни віджет, щоб змінити його. Потягни, щоб пересунути. Коліщатко міняє розмір") }
     }
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter; y: 6; width: Math.max(260, st.implicitWidth + 40); height: 42; radius: 21; color: sm.containsMouse ? "#2c2c2e" : "#000000"; visible: e.open && e.hidden

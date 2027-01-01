@@ -5,6 +5,8 @@
 
 Мову від шуму відрізняє маленька мережа silero (лежить поруч із piper). Без неї лишається гучність."""
 import array, os, signal, subprocess, sys, wave
+sys.dont_write_bytecode = True
+import ear
 
 HOME = os.path.expanduser("~/.local/share/piper")
 MODEL, PY = os.path.join(HOME, "silero_vad.onnx"), os.path.join(HOME, "venv/bin/python3")
@@ -53,19 +55,19 @@ def main(out, over=False):
     signal.signal(signal.SIGINT, lambda *a: (stop.append(1), rec.terminate()))
     signal.signal(signal.SIGTERM, lambda *a: (rec.terminate(), sys.exit(2)))
     signal.signal(signal.SIGUSR1, lambda *a: ask.append(1))
-    got, spoke, quiet, run, echo, heard, n = [], False, 0, 0, 0.0, 0, -1
+    got, spoke, quiet, run, echo, heard, n, near = [], False, 0, 0, 0.0, 0, -1, ear.Ear()
     while n < MOST:
         b = rec.stdout.read(STEP * 2)
         if len(b) < STEP * 2: break
-        got.append(b)
+        v = rms(b); b = near(b); got.append(b)
         on = voice(b)
         if over:
             if ask: over, got, run, quiet = False, [], 0, 0; continue
             # з динаміків мікрофон чує саму відповідь: перебити можна лише помітно гучніше за неї
-            v = rms(b); heard += 1
+            heard += 1
             if heard <= 30: echo = max(echo, v); got = got[-25:]; continue
             # гучніше за відповідь і це голос; короткі паузи між складами лічбу не скидають
-            if v > max(900, echo * 1.8):
+            if v > max(near.loud() * 1.5, echo * 1.8):
                 if on: run += 1
             else:
                 run = max(0, run - 1); echo = max(v, echo * 0.995)
