@@ -77,6 +77,7 @@ Singleton {
     property bool spaceBusy: false  // плагін ще збирається чи вмикається
     property string spaceFault: ""
     property bool own: false        // поточна відповідь працює на своєму воркспейсі
+    property bool pip: false        // віконце з видом на стіл ШІ поверх програм (AiPip.qml)
     function giveSpace(n) {
         if (busy) return
         spaceFault = ""; space = n
@@ -84,7 +85,7 @@ Singleton {
     }
     function freeSpace() {
         if (busy && own) stop()
-        space = 0
+        space = 0; pip = false
         spaceRun(["off"])
     }
     function spaceRun(args) {

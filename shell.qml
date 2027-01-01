@@ -833,6 +833,7 @@ ShellRoot {
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
     AiCursor { cfg: root.theme }
+    AiPip { cfg: root.theme }
     Binding { target: Ai; property: "menuOpen"; value: root.open || root.aiSide !== "" }
     Binding { target: Ai; property: "free4"; value: cfg.aiFree }
     Binding { target: Ai; property: "risky"; value: cfg.aiFree && cfg.aiRisky }

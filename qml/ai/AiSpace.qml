@@ -43,9 +43,10 @@ Rectangle {
     Row {
         visible: Ai.space > 0
         anchors.right: parent.right; anchors.rightMargin: 16; y: 332; spacing: 8
+        Btn { cfg: p.cfg; icon: "window"; on: Ai.pip; label: L.t("У віконці"); onClicked: { Ai.pip = !Ai.pip; if (Ai.pip) { p.leave(); p.showing() } } }
         Btn { cfg: p.cfg; icon: "eye"; label: L.t("Показати стіл"); onClicked: { Hyprland.dispatch("hl.dsp.focus({ workspace = " + Ai.space + " })"); p.leave(); p.showing() } }
         Btn { cfg: p.cfg; label: L.t("Вимкнути стіл"); onClicked: Ai.freeSpace() }
     }
-    T { visible: Ai.space > 0; x: 22; y: 340; width: 300; opacity: 0.7
+    T { visible: Ai.space > 0 && Ai.spaceFault === ""; x: 22; y: 306; width: 594; opacity: 0.7
         text: Ai.spaceBusy ? L.t("Готую стіл…") : L.t("Стіл працює") }
 }
