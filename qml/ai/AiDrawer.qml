@@ -40,7 +40,7 @@ Scope {
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
         // вікно живе, доки його не закриють: клавіатуру забирає лише на мить відкриття, далі — за кліком
-        WlrLayershell.keyboardFocus: !d.open || (Ai.busy && !Ai.asking) ? WlrKeyboardFocus.None : grab.running ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+        WlrLayershell.keyboardFocus: !d.open || (Ai.busy && !Ai.asking && !Ai.own) ? WlrKeyboardFocus.None : grab.running ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
         // клацання повз вікно доходять до програм; закрите ловить курсор лише краєм і краплею
         mask: Region {
             // панель програм зліва теж викликають краєм: тоді лишаємо їй усе, крім краплі

@@ -12,7 +12,7 @@ KEEP = 200           # стільки копій бережемо
 # ключі й паролі: про них питаємо окремо, навіть якщо вони лежать у вибраній теці
 SECRET = (".ssh", ".gnupg", ".pki", ".password-store", ".aws", ".azure", ".kube", ".docker", ".git", ".mozilla", ".thunderbird", ".var", ".netrc", ".git-credentials", ".pgpass", ".npmrc", ".pypirc",
           ".env", ".env.*", "*.env", "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.kdb", "*.kdbx", "*.keyring", "*.ovpn", "keyrings", "kwalletd", "wallet.dat",
-          "ai-keys.json*", "ai-undo", "credentials", "credentials.*", "secrets", "secrets.*", "token", "token.json", "tokens.json", "cookies", "cookies.*", "login data*", "logins.json", "key4.db", "fish_history", ".*_history", ".claude*", "auth.json")
+          "ai-keys.json*", "ai-undo", "ai-desk", "credentials", "credentials.*", "secrets", "secrets.*", "token", "token.json", "tokens.json", "cookies", "cookies.*", "login data*", "logins.json", "key4.db", "fish_history", ".*_history", ".claude*", "auth.json")
 # профілі браузерів, месенджерів і входи в сервіси. Такі назви особливі лише там, де програми тримають свої дані
 PROFILE = ("google-chrome*", "chromium", "bravesoftware", "microsoft-edge*", "vivaldi*", "opera*", "firefox*", "zen", "librewolf", "discord*", "vesktop", "telegramdesktop", "64gram*", "signal*", "slack", "element", "spotify",
            "gh", "hub", "glab-cli", "gcloud", "rclone", "1password", "bitwarden*", "keepassxc", "obs-studio", "thunderbird", "evolution", "goa-1.0")
@@ -20,6 +20,7 @@ HOLD = (".config", "share", "state", ".cache")
 WAIT = 120           # довше команда не працює
 NAY = "The user looked at this and declined it. Nothing was done. Do not send the same thing again or try another way around; ask what they want instead."
 SKIP = ("node_modules", "__pycache__", ".cache", ".venv", "venv")
+OWN = False          # ШІ працює на власному столі, а не на столі людини (ai.desk)
 # команди, після яких зникає сеанс, дані чи програми: про них питаємо щоразу
 DANGER = re.compile(r"""(^|[\s;&|(`'"/])(poweroff|shutdown|reboot|halt|suspend|hibernate|kexec|mkfs[.\w]*|wipefs|shred|dd|fdisk|parted)\b
     |\bsystemctl\b[^;&|\n]*\b(poweroff|reboot|halt|suspend|hibernate|hybrid-sleep|soft-reboot|isolate|emergency|rescue)\b
@@ -72,6 +73,8 @@ class Hands(aidesk.Desk):
     def gate(self, kind, path, lines, grant, **more):
         """Показуємо людині й чекаємо. True лише за чіткого «так»."""
         if grant == {kind: True} and self.may.get(kind): return True
+        # на власному столі ШІ дивиться, клацає й відкриває програми сам; команди, файли й небезпечне питає, як і завжди
+        if OWN and not more.get("danger") and (kind in ("screen", "input") and grant == {kind: True} or kind == "desk" and more.get("show") in ("window", "close", "app", "link")): return True
         ok, always = self.ask(kind=more.pop("show", kind), path=path, lines=lines, grant=grant, **more)
         if ok and always:
             for k, v in grant.items(): self.may[k] = True if v is True else self.may[k] + v
@@ -298,7 +301,8 @@ class Hands(aidesk.Desk):
         self.screen_ready()
         one, names = self.monitor(monitor)
         if not self.gate("screen", one["name"], [], {"screen": True}): return NAY, None
-        return Picture(f"Screenshot of monitor {one['name']}. Monitors: {names}. The Driftline menu with this chat was hidden for it.", self.snap(one)), {"kind": "screen", "path": one["name"]}
+        about = "This is your own desk." if OWN else "The Driftline menu with this chat was hidden for it."
+        return Picture(f"Screenshot of monitor {one['name']}. Monitors: {names}. {about}", self.snap(one)), {"kind": "screen", "path": one["name"]}
 
     def after(self, text):
         """Якщо дивитись уже дозволено, одразу показуємо, що вийшло: так модель не губиться."""
@@ -504,6 +508,10 @@ def pointer(x, y):
     try: p = vptr.Pointer()
     except OSError: raise No("The mouse cannot be driven on this system. Tell the user.")
     move = lambda x, y: dispatch("hl.dsp.cursor.move({ x = %d, y = %d })" % (x, y))
+    if OWN:      # на власному столі курсор нікому не заважає: лишається там, де клацнув
+        try: move(x, y); time.sleep(0.03); p.nudge(); time.sleep(0.07); yield p; time.sleep(0.08)
+        finally: p.close()
+        return
     # не смикаємо курсор з-під руки: чекаємо, доки людина перестане ним водити
     was = hypr_json("cursorpos")
     for _ in range(40):

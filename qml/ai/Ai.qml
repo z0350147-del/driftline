@@ -69,7 +69,52 @@ Singleton {
             net: L.t("Немає зв’язку. Перевір інтернет"), noollama: L.t("Ollama не запущена. Увімкни її й спробуй ще раз"), slow: L.t("Відповіді довго немає. Спробуй ще раз"),
             lost: L.t("Зв’язок обірвався посеред відповіді"), cut: L.t("Відповідь завелика й обірвалась"), nodir: L.t("Цю теку відкрити не можна. Вибери іншу"), notools: L.t("Ця модель не вміє працювати з файлами. Вибери іншу або прибери теку"), noeyes: L.t("Ця модель не вміє дивитись на картинки. Вибери іншу"), steps: L.t("Забагато кроків за раз. Напиши «далі», і він продовжить"), refusal: L.t("Модель відмовилась на це відповідати"),
             nomodels: L.t("Ollama працює, але моделей ще немає. Скачай якусь: ollama pull"),
-            badfile: L.t("Вкладення недоступне або його формат не підтримується") })[code] ?? n + ": " + (text || L.t("щось пішло не так"))
+            badfile: L.t("Вкладення недоступне або його формат не підтримується"), nospace: L.t("Стіл ШІ не відповів. Вимкни його й увімкни знову") })[code] ?? n + ": " + (text || L.t("щось пішло не так"))
+    }
+
+    // ── окремий стіл ШІ: невидимий сеанс зі своїми курсором і клавіатурою, а на столі space лежить його дзеркало ──
+    property int space: 0           // 0: ШІ працює на екрані людини
+    property bool spaceReady: false
+    property string spaceFrame: ""  // куди він кладе кадри
+    property int spaceShot: 0       // номер свіжого кадру
+    property string spaceFault: ""
+    property bool own: false        // поточна відповідь працює на своєму столі
+    signal spaceShow()              // показати вікно-дзеркало
+    function giveSpace(n) {
+        if (busy) return
+        spaceFault = ""; space = n
+        if (!aispace.dying) aispace.running = true
+        spaceShow()
+    }
+    function freeSpace() {
+        if (busy && own) stop()
+        space = 0; spaceReady = false
+        if (aispace.running) { aispace.dying = true; aispace.running = false }
+    }
+    // дію людини у вікні-дзеркалі чи запит кадру передаємо столу
+    function desk(o) { if (spaceReady) aispace.write(JSON.stringify(o) + "\n") }
+    function lost(code) {
+        space = 0; spaceReady = false
+        spaceFault = ({ nokwin: L.t("Потрібен KWin (пакет kwin)"), nohypr: L.t("Не знайдено Hyprland"), nodbus: L.t("Потрібен пакет dbus"), nogrim: L.t("Потрібен пакет grim") })[code] ?? L.t("Окремий стіл не запустився")
+        Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Стіл ШІ"), spaceFault])
+    }
+    Process {
+        id: aispace
+        property bool dying: false      // вимкнули самі: це не збій
+        command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellPath("scripts/aispace.py"), "run"]; stdinEnabled: true
+        stdout: SplitParser { onRead: line => {
+            if (aispace.dying) return
+            let d; try { d = JSON.parse(line) } catch (e) { return }
+            if (d.ready) { a.spaceFrame = d.frame; a.spaceReady = true }
+            else if (d.frame !== undefined) a.spaceShot = d.frame
+            else if (d.error) a.lost(d.error)
+        } }
+        onExited: {
+            a.spaceReady = false
+            // поки старий стіл прибирався, увімкнули новий
+            if (dying) { dying = false; if (a.space > 0) running = true }
+            else if (a.space > 0) a.lost("failed")
+        }
     }
 
     function near(d) { const h = Quickshell.env("HOME"); return d === h ? "~" : d.startsWith(h + "/") ? "~" + d.slice(h.length) : d }
@@ -130,7 +175,8 @@ Singleton {
         live = pile = step = ""; asking = null; did = []; edge = 0; over = false; busyIn = id; busy = true; talk.ended = false
         const c = chats.find(c => c.id === id)
         const l = history(c)
-        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: allow(c.may), voice: spoken || undefined }); talk.running = true
+        own = space > 0
+        talk.query = JSON.stringify({ who: by, model: model, talk: l, dir: c.dir || undefined, may: allow(c.may), voice: spoken || undefined, space: own || undefined }); talk.running = true
     }
     function history(c) {
         // порожні й невдалі відповіді не посилаємо; двоє «user» поспіль зливаємо
@@ -263,7 +309,8 @@ Singleton {
         if (!called) handed = null
         live = pile = step = heard = ""; asking = null; did = []; edge = 0; over = false; busyIn = cur
         const c = chats.find(c => c.id === cur)
-        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, called: called === true || undefined }); voice.who = by
+        own = space > 0
+        voice.query = JSON.stringify({ talk: history(c), dir: c.dir || undefined, may: allow(c.may), lang: lang, model: model, voice: tone, narrate: narrate, called: called === true || undefined, space: own || undefined }); voice.who = by
         liveUp = false; vstate = "start"; voiceLive = true; busy = true; voice.running = true
         return true
     }

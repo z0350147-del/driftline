@@ -5,6 +5,7 @@ import aifiles as F
 
 SHELL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QUIET = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+MAIN = None      # оточення сеансу людини, коли ШІ на власному столі: панель, звук, нагадування й буфер лишаються людськими
 LAT = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюяыэёъ", "a b v g g d e e zh z y i i i k l m n o p r s t u f h ts ch sh sch - yu ya y e e -".split()))
 
 
@@ -33,8 +34,8 @@ def near(want, names):
     return best
 
 
-def out(*c, wait=10):
-    try: return subprocess.run(c, capture_output=True, text=True, timeout=wait)
+def out(*c, wait=10, env=None):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=wait, env=env)
     except FileNotFoundError: raise F.No(f"{c[0]} is not installed on this computer.")
 
 
@@ -174,10 +175,10 @@ class Desk:
         if action not in acts: raise F.No("action is one of: " + ", ".join(acts))
         if not self.may_do("media", "", action): return F.NAY, None
         if acts[action]:
-            self.still_wanted(); r = out("playerctl", acts[action])
+            self.still_wanted(); r = out("playerctl", acts[action], env=MAIN)
             if r.returncode: raise F.No("Nothing is playing. Open a player or a page with music first.")
             time.sleep(0.3)
-        r = out("playerctl", "metadata", "--format", "{{status}}: {{artist}} - {{title}}")
+        r = out("playerctl", "metadata", "--format", "{{status}}: {{artist}} - {{title}}", env=MAIN)
         return (r.stdout.strip() or "Nothing is playing."), ({"kind": "media", "path": action} if acts[action] else None)
 
     def volume(self, change, what="sound"):
@@ -186,14 +187,14 @@ class Desk:
         if not dev or not (m or c in ("mute", "unmute", "get")): raise F.No("change is a percent like 40, +10 or -10, or mute, unmute, get; what is sound or microphone.")
         if not self.may_do("sound", "", f"{what} {c}"): return F.NAY, None
         self.still_wanted()
-        if m: out("wpctl", "set-volume", "-l", "1", dev, f"{min(100, int(m[2]))}%{m[1]}"); 
-        elif c != "get": out("wpctl", "set-mute", dev, "1" if c == "mute" else "0")
-        return out("wpctl", "get-volume", dev).stdout.strip() or "Done.", (None if c == "get" else {"kind": "sound", "path": f"{what} {c}"})
+        if m: out("wpctl", "set-volume", "-l", "1", dev, f"{min(100, int(m[2]))}%{m[1]}", env=MAIN); 
+        elif c != "get": out("wpctl", "set-mute", dev, "1" if c == "mute" else "0", env=MAIN)
+        return out("wpctl", "get-volume", dev, env=MAIN).stdout.strip() or "Done.", (None if c == "get" else {"kind": "sound", "path": f"{what} {c}"})
 
     def brightness(self, percent):
         if not 1 <= percent <= 100: raise F.No("percent is from 1 to 100.")
         if not self.may_do("sound", "", f"brightness {percent}%"): return F.NAY, None
-        r = out("brightnessctl", "-c", "backlight", "set", f"{percent}%")
+        r = out("brightnessctl", "-c", "backlight", "set", f"{percent}%", env=MAIN)
         if r.returncode: raise F.No("This monitor's brightness cannot be changed from here.")
         return "Done.", {"kind": "sound", "path": f"brightness {percent}%"}
 
@@ -207,13 +208,13 @@ class Desk:
         if action not in acts: raise F.No("action is one of: " + ", ".join(acts))
         if action == "timer" and not 1 <= minutes <= 600: raise F.No("minutes is from 1 to 600.")
         if not self.may_do("panel", "", action + (f" {minutes} min" if action == "timer" else "")): return F.NAY, None
-        self.still_wanted(); r = out("qs", "-p", SHELL, "ipc", "call", *acts[action])
+        self.still_wanted(); r = out("qs", "-p", SHELL, "ipc", "call", *acts[action], env=MAIN)
         if r.returncode: raise F.No("The panel did not answer.")
         return "Done.", {"kind": "panel", "path": action}
 
     def config(self, *args):
         """Налаштування показує й міняє сама панель (qml/settings/Api.qml)."""
-        try: got = json.loads(out("qs", "-p", SHELL, "ipc", "call", "config", *args).stdout)
+        try: got = json.loads(out("qs", "-p", SHELL, "ipc", "call", "config", *args, env=MAIN).stdout)
         except ValueError: raise F.No("The panel did not answer.")
         if isinstance(got, dict) and got.get("error"): raise F.No(got["error"])
         return got
@@ -241,14 +242,14 @@ class Desk:
     def remind(self, text, minutes):
         if not text.strip() or not 1 <= minutes <= 10080: raise F.No("Give the text and from 1 to 10080 minutes.")
         if not self.may_do("remind", "", f"{minutes} min: {text}"): return F.NAY, None
-        r = out("systemd-run", "--user", "--collect", f"--on-active={minutes}m", "--timer-property=AccuracySec=1s", "--", "notify-send", "-a", "Driftline", "--", "⏰", text[:300])
+        r = out("systemd-run", "--user", "--collect", f"--on-active={minutes}m", "--timer-property=AccuracySec=1s", "--", "notify-send", "-a", "Driftline", "--", "⏰", text[:300], env=MAIN)
         if r.returncode: raise F.No("The reminder could not be set.")
         return f"Set. A notification comes in {minutes} minutes, unless the computer is off by then.", {"kind": "remind", "path": F.plain(f"{minutes} min: {text}")[:80]}
 
     def copy_text(self, text):
         if not text or len(text) > 100_000: raise F.No("Nothing to copy, or too much.")
         if not self.may_do("copy", "", *text.split("\n")[:20]): return F.NAY, None
-        subprocess.run(["wl-copy"], input=text.encode(), timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["wl-copy"], input=text.encode(), timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=MAIN)
         return "Copied to the clipboard.", {"kind": "copy", "path": F.plain(text.split("\n")[0])[:80]}
 
     def computer_info(self):

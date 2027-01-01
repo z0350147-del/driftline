@@ -19,10 +19,11 @@ Item {
     property string uploadError: ""
     readonly property int traySpace: (attached.length > 0 || reading ? 46 : 0) + (uploadError !== "" ? 22 : 0)
     readonly property bool joining: setup || !Ai.ready
-    readonly property bool choosing: pick.visible && !joining
+    readonly property bool choosing: (pick.visible || spot.visible) && !joining
+    function shut() { pick.visible = false; spot.visible = false }
     readonly property bool typing: edit.activeFocus || keys.typing
     function land() { if (visible && !joining && !choosing) edit.forceActiveFocus() }
-    onVisibleChanged: if (visible) { setup = false; pick.visible = false; Qt.callLater(land); foot.snap(); enter.restart() }
+    onVisibleChanged: if (visible) { setup = false; shut(); Qt.callLater(land); foot.snap(); enter.restart() }
     // меню закрили: розмова триває, а що відбувається, показує острів
     onVoiceChanged: if (voice === "" && brain.running) warm.restart()
     Connections { target: Ai; enabled: !!n.host; function onLiveFailed() { n.uploadError = L.t("Живий голос зараз недоступний, слухаю по-старому") } }
@@ -177,7 +178,7 @@ Item {
         id: side
         transform: Translate { id: sideAt }
         width: 230; height: n.height; radius: 24; color: Theme.fade(0.055)
-        Btn { x: 12; y: 12; width: 206; cfg: n.cfg; on: true; label: L.t("+  Нова розмова"); onClicked: { n.setup = false; pick.visible = false; Ai.fresh(); n.land() } }
+        Btn { x: 12; y: 12; width: 206; cfg: n.cfg; on: true; label: L.t("+  Нова розмова"); onClicked: { n.setup = false; n.shut(); Ai.fresh(); n.land() } }
         T { visible: Ai.chats.length === 0; x: 14; width: 202; y: 66; text: L.t("Тут будуть твої розмови"); opacity: 0.45; wrapMode: Text.Wrap }
         ListView {
             id: list
@@ -211,7 +212,7 @@ Item {
                 NumberAnimation { id: born; target: row; property: "opacity"; from: 0; to: 1; duration: 240 }
                 Behavior on color { ColorAnimation { duration: 160 } }
                 T { x: m.containsMouse && !row.sel ? 18 : 14; Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } width: 206 - 28 - (bin.visible ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: row.it?.title || L.t("Нова розмова"); opacity: row.it?.title ? 1 : 0.5; font.bold: row.sel }
-                MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.setup = false; pick.visible = false; Ai.cur = row.it.id; n.land() } }
+                MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.setup = false; n.shut(); Ai.cur = row.it.id; n.land() } }
                 Icon { id: bin; visible: m.containsMouse || dm.containsMouse; anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "trash"; opacity: dm.containsMouse ? 1 : 0.5
                     MouseArea { id: dm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: { Sfx.pick(); if (!leave.running) leave.start() } } }
             }
@@ -235,9 +236,12 @@ Item {
 
     AiFolder { id: pick; x: 242; corner: n.corner; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() } onPicked: d => { Ai.give(d); visible = false; n.land() } }
 
+    AiSpace { id: spot; x: 242; corner: n.corner; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() }
+        onShowing: n.s.open = false }   // меню не має затуляти стіл, на який щойно перейшли
+
     // ── чат ──
     Rectangle {
-        readonly property bool shown: !n.joining && !pick.visible
+        readonly property bool shown: !n.joining && !pick.visible && !spot.visible
         visible: fade > 0; enabled: shown
         property real fade: shown ? 1 : 0
         Behavior on fade { enabled: n.visible; NumberAnimation { duration: 220 } }
@@ -377,7 +381,7 @@ Item {
             }
             Flickable {
                 id: ef
-                x: chip.width + 16; y: 12 + n.traySpace; width: parent.width - chip.width - 110; height: parent.height - 24 - n.traySpace; clip: true; contentHeight: edit.contentHeight; boundsBehavior: Flickable.StopAtBounds
+                x: chip.width + seat.width + 20; y: 12 + n.traySpace; width: parent.width - chip.width - seat.width - 114; height: parent.height - 24 - n.traySpace; clip: true; contentHeight: edit.contentHeight; boundsBehavior: Flickable.StopAtBounds
                 TextEdit {
                     KeySound {}
                     id: edit
@@ -419,9 +423,22 @@ Item {
                 Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "folder"; tint: Ai.dir ? n.cfg.color1 : Theme.text }
                 TextMetrics { id: fm2; text: Ai.dir.replace(/.*\//, ""); font.pixelSize: 13 }
                 T { visible: Ai.dir !== ""; x: 30; width: chip.width - 60; anchors.verticalCenter: parent.verticalCenter; text: fm2.text }
-                MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: { if (Ai.busy) return; Sfx.pick(); edit.focus = false; pick.show(Ai.dir) } }
+                MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: { if (Ai.busy) return; Sfx.pick(); edit.focus = false; spot.visible = false; pick.show(Ai.dir) } }
                 T { visible: Ai.dir !== ""; anchors { right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter } text: "✕"; font.pixelSize: 11; opacity: xm.containsMouse ? 1 : 0.55
                     MouseArea { id: xm; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.give("") } } }
+            }
+            // окремий стіл, на якому ШІ працює сам
+            Rectangle {
+                id: seat
+                anchors { left: chip.right; leftMargin: 4; bottom: parent.bottom; bottomMargin: 6 }
+                width: Ai.space ? 66 : 32; height: 32; radius: 16
+                color: Ai.space ? Qt.alpha(n.cfg.color1, 0.28) : sm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on width { enabled: n.visible; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "desk"; tint: Ai.space ? n.cfg.color1 : Theme.text }
+                T { visible: Ai.space > 0; x: 30; anchors.verticalCenter: parent.verticalCenter; text: Ai.space }
+                MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); edit.focus = false; pick.visible = false; spot.visible = true } }
+                T { visible: Ai.space > 0; anchors { right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter } text: "✕"; font.pixelSize: 11; opacity: om.containsMouse ? 1 : 0.55
+                    MouseArea { id: om; anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; onClicked: { Sfx.pick(); Ai.freeSpace() } } }
             }
             // мікрофон
             Rectangle {

@@ -5,7 +5,7 @@
 import sys
 sys.dont_write_bytecode = True   # не смітимо в теці оболонки
 import base64, http.client, json, os, re, signal, socket, subprocess, threading, time, urllib.error, urllib.request
-import aifiles
+import aifiles, aidesk, aispace   # aifiles саме тягне aidesk: він має бути першим
 
 STORE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "driftline", "ai-keys.json")
 BASE = {
@@ -29,6 +29,9 @@ HANDS = ("With the tools you can see the screen, click, type and press keys (eac
          "Turn off, restart or suspend the computer only when the user names the computer. A bare «вирубись», «вимкнись», «відключись» or «досить» is about you: stop, never the computer. "
          "For windows, programs, web pages, sound, music and the settings of Driftline itself use the tools made for that (window, open_app, open_link, volume, media, get_settings, set_setting and others): they work at once and need no look at the screen first. Use the mouse only for what has no tool. "
          "When you are done, say in a sentence or two what you did.")
+DESK = (" The user gave you a desk of your own: a separate invisible screen with its own mouse and keyboard, where you work while they do something else. Their windows are not on it, so open what you need with open_app or open_link; there is no Driftline panel there and you switch nothing on their screen. "
+        "Looking, clicking, typing and opening programs there run without asking; commands (typing into a terminal too, its files are the user's real ones) and file changes still ask. Browsers there have their own profile, not signed in to the user's accounts: if a sign-in is needed, ask the user to do it in the window that shows your desk. "
+        "Volume, media, brightness, reminders, the clipboard tool and Driftline settings act on the user's real computer.")
 # правила живої розмови: однакові для всіх, хто говорить
 # «вирубись», «все, вимикайся», «дякую, бувай»: розмову закінчуємо самі й мовчки, модель про це не питаємо
 OFF = re.compile(r"(?:ви|від|вы|от)(?:руб|микай|мкн|ключ|мык)\w*(?:ся|сь)|бувай|па|пока|goodbye|bye|tschüss|adiós")
@@ -220,15 +223,25 @@ def ask(**card):
     return d.get("ok") is True, d.get("always") is True
 
 
+def desk(q):
+    """Людина дала ШІ власний стіл: далі знімки, мишка, клавіші й програми йдуть туди. False: стіл так і не піднявся."""
+    if not q.get("space"): return True
+    main = aispace.enter()
+    if main is None: say(error="nospace"); return False
+    aidesk.MAIN, aifiles.OWN = main, True
+    return True
+
+
 def shoot(on):
     """Просимо меню сховатись перед знімком і повернутись після."""
+    if aifiles.OWN: return      # на власному столі ховати нема чого
     say(shoot=on)
     if on: answer("shoot")
 
 
 def point(p):
     """Курсор ШІ на екрані: куди він зараз клацне."""
-    say(point=p)
+    if not aifiles.OWN: say(point=p)
 
 
 class Line:
@@ -423,7 +436,7 @@ def chat(who, key, model, talk, where, may, spoken="", extra="", dropped=None):
     if who in ("gemini", "ollama"): hands.seek = look
     if who == "gemini": hands.grid = 1000
     T = aifiles.tools(hands.grid, True)
-    system = SYSTEM + HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.") + (SPOKEN % {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(spoken, "English") if spoken else "") + extra
+    system = SYSTEM + HANDS % ("The working folder is %s, chosen by the user." % json.dumps(os.path.basename(root), ensure_ascii=False) if root else "The working folder is the home folder of the user.") + (DESK if aifiles.OWN else "") + (SPOKEN % {"uk": "Ukrainian", "de": "German", "es": "Spanish", "pl": "Polish"}.get(spoken, "English") if spoken else "") + extra
     if who == "claude":
         body = {"model": model, "max_tokens": 64000, "stream": True, "system": system, "cache_control": {"type": "ephemeral"}, "messages": talk}
         if model in FALLBACK: body["fallbacks"] = "default"
@@ -541,7 +554,7 @@ def main():
         elif what == "chat":
             # «Стоп» зупиняє й запущену команду
             signal.signal(signal.SIGTERM, lambda *a: (aifiles.halt(), sys.exit(0)))
-            chat(who, key, q["model"], q["talk"], q.get("dir"), q.get("may"), q.get("voice"))
+            if desk(q): chat(who, key, q["model"], q["talk"], q.get("dir"), q.get("may"), q.get("voice"))
     except Exception as e: failed(who, e)
 
 
