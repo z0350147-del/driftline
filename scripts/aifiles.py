@@ -59,6 +59,10 @@ def folder(path):
     return root if os.path.isdir(root) and (not wide(root) or root == home()) else None
 
 
+def desk_env():
+    """Оточення для програм ШІ: за цією позначкою плагін ставить їхні вікна на його стіл."""
+    return dict(os.environ, DRIFTAI_DESK=str(int(time.time()))) if DESK else dict(os.environ)
+
 class Hands(aidesk.Desk):
     def __init__(self, root, may, ask, shoot, point=lambda p: None):
         self.point, self.view = point, None
@@ -263,8 +267,11 @@ class Hands(aidesk.Desk):
         # небезпечне питає щоразу: grant порожній, тож «Не питати знову» на нього не діє
         risky = bool(DANGER.search(command))
         if not self.gate("run", self.show(self.base), lines, {} if risky else {"run": True}, **({"show": "run", "danger": True} if risky else {})): return NAY, None
+        # ці друкують і клацають там, де людина, а не на столі ШІ
+        if DESK and re.search(r"(?:^|[;&|(\n]\s*)(?:xdotool|ydotool|wtype|dotool)\b", command):
+            raise No("xdotool, wtype and ydotool act on the user's screen, not on your workspace. Use open_app, click, type_text and press_keys.")
         self.still_wanted()
-        env =dict(os.environ, TERM="dumb", PAGER="cat", GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
+        env = dict(desk_env(), TERM="dumb", PAGER="cat", GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
         with tempfile.TemporaryFile() as f:
             # окрема група: «Стоп» і довге чекання прибирають команду разом з усім, що вона запустила
             p = subprocess.Popen(["bash", "-c", command], cwd=self.base, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)

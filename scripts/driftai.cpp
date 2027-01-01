@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <fcntl.h>
 #include <fstream>
 #include <ranges>
@@ -385,9 +387,25 @@ namespace {
         return false;
     }
 
+    // програму запустила команда ШІ: позначка в оточенні переживає й «kitty &», коли батька вже немає.
+    // Лише хвилину: програма з трею, відкрита людиною пізніше, лишається в неї
+    bool marked(pid_t pid) {
+        std::ifstream in("/proc/" + std::to_string(pid) + "/environ");
+        std::string   entry;
+        while (std::getline(in, entry, '\0')) {
+            if (!entry.starts_with("DRIFTAI_DESK="))
+                continue;
+            const auto age = std::time(nullptr) - std::atoll(entry.c_str() + 13);
+            return age >= 0 && age < 60;
+        }
+        return false;
+    }
+
     bool belongsToDesk(const PHLWINDOW& w) {
         const auto now = Clock::now();
         const auto pid = w->backend().pid();
+        if (marked(pid))
+            return true;
         if (now < g_expectUntil && !g_expectClass.empty() && lower(w->metadata().appID()).find(g_expectClass) != std::string::npos)
             return true;
         if (now < g_clickUntil && g_clickPid > 1 && descends(pid, g_clickPid))

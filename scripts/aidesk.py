@@ -79,7 +79,7 @@ def default_of(what):
 def launch(cmd, expect=""):
     """Запустити програму; на столі ШІ спершу попереджаємо плагін, щоб вікно з'явилось там."""
     if F.DESK and expect: F.driftai.hypr("driftai", "expect", "20", expect.split()[0])
-    try: subprocess.Popen(cmd, cwd=os.path.expanduser("~"), start_new_session=True, **QUIET)
+    try: subprocess.Popen(cmd, cwd=os.path.expanduser("~"), env=F.desk_env(), start_new_session=True, **QUIET)
     except OSError: raise F.No("The program did not start.")
 
 
