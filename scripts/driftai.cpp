@@ -57,6 +57,7 @@ namespace {
     Clock::time_point          g_acted{};
     Clock::time_point          g_clickUntil{};
     Clock::time_point          g_expectUntil{};
+    Clock::time_point          g_watchUntil{}; // доки віконце з видом на стіл показане
     pid_t                      g_clickPid = 0;
     std::string                g_expectClass;
     SP<CEventLoopTimer>        g_frames;
@@ -486,6 +487,7 @@ namespace {
     // Hyprland не кличе малювати те, чого не видно; без цього програми на столі ШІ «замерзають».
     void frames(SP<CEventLoopTimer> self, void*) {
         std::chrono::milliseconds next(500);
+        const bool watched = Clock::now() < g_watchUntil;
         if (g_ws && !g_ws->visible()) {
             if (const auto mon = g_ws->m_monitor.lock()) {
                 for (const auto& w : Desktop::viewState()->windows()) {
@@ -493,7 +495,9 @@ namespace {
                         w->setSuspended(false);
                 }
                 g_pHyprRenderer->sendFrameEventsToWorkspace(mon, g_ws, Time::steadyNow());
-                if (recently(std::chrono::seconds(15)))
+                if (watched)
+                    next = std::chrono::milliseconds(16);
+                else if (recently(std::chrono::seconds(15)))
                     next = std::chrono::milliseconds(33);
             }
         }
@@ -549,8 +553,18 @@ namespace {
         std::string        name, cmd;
         in >> name >> cmd;
 
-        if (cmd == "status")
+        if (cmd == "status") {
+            std::string how;
+            in >> how;
+            // «status watch» шле віконце з видом на стіл: поки питає, кадри йдуть із повною частотою
+            if (how == "watch") {
+                const bool idle = Clock::now() >= g_watchUntil;
+                g_watchUntil    = Clock::now() + std::chrono::seconds(1);
+                if (idle && g_frames)
+                    g_frames->updateTimeout(std::chrono::milliseconds(16));
+            }
             return status();
+        }
         if (cmd == "stop")
             return stop();
         if (cmd == "start") {

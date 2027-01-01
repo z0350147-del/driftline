@@ -31,7 +31,7 @@ PanelWindow {
 
     readonly property real gap: 12
     readonly property real reach: 130            // звідси бік починає тягнути до себе
-    readonly property real cw: 400
+    property real cw: 560                        // колесо миші над віконцем міняє розмір
     readonly property real ch: Math.round((cw - 12) * deskH / deskW) + 12
     property real px: gap                        // де стоїть картка
     property real py: -1
@@ -66,7 +66,7 @@ PanelWindow {
     property var ai: null
     Process {
         id: state
-        command: ["hyprctl", "driftai", "status"]
+        command: ["hyprctl", "driftai", "status", "watch"] // поки питаємо, стіл ШІ малює з повною частотою
         stdout: StdioCollector { onStreamFinished: { try { w.ai = JSON.parse(text) } catch (e) { w.ai = null } } }
     }
 
@@ -112,6 +112,14 @@ PanelWindow {
                 if (side) w.px = side < 0 ? w.gap : w.width - w.cw - w.gap
                 w.pullL = 0; w.pullR = 0
             }
+            onWheel: e => {
+                if (w.held) return
+                const next = Math.max(320, Math.min(960, w.width - 2 * w.gap, w.cw + e.angleDelta.y / 3))
+                // притиснуте до правого боку росте вліво
+                const right = w.px + w.cw / 2 > w.width / 2
+                const x = Math.max(w.gap, Math.min(w.width - next - w.gap, right ? w.px + w.cw - next : w.px))
+                w.cw = next; w.px = x
+            }
             onReleased: drop()
             onCanceled: drop()
         }
@@ -124,37 +132,37 @@ PanelWindow {
                 anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900
                 source: w.up && w.cfg.wallpaper ? "file://" + encodeURI(w.cfg.wallpaper) : ""
             }
-            // вікна розкладені в сталому розмірі й тягнуться разом із карткою (самі ScreencopyView тримають пропорції)
+            // стіл збирається в повному розмірі й зменшується зі згладжуванням (mipmap), інакше дрібний текст сиплеться;
+            // заодно тягнеться разом із карткою, бо самі ScreencopyView тримають пропорції
             Item {
                 id: stage
-                width: w.cw - 12; height: w.ch - 12
+                width: w.deskW; height: w.deskH
+                layer.enabled: true; layer.smooth: true; layer.mipmap: true
                 transform: Scale { xScale: view.width / stage.width; yScale: view.height / stage.height }
-                readonly property real kx: width / w.deskW
-                readonly property real ky: height / w.deskH
                 Repeater {
                     model: w.up && w.desk ? w.desk.toplevels.values : []
                     ScreencopyView {
                         required property var modelData
                         readonly property var ipc: modelData.lastIpcObject
-                        visible: !!ipc?.at && ipc.mapped !== false && ipc.hidden !== true
-                        x: visible ? (ipc.at[0] - w.mon.x) * stage.kx : 0
-                        y: visible ? (ipc.at[1] - w.mon.y) * stage.ky : 0
-                        width: visible ? ipc.size[0] * stage.kx : 0
-                        height: visible ? ipc.size[1] * stage.ky : 0
+                        visible: !!w.mon && !!ipc?.at && ipc.mapped !== false && ipc.hidden !== true
+                        x: visible ? ipc.at[0] - w.mon.x : 0
+                        y: visible ? ipc.at[1] - w.mon.y : 0
+                        width: visible ? ipc.size[0] : 0
+                        height: visible ? ipc.size[1] : 0
                         // на весь екран понад усіма, плаваючі понад плиткою, новіші понад старішими
                         z: visible ? (ipc.fullscreen ? 3000 : ipc.floating ? 2000 : 1000) - (ipc.focusHistoryID ?? 0) : 0
                         captureSource: modelData.wayland
                         live: true
                     }
                 }
-                AiArrow {
-                    z: 4000; cfg: w.cfg; named: false; size: 0.6
-                    visible: !!w.ai?.ws && !!w.mon
-                    x: visible ? (w.ai.x - w.mon.x) * stage.kx : 0
-                    y: visible ? (w.ai.y - w.mon.y) * stage.ky : 0
-                    Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                }
+            }
+            AiArrow {
+                cfg: w.cfg; named: false; size: 0.7
+                visible: !!w.ai?.ws && !!w.mon
+                x: visible && w.mon ? (w.ai.x - w.mon.x) * view.width / w.deskW : 0
+                y: visible && w.mon ? (w.ai.y - w.mon.y) * view.height / w.deskH : 0
+                Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
             }
         }
 
