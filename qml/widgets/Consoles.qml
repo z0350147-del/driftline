@@ -40,7 +40,7 @@ Singleton {
             property int code: 0
             property bool done: false
             property real at: 0
-            readonly property bool busy: p.running
+            readonly property bool busy: !!p.running      // під час створення ще undefined
             function run() { if (!p.running) p.running = true }
             onUsersChanged: if (users > 0 && Date.now() - at >= every * 1000) run()
             Process {
