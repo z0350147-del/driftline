@@ -39,7 +39,7 @@ Singleton {
     // початкові значення: за ними пункт знає, що його змінили
     readonly property var base: ({ aiPlace: "both", aiFree: false, aiRisky: false, aiNarrate: true, aiWake: false, aiTone: "Kore", uiScale: 100, panelScreen: "", others: "all", widgetSkin: "glass", cursorSize: 24, cursorHide: 0, cursorTyping: false, wallAnimMs: 900, wallFrom: "cursor", wallEvery: 0, islandPos: "center", progressStyle: "bar", islandColor: "black", workspaces: 6, recFps: 60, radius: 28, cardRadius: 16, intro: "tide", animationMs: 450, overshoot: 1.1,
         vizStyle: "bars", vizSmooth: 0.6, notifTone: "notify", notifPos: "right", voiceLang: "auto", notifSec: 6, launcherGrid: false, launcherWidth: 520, lockBlur: 0.8, lockDim: 1, lockPass: "shapes", lockMin: 0, screenMin: 0, sleepMin: 0,
-        dockPos: "bottom", dockAlways: false, dockDelay: 450, dockGap: 6, dockSpacing: 12, dockSize: 28, dockOpacity: 1, dockRadius: 18, updCheck: true, autoUpdate: false, lang: "en", uiSounds: true, uiKeys: true, uiVolume: 0.4 })
+        dockPos: "bottom", dockAlways: false, dockDelay: 450, dockGap: 6, dockSpacing: 12, dockSize: 28, dockOpacity: 1, dockRadius: 18, newYear: true, nyPlan: "", nyStay: "day", updCheck: true, autoUpdate: false, lang: "en", uiSounds: true, uiKeys: true, uiVolume: 0.4 })
     readonly property var fx: [[L.t("Розчин"), "fade"], [L.t("Зум"), "zoom"], [L.t("Коло"), "circle"], [L.t("Штора"), "curtain"], [L.t("Зсув"), "slide"], [L.t("Підйом"), "rise"], [L.t("Приплив"), "tide"], [L.t("Крапля"), "ripple"], [L.t("Дим"), "smoke"], [L.t("Стрічки"), "blinds"], [L.t("Мозаїка"), "mosaic"], [L.t("Скло"), "glass"], [L.t("Вир"), "swirl"], [L.t("Світло"), "glow"], [L.t("Щоразу інший"), "random"]]
     readonly property var options: [
         { p: 1, type: "head", title: L.t("Як змінюється шпалера") },
@@ -74,6 +74,11 @@ Singleton {
         { p: 2, type: "slider", key: "cardRadius", title: L.t("Заокруглення карток"), sub: L.t("Кути блоків усередині"), min: 0, max: 32, dec: 0, unit: "px" },
         { p: 3, type: "head", title: L.t("Запуск") },
         { p: 3, type: "choice", key: "intro", title: L.t("Заставка"), sub: L.t("Після неї по черзі з’являються острів, панель програм і віджети"), choices: [[L.t("Відплив"), "tide"], [L.t("Промінь"), "beam"], [L.t("Коло"), "iris"], [L.t("Вимкнено"), "off"]] },
+        { p: 3, type: "flag", key: "newYear", title: L.t("Привітання з Новим роком"), sub: L.t("Відлік, салют і святковий стіл на 1 січня. Вимкнеш: одразу повернеться твій вигляд") },
+        { p: 3, type: "choice", key: "nyPlan", title: L.t("Цього Нового року"), sub: L.t("Спитаю 31 грудня о 21:00, якщо не обереш зараз"), choices: [[L.t("Спитати"), ""]].concat(Party.answers.map(x => [L.t(x[0]), x[1]])) },
+        { p: 3, type: "choice", key: "nyStay", title: L.t("Скільки стоїть святковий стіл"), sub: L.t("Потім твій вигляд повернеться сам"), choices: Party.terms.map(x => [L.t(x[0]), x[1]]) },
+        { p: 3, type: "button", key: "_nyStop", title: L.t("Прибрати святковий стіл"), sub: L.t("Одразу повернеться твій вигляд, музика стихне"), action: L.t("Прибрати") },
+        { p: 3, type: "flag", key: "nyMusic", title: L.t("Грати «Щедрик»"), sub: L.t("Мелодія йде по колу, доки не вимкнеш") },
         { p: 3, type: "head", title: L.t("Характер руху") },
         { p: 3, type: "preset", title: L.t("Готовий стиль"), sub: L.t("Одразу і швидкість, і пружність") },
         { p: 3, type: "slider", key: "animationMs", title: L.t("Тривалість"), sub: L.t("Більше число: повільніше"), min: 100, max: 1200, dec: 0, unit: L.t("мс") },

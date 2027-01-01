@@ -36,7 +36,7 @@ Scope {
     readonly property color a: cfg.color1
     readonly property color b: LockKit.second(a)
     readonly property string user: cfg.nick || Quickshell.env("USER")
-    readonly property string pic: cfg.lockWall || cfg.wallpaper
+    readonly property string pic: cfg.nyBefore?.now && cfg.nyBefore.wall === cfg.wallpaper ? Quickshell.shellPath("walls/newyear.jpg") : cfg.lockWall || cfg.wallpaper
     readonly property string avatar: "file://" + encodeURI(cfg.avatar || Quickshell.env("HOME") + "/.face").replace(/#/g, "%23").replace(/\?/g, "%3F")
     readonly property string lang: s.layout.startsWith("Uk") ? "Українська" : s.layout.startsWith("En") ? "English" : s.layout.startsWith("Ru") ? "Русский" : s.layout
     readonly property string greeting: {

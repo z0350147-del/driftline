@@ -15,6 +15,7 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 - **Island** at the top: workspaces, clock, weather, music. It opens into quick settings, calendar, weather, notifications and power.
 - **Widgets**: 145 looks for clocks, players, lyrics, system meters, dot boards, weather, notes, a console for your own scripts, a focus timer, the Moon and more, plus 13 ready-made desktops and 12 lock screens. Drag them, resize them, put them on the desktop or the lock screen. Right-click the desktop for a quick menu.
 - **Lock screen editor**: move, resize, recolour or hide any part of it, on both the first screen and the password screen.
+- **New Year greeting**: it asks at 21:00 on 31 December, then counts down the last ten seconds, shatters the screen at midnight and sets a festive desktop with fireworks, snow and the Shchedryk carol. Keep it for an hour, for the day or as long as you like.
 - **Light under load**: when a game or a render keeps the computer busy, moving widgets freeze and give the power back.
 - **Any screen, any number of them**: smaller on a laptop, normal on a big monitor. Every monitor gets its own island, dock and widgets, and the menu opens where you are.
 - **Capture** on `Print`: area, window or screen, photo or video, drawing, text recognition.
@@ -36,6 +37,8 @@ A desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https
 |---|---|
 | ![AI chat on the side](docs/side.jpg) | ![Quick settings](docs/menu.jpg) |
 | AI chat on the side | Quick settings |
+| ![New Year greeting](docs/newyear.jpg) | ![Festive desktop](docs/festive.jpg) |
+| New Year greeting | Festive desktop |
 | ![Dot board desktop](docs/board.jpg) | ![Shapes desktop](docs/shapes.jpg) |
 | Ready-made desktop: dot board | Ready-made desktop: shapes |
 | ![Themes](docs/themes.jpg) | ![Widget editor](docs/editor.jpg) |
@@ -150,5 +153,7 @@ If you use the Driftline terminal, turn it off in Settings first. Then remove th
 [MIT](LICENSE)
 
 The Bibata cursors are by [ful1e5](https://github.com/ful1e5/Bibata_Cursor) (GPL-3.0) and are downloaded from the author's page when you pick one; black is the default. Their preview pictures are in `cursors/bibata` under the same licence. The other cursors are drawn for Driftline.
+
+The New Year wallpaper is [a photo from Unsplash](https://unsplash.com/photos/brown-and-white-house-near-snow-covered-mountain-during-daytime-con0IJVoI5A) under the Unsplash License. The New Year greeting plays "Carol of the Bells" by the USAF Heritage of America Band (public domain), cut and mixed with sound effects.
 
 The big widget lettering is set in [Unbounded](https://github.com/googlefonts/unbounded) (SIL Open Font License, see `assets/fonts/OFL.txt`).

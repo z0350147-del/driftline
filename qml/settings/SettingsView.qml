@@ -91,7 +91,7 @@ Rectangle {
             NumberAnimation { target: slideIn; property: "y"; from: 34 * enter.dir; to: 0; duration: Math.max(260, view.cfg.animationMs); easing.type: Easing.OutCubic }
             NumberAnimation { target: plate; property: "scale"; from: 0.5; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
             NumberAnimation { target: plate; property: "rotation"; from: -35 * enter.dir; to: 0; duration: 420; easing.type: Easing.OutBack }
-            NumberAnimation { target: demo; property: "scale"; from: 0.95; to: 1; duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { target: sample; property: "scale"; from: 0.95; to: 1; duration: 420; easing.type: Easing.OutCubic }
         }
         Connections { target: view; function onPageChanged() { if (view.aim >= 0 && view.aim !== view.page) { view.aim = -1; leave.stop() } const o = SettingsKit.order; enter.dir = o.indexOf(view.page) >= o.indexOf(view.was) ? 1 : -1; view.was = view.page; enter.restart() } }
 
@@ -120,7 +120,7 @@ Rectangle {
 
         // ── живий приклад ──
         Loader {
-            id: demo
+            id: sample
             asynchronous: true
             active: view.showPreview
             y: 56; width: 808; height: view.previewTall
