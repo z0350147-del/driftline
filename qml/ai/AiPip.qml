@@ -153,6 +153,13 @@ PanelWindow {
                         z: visible ? (ipc.fullscreen ? 3000 : ipc.floating ? 2000 : 1000) - (ipc.focusHistoryID ?? 0) : 0
                         captureSource: modelData.wayland
                         live: true
+                        // Hyprland інколи відмовляє в кадрі, і без нової спроби вікно так і лишилось би порожнім
+                        onStopped: again.start()
+                        Timer {
+                            id: again
+                            interval: 1000
+                            onTriggered: { parent.captureSource = null; parent.captureSource = Qt.binding(() => modelData.wayland) }
+                        }
                     }
                 }
             }
