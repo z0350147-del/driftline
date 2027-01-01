@@ -638,6 +638,7 @@ ShellRoot {
             focus: true
             readonly property bool aiWorking: Ai.busy && !Ai.asking && !root.open
             property real aiK: aiWorking ? 1 : 0
+            readonly property int aiDeskRoom: Ai.space > 0 ? 36 : 0      // місце під значок стола ШІ
             Behavior on aiK { NumberAnimation { duration: 360; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
             // "ковток", коли крапля повертається
             transform: [
@@ -666,7 +667,7 @@ ShellRoot {
             Behavior on at { NumberAnimation { duration: 600; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
             x: 12 + (parent.width - width - 24) * at
             y: 6
-            width: root.open ? dash.implicitWidth + 28 : capsule.implicitWidth + 32 + 58 * aiK
+            width: root.open ? dash.implicitWidth + 28 : capsule.implicitWidth + 32 + (58 + aiDeskRoom) * aiK
             height: root.open ? dash.implicitHeight + 28 : capsule.height + 4
             radius: root.open ? 46 : Math.min(28, (capsule.height + 4) / 2)
             Behavior on width { NumberAnimation { duration: cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: cfg.overshoot * 0.4 } }
@@ -729,7 +730,7 @@ ShellRoot {
                     hovered: hover.hovered && !root.open
                     y: 2
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.horizontalCenterOffset: -29 * island.aiK
+                    anchors.horizontalCenterOffset: -(29 + island.aiDeskRoom / 2) * island.aiK
                     opacity: root.open ? 0 : 1
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: root.open ? 60 : 220 } }
@@ -738,7 +739,7 @@ ShellRoot {
 
                 Item {
                     anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                    width: 46; height: 24
+                    width: 46 + island.aiDeskRoom; height: 24
                     opacity: island.aiK
                     scale: island.aiK
                     transformOrigin: Item.Right
@@ -753,6 +754,14 @@ ShellRoot {
                             NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
                             NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
                         }
+                    }
+                    // ШІ працює на своєму столі: який саме
+                    Row {
+                        visible: Ai.space > 0
+                        anchors { right: parent.right; rightMargin: 31; verticalCenter: parent.verticalCenter }
+                        spacing: 3
+                        Icon { anchors.verticalCenter: parent.verticalCenter; width: 17; height: 17; name: "desk"; tint: cfg.color1 }
+                        T { anchors.verticalCenter: parent.verticalCenter; text: Ai.space; font { pixelSize: 13; bold: true } }
                     }
                     Icon {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
