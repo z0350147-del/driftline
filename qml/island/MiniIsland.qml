@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import qs.qml.core
@@ -19,12 +18,12 @@ PanelWindow {
     implicitHeight: 60; exclusiveZone: Screens.over; color: "transparent"
     mask: Region { item: w.shown ? island : null }
 
-    readonly property var space: Hyprland.monitors.values.find(o => o.name === w.screen?.name)?.activeWorkspace ?? null
+    readonly property var space: Wm.monitors.values.find(o => o.name === w.screen?.name)?.activeWorkspace ?? null
     property int current: 1
     readonly property int at: space?.id ?? 0
     onAtChanged: if (at > 0) current = at
     Component.onCompleted: if (at > 0) current = at
-    readonly property int count: Math.max(cfg.workspaces, current)
+    readonly property int count: Wm.count(cfg.workspaces, current, screen?.name)
     function go(n) { if (n >= 1 && n <= count) Screens.go(n, w.screen) }
 
     Rectangle {
@@ -37,22 +36,22 @@ PanelWindow {
         scale: area.pressed ? 0.96 : hover.hovered ? 1.04 : 1
         Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
         HoverHandler { id: hover }
-        WheelHandler { onWheel: e => w.s.setVolume(w.s.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05)) }
+        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => w.s.setVolume(w.s.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05)) }
         MouseArea { id: area; anchors.fill: parent; onClicked: w.called(0) }
         Row {
             id: row
             anchors.centerIn: parent; height: 36; spacing: 14
             Row {
-                visible: w.cfg.islandSpaces !== false; anchors.verticalCenter: parent.verticalCenter; height: 24
+                visible: w.cfg.islandSpaces !== false && Wm.spaces; anchors.verticalCenter: parent.verticalCenter; height: 24
                 property real turned: 0
-                WheelHandler { onWheel: e => { parent.turned += e.angleDelta.y; if (Math.abs(parent.turned) < 120) return; w.go(w.current + (parent.turned > 0 ? -1 : 1)); parent.turned = 0 } }
+                WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => { parent.turned += e.angleDelta.y; if (Math.abs(parent.turned) < 120) return; w.go(w.current + (parent.turned > 0 ? -1 : 1)); parent.turned = 0 } }
                 Repeater {
                     model: w.count
                     Item {
                         id: cell
                         required property int index
-                        readonly property bool active: w.current === index + 1
-                        readonly property bool busy: Hyprland.workspaces.values.some(o => o.id === cell.index + 1)
+                        readonly property bool active: w.current === index + 1 && (!Wm.loose || w.at > 0)
+                        readonly property bool busy: Wm.spacesOn(w.screen?.name).some(o => o.id === cell.index + 1 && (Wm.hypr || o.toplevels.values.length > 0))
                         width: dot.width + 6; height: 24
                         Rectangle {
                             id: dot

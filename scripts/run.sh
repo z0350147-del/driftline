@@ -4,8 +4,11 @@
 # run.sh want <відсотки>       надрукувати потрібні розміри: «T1=0.7;T2=1»
 d=$(dirname "$(dirname "$(realpath "$0")")")
 set_=$d/settings.json; [ -f "$set_" ] || set_=$d/first.json   # найперший запуск: вибране в установнику
+wm=$(python3 "$d/scripts/wm.py" name 2> /dev/null); export DRIFT_WM="${wm:-Hyprland}"
+# змінна від минулого сеансу збила б з пантелику все, що питає Hyprland
+[ "$DRIFT_WM" = Hyprland ] || unset HYPRLAND_INSTANCE_SIGNATURE
 sizes() { # екран менший за 1920×1080: зменшуємо, щоб усе вміщалось. Більший не чіпаємо
-    hyprctl -j monitors 2> /dev/null | python3 -c '
+    bash "$d/scripts/ctl.sh" -j monitors 2> /dev/null | python3 -c '
 import json, sys
 try: pct = float(sys.argv[1] or json.load(open(sys.argv[2])).get("uiScale", 100))
 except Exception: pct = 100
@@ -25,7 +28,7 @@ unset DRIFT_QUIET DRIFT_PAGE DRIFT_FRESH
 if [ "$1" = restart ]; then
     export DRIFT_QUIET=1 DRIFT_PAGE="${3:-}" DRIFT_FRESH="${4:-}"
     # чемно (qs kill) не можна: через помилку Qt Quickshell часто падає на виході, показує вікно «crashed» і піднімає себе вдруге
-    if [[ $(cat "/proc/$2/comm" 2> /dev/null) =~ ^(qs|quickshell)$ ]]; then
+    if [[ $(cat "/proc/$2/comm" 2> /dev/null) =~ ^\.?(qs|quickshell)(-wra.*)?$ ]]; then
         kids=$(pgrep -P "$2"); kill -KILL "$2"
         [ -z "$kids" ] || kill $kids 2> /dev/null
         for _ in {1..40}; do kill -0 "$2" 2> /dev/null || break; sleep 0.05; done
@@ -45,7 +48,17 @@ fi
 # без теми значків Qt бачить лише hicolor, і частина програм лишається без значка
 if [ -z "${QS_ICON_THEME:-}${QT_QPA_PLATFORMTHEME:-}" ]; then
     for i in "$(gsettings get org.gnome.desktop.interface icon-theme 2> /dev/null | tr -d "'")" Adwaita breeze; do
-        [ -n "$i" ] && for p in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" /usr/share/icons; do [ -f "$p/$i/index.theme" ] && { export QS_ICON_THEME=$i; break 2; }; done
+        [ -n "$i" ] && for p in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" /usr/share/icons /run/current-system/sw/share/icons; do [ -f "$p/$i/index.theme" ] && { export QS_ICON_THEME=$i; break 2; }; done
     done
 fi
+# без systemd звук у сеансі ніхто не вмикає: піднімаємо самі, якщо його ще нема
+if [ ! -d /run/systemd/system ] && command -v pipewire wireplumber pipewire-pulse > /dev/null && ! pgrep -xu "$(id -u)" pipewire > /dev/null; then
+    (setsid pipewire & sleep 0.3; pgrep -xu "$(id -u)" wireplumber || setsid wireplumber & pgrep -xfu "$(id -u)" "(.*/)?pipewire-pulse" || setsid pipewire-pulse &) > /dev/null 2>&1
+fi
+# Firefox і програми на GTK питають файли в Slackwater, лише коли бачать це
+[ ! -x "$HOME/.local/bin/driftline-slack" ] || export GTK_USE_PORTAL=1
+# кнопка «Поставити собі» на сайті спільноти
+bash "$d/scripts/link.sh" on > /dev/null 2>&1 &
+# клавіші й кольори для менеджерів вікон, які не читають driftline.lua
+[ "$DRIFT_WM" = Hyprland ] || python3 "$d/scripts/wmkeys.py" write "$DRIFT_WM" > /dev/null 2>&1
 exec qs -p "$d"

@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import qs.qml.core
@@ -22,7 +21,7 @@ Scope {
 
     function start() {
         if (up || grab.running) return
-        screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+        screen = Quickshell.screens.find(s => s.name === Wm.focusedMonitor?.name) ?? Quickshell.screens[0]
         grab.command = ["grim", "-o", screen.name, "-t", "ppm", still]; grab.running = true
     }
     Process { id: grab; onExited: code => { if (code) { pip.tools.told("pipette", L.t("Знімок не вдався"), "✕"); return } pip.stamp++; pip.up = true; view.begin() } }

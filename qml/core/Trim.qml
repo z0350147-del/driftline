@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import QtQuick
 
 // дрібниці поза панеллю: курсор і вигляд термінала. Роблять cursor.sh і term.sh
@@ -22,8 +21,8 @@ Scope {
     function hand() { if (cfg.cursorLook !== Cursors.worn || cfg.cursorLook !== "system") Cursors.wear(cfg.cursorLook, cfg.cursorSize) }
     function rules() { if (cfg.cursorHide > 0 || cfg.cursorTyping) Cursors.hide(cfg.cursorHide, cfg.cursorTyping) }
     Connections { target: Cursors; function onUndo(id) { t.cursorUndo(id) } }
-    // після перечитування конфіга Hyprland забуває, коли ховати курсор
-    Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "configreloaded") t.rules() } }
+    // після перечитування конфіга менеджер вікон забуває, коли ховати курсор
+    Connections { target: Wm; function onReloaded() { t.rules() } }
     // термінал міг увімкнути установник, а вимкнути сама людина: правда у файлах
     Process {
         id: look
@@ -37,7 +36,7 @@ Scope {
                 const m = text.trim()
                 if (!m) return
                 t.undo()
-                Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Термінал не змінено"), m.startsWith("missing:") ? L.t("Спершу встанови: ") + "sudo pacman -S" + m.slice(8) : m])
+                Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Термінал не змінено"), m.startsWith("missing:") ? L.t("Спершу встанови: ") + m.slice(8) : m])
             }
         }
     }

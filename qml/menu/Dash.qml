@@ -25,6 +25,9 @@ Column {
         if (what === "record" && s.tools.recording) s.tools.stop(); else { waitShut.what = what; waitShut.start() }
     }
     property bool shots: false
+    // 0 звичайні кнопки, 1 кнопки знімків: старий ряд гасне, і тільки потім виїжджає новий
+    property real swap: shots ? 1 : 0
+    Behavior on swap { NumberAnimation { duration: dash.cfg.animationMs; easing.type: Easing.OutCubic } }
     Timer { id: waitShut; property string what; interval: 520; onTriggered: if (what === "color") dash.s.tools.pickColor(); else if (what === "full") dash.s.tools.wholeScreen(); else dash.s.tools.capture(what === "record", what === "text" ? "text" : "") }
     readonly property var chat: aiTab         // бічне вікно говорить через цю вкладку
     function talk(called) { aiTab.mic(called) }
@@ -56,6 +59,7 @@ Column {
         signal held()
         width: 56; height: 56; radius: height / 2
         onOnChanged: bump.restart()
+        function kick() { bump.restart() }
         SequentialAnimation {
             id: bump
             NumberAnimation { target: face; property: "scale"; to: 1.45; duration: 120 }
@@ -80,7 +84,17 @@ Column {
         property int size: 56
         property int wide: 80
         width: wide; spacing: 4
-        transform: Appear { key: dash.s.open; delay: Math.max(0, tg.x) / 2 + 60; from: 18 }
+        // кнопки стрибають по черзі, і коли меню відкрили, і коли ряд змінився (знімок екрана й назад)
+        transform: Appear { key: dash.s.open && tg.visible; delay: Math.max(0, tg.x) / 2 + 40; from: 18 }
+        onVisibleChanged: if (visible) born.restart()
+        SequentialAnimation {
+            id: born
+            PropertyAction { target: tg; property: "opacity"; value: 0 }
+            PauseAnimation { duration: Math.max(0, tg.x) / 2 }
+            NumberAnimation { target: tg; property: "opacity"; to: 1; duration: 220 }
+        }
+        function kick() { k.kick(); tick.restart() }
+        NumberAnimation { id: tick; target: lab; property: "scale"; from: 1.5; to: 1; duration: 360; easing.type: Easing.OutBack }
         Key { id: k; width: tg.size; height: tg.size; anchors.horizontalCenter: parent.horizontalCenter; onClicked: tg.clicked(); holds: tg.menu; onHeld: tg.more() }
         // де є меню, під колом справжня кнопка зі стрілкою; решта має просто підпис
         Rectangle {
@@ -88,7 +102,7 @@ Column {
             color: !tg.menu ? "transparent" : mm.containsMouse ? Qt.alpha(dash.cfg.color1, 0.4) : Theme.fade(0.12)
             Behavior on color { ColorAnimation { duration: 160 } }
             scale: mm.pressed ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-            T { x: tg.menu ? 6 : 1; width: parent.width - (tg.menu ? 19 : 2); height: parent.height; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; text: tg.label; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; font.pixelSize: 11; opacity: tg.menu ? 0.95 : 0.7 }
+            T { id: lab; x: tg.menu ? 6 : 1; width: parent.width - (tg.menu ? 19 : 2); height: parent.height; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; text: tg.label; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; font.pixelSize: 11; opacity: tg.menu ? 0.95 : 0.7 }
             T { visible: tg.menu; anchors { right: parent.right; rightMargin: mm.containsMouse ? 4 : 7; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 } text: "›"; font { pixelSize: 16; bold: true } Behavior on anchors.rightMargin { NumberAnimation { duration: 160 } } }
             MouseArea { id: mm; enabled: tg.menu; anchors { fill: parent; topMargin: -3; bottomMargin: -5 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); tg.more() } }
         }
@@ -111,17 +125,19 @@ Column {
             }
         }
         Row {
-            visible: !dash.shots
+            opacity: Math.max(0, 1 - dash.swap * 2); visible: opacity > 0; enabled: !dash.shots
+            transform: Translate { x: -dash.swap * 60 }
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             // кожне натискання +5 хв, після 30 вимикає
-            Toggle { property int min: 0; size: 46; icon: "timer"; on: min > 0; label: min ? min + L.t(" хв") : L.t("Таймер"); onClicked: { min = (min + 5) % 35; dash.timerRequested(min) } }
+            Toggle { property int min: 0; size: 46; icon: "timer"; on: min > 0; label: min ? min + L.t(" хв") : L.t("Таймер"); onClicked: { min = (min + 5) % 35; dash.timerRequested(min); kick() } }
             Toggle { size: 46; icon: "shot"; label: L.t("Знімок екрана"); onClicked: dash.shots = true }
             Toggle { size: 46; icon: "image"; label: L.t("Шпалери"); onClicked: dash.s.save("_wall", true) }
             Toggle { size: 46; icon: "apps"; label: L.t("Програми"); onClicked: dash.s.apps() }
             Toggle { size: 46; icon: "tune"; label: L.t("Налаштування"); onClicked: dash.s.settingsOpen() }
         }
         Row {
-            visible: dash.shots
+            opacity: Math.max(0, dash.swap * 2 - 1); visible: opacity > 0; enabled: dash.shots
+            transform: Translate { x: (1 - dash.swap) * 60 }
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             Toggle { size: 46; icon: "shot"; label: L.t("Частина екрана"); onClicked: dash.capture("area") }
             Toggle { size: 46; icon: "full"; label: L.t("Весь екран"); onClicked: dash.capture("full") }
@@ -133,7 +149,14 @@ Column {
     }
 
     readonly property var tabs: MenuKit.order(cfg).filter(id => MenuKit.shown(cfg, id)).map(id => [MenuKit.name(id), id])
-    onTabsChanged: if (tab === 9 && !MenuKit.shown(cfg, 9)) tab = 0
+    readonly property int first: tabs.length ? tabs[0][1] : 0
+    readonly property bool led: has("controls")
+    readonly property bool sun: s.tools.brightness >= 0
+    // самі кнопки без музики: ширшають, щоб ряд був повний
+    readonly property int spare: has("media") ? 0 : sun ? 58 : 84
+    function settle() { if ((tab === 0 || tab === 9) && !MenuKit.shown(cfg, tab) && tabs.length) tab = tabs[0][1] }
+    onTabsChanged: settle()
+    onTabChanged: settle()
     readonly property real tabW: 880 / tabs.length
     // сегментний перемикач вкладок
     Section {
@@ -159,27 +182,27 @@ Column {
     }
 
     Section {
-        visible: dash.tab === 0
+        visible: dash.tab === 0 && (dash.led || dash.has("media"))
         order: 2; height: 204
         Row {
             spacing: 12
             Box {
-                visible: dash.has("controls")
-                width: 204; height: 204
+                visible: dash.led
+                width: dash.has("media") ? 204 : 880 - (106 + dash.spare) - (dash.sun ? 2 : 1) * (96 + dash.spare) - (dash.sun ? 36 : 24); height: 204
                 Grid {
                     anchors.centerIn: parent; columns: 3; columnSpacing: 0; rowSpacing: 12
-                    Toggle { wide: 66; size: 50; icon: "net"; menu: true; label: dash.s.net; on: dash.s.net !== L.t("офлайн"); onClicked: dash.tab = 6; onMore: dash.tab = 6 }
-                    Toggle { wide: 66; size: 50; icon: "bt"; menu: true; label: "Bluetooth"; onMore: dash.tab = 7; on: !!Bluetooth.defaultAdapter?.enabled; onClicked: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
-                    Toggle { wide: 66; size: 50; icon: "shield"; menu: true; label: "VPN"; on: !!dash.s.vpn.active; onMore: dash.openVpn(); onClicked: if (!dash.s.vpn.flip()) dash.openVpn() }
-                    Toggle { wide: 66; size: 50; icon: "moon"; label: L.t("Не турбувати"); on: dash.s.dnd; onClicked: dash.s.dnd = !dash.s.dnd }
-                    Toggle { wide: 66; size: 50; icon: "sun"; label: L.t("Нічне світло"); on: dash.s.night; onClicked: dash.s.night = !dash.s.night }
-                    Toggle { wide: 66; size: 50; icon: "half"; label: L.t("День і ніч"); on: dash.cfg.autoTheme === true; onClicked: dash.s.save("_autoTheme", !dash.cfg.autoTheme) }
+                    Toggle { wide: dash.has("media") ? 66 : 110; size: 50; icon: "net"; menu: true; label: dash.s.net; on: dash.s.net !== L.t("офлайн"); onClicked: dash.tab = 6; onMore: dash.tab = 6 }
+                    Toggle { wide: dash.has("media") ? 66 : 110; size: 50; icon: "bt"; menu: true; label: "Bluetooth"; onMore: dash.tab = 7; on: !!Bluetooth.defaultAdapter?.enabled; onClicked: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
+                    Toggle { wide: dash.has("media") ? 66 : 110; size: 50; icon: "shield"; menu: true; label: "VPN"; on: !!dash.s.vpn.active; onMore: dash.openVpn(); onClicked: if (!dash.s.vpn.flip()) dash.openVpn() }
+                    Toggle { wide: dash.has("media") ? 66 : 110; size: 50; icon: "moon"; label: L.t("Не турбувати"); on: dash.s.dnd; onClicked: dash.s.dnd = !dash.s.dnd }
+                    Toggle { wide: dash.has("media") ? 66 : 110; size: 50; icon: "sun"; label: L.t("Нічне світло"); on: dash.s.night; onClicked: dash.s.night = !dash.s.night }
+                    Toggle { wide: dash.has("media") ? 66 : 110; size: 50; icon: "half"; label: L.t("День і ніч"); on: dash.cfg.autoTheme === true; onClicked: dash.s.save("_autoTheme", !dash.cfg.autoTheme) }
                 }
             }
             Box {
                 id: music
                 visible: dash.has("media")
-                width: dash.s.tools.brightness >= 0 ? 330 : 438; height: 204
+                width: !dash.led ? 880 : dash.sun ? 330 : 438; height: 204
                 readonly property bool playing: !!dash.s.player?.isPlaying
                 MouseArea { anchors.fill: parent; onClicked: dash.tab = 5 }
                 ClippingRectangle {
@@ -204,21 +227,22 @@ Column {
                 }
             }
             Tide {
-                visible: dash.s.tools.brightness >= 0
+                visible: dash.sun && dash.led; width: 96 + dash.spare
                 icon: "sun"; value: dash.s.tools.brightness; active: dash.s.open && dash.tab === 0
                 cfg: dash.cfg; color: dash.tileColor
                 onMoved: v => dash.s.tools.setBrightness(v)
             }
             Tide {
+                visible: dash.led; width: 96 + dash.spare
                 icon: dash.s.muted ? "mute" : "volume"; off: dash.s.muted; value: dash.s.volume; active: dash.s.open && dash.tab === 0
                 cfg: dash.cfg; color: dash.tileColor
                 onMoved: v => dash.s.setVolume(v)
             }
             Column {
-                spacing: 12
-                Box { width: 106; height: 96
-                    Toggle { anchors.centerIn: parent; icon: "keys"; label: dash.s.layout; onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) } }
-                Box { width: 106; height: 96
+                visible: dash.led; spacing: 12
+                Box { width: 106 + dash.spare; height: 96
+                    Toggle { anchors.centerIn: parent; icon: "keys"; label: dash.s.layout; onClicked: Wm.nextLayout() } }
+                Box { width: 106 + dash.spare; height: 96
                     Toggle { anchors.centerIn: parent; icon: "volume"; label: dash.s.muted ? L.t("Без звуку") : L.t("Звук"); on: dash.s.muted; onClicked: if (dash.s.sink?.audio) dash.s.sink.audio.muted = !dash.s.muted } }
             }
         }

@@ -31,6 +31,7 @@ Item {
         Behavior on color { ColorAnimation { duration: 160 } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: inp.forceActiveFocus() }
         TextInput {
+            font.family: Theme.face
             KeySound {}
             id: inp
             anchors { fill: parent; leftMargin: 16; rightMargin: 16 } verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true

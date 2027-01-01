@@ -29,6 +29,6 @@ Scope {
     }
     IdleMonitor {
         enabled: idle.cfg.sleepMin > 0; timeout: idle.cfg.sleepMin * 60
-        onIsIdleChanged: if (isIdle) Quickshell.execDetached(["systemctl", "suspend"])
+        onIsIdleChanged: if (isIdle) Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/sys.sh"), "suspend"])
     }
 }

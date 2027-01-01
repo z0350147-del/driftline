@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Widgets
 import QtQuick
-import Quickshell.Hyprland
 import qs.qml.core
 
 // робочі столи
@@ -18,12 +17,12 @@ Item {
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     // кожен монітор показує свій стіл
     readonly property var here: QsWindow.window?.screen ?? null
-    readonly property int at: (Screens.all.length > 1 && here ? Screens.spaceOf(here)?.id : Hyprland.focusedWorkspace?.id) ?? 0
+    readonly property int at: (Screens.all.length > 1 && here ? Screens.spaceOf(here)?.id : Wm.focusedWorkspace?.id) ?? 0
     property int now: 1
-    onAtChanged: if (at > 0) now = at
-    Component.onCompleted: if (at > 0) now = at
-    readonly property int count: Math.max(3, Math.min(10, Math.max(cfg.workspaces, now)))
-    function busy(n) { return Hyprland.workspaces.values.some(w => w.id === n && w.toplevels.values.length > 0) }
+    onAtChanged: if (at > 0 || Wm.loose) now = at
+    Component.onCompleted: if (at > 0 || Wm.loose) now = at
+    readonly property int count: Math.max(3, Math.min(10, Wm.count(cfg.workspaces, now, here?.name)))
+    function busy(n) { return Wm.spacesOn(here?.name).some(w => w.id === n && w.toplevels.values.length > 0) }
     function go(n) { Screens.go(n, here) }
     Row {
         visible: v.look === "dots"; anchors.centerIn: parent; spacing: 10

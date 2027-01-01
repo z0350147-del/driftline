@@ -26,7 +26,7 @@ Item {
             required property int index
             readonly property var entry: lib.entryFor(modelData)
             width: 48; height: 48; transform: Appear { delay: a.index * 40 }
-            IconImage { anchors.fill: parent; asynchronous: true; source: Quickshell.iconPath(a.entry?.icon ?? "", "application-x-executable"); scale: am.pressed ? 0.85 : am.containsMouse ? 1.14 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } }
+            AppIcon { anchors.fill: parent; asynchronous: true; icon: a.entry?.icon ?? ""; scale: am.pressed ? 0.85 : am.containsMouse ? 1.14 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } }
             MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); Screens.open(a.entry) } }
         } } }
 }

@@ -3,10 +3,12 @@
 # cursor.sh hide секунди true|false: коли ховати (0: ніколи; друге: під час друку)
 # Bibata не наша (автор ful1e5, GPL-3.0), тому один раз качається з його сторінки. Решта лежить у cursors/
 d=$(dirname "$(dirname "$(realpath "$0")")"); data=${XDG_DATA_HOME:-$HOME/.local/share}/icons; old=${XDG_STATE_HOME:-$HOME/.local/state}/driftline-cursor.old
+other() { [ "${DRIFT_WM:-Hyprland}" != Hyprland ]; }
 key="org.gnome.desktop.interface"; sum=
 if [ "$1" = hide ]; then
     [[ $2 =~ ^[0-9]+$ ]] || exit 1; [ "$3" = true ] && t=true || t=false
-    hyprctl eval "hl.config({ cursor = { inactive_timeout = $2, hide_on_key_press = $t } })" > /dev/null 2>&1; exit 0
+    # решта бере це з settings.json, а він пишеться за мить після вибору
+    if other; then sleep 1; bash "$d/scripts/ctl.sh" paint; else hyprctl eval "hl.config({ cursor = { inactive_timeout = $2, hide_on_key_press = $t } })"; fi > /dev/null 2>&1; exit 0
 fi
 size=$2; [[ $size =~ ^[0-9]+$ ]] || size=24
 case $1 in
@@ -18,7 +20,7 @@ case $1 in
     *) [[ $1 =~ ^[a-z]+$ ]] && [ -f "$d/assets/cursors/$1.tar.xz" ] || exit 1; name=Driftline-$1 ;;
 esac
 now=$(gsettings get $key cursor-theme 2> /dev/null | tr -d "'"); was=$(gsettings get $key cursor-size 2> /dev/null)
-have() { [ -e "$data/$name/cursors/left_ptr" ] || [ -e "$HOME/.icons/$name/cursors/left_ptr" ] || [ -e "/usr/share/icons/$name/cursors/left_ptr" ]; }
+have() { [ -e "$data/$name/cursors/left_ptr" ] || [ -e "$HOME/.icons/$name/cursors/left_ptr" ] || [ -e "/usr/share/icons/$name/cursors/left_ptr" ] || [ -e "/run/current-system/sw/share/icons/$name/cursors/left_ptr" ]; }
 if [ -n "$name" ]; then
     if ! have; then
         mkdir -p "$data" && tmp=$(mktemp -d "$data/.cursor.XXXXXX") || exit 1; trap 'rm -rf "$tmp"' EXIT; pack=$d/assets/cursors/$1.tar.xz
@@ -37,7 +39,8 @@ else
     [ -e "$old" ] || exit 0
     { read -r name; read -r size; } < "$old"; name=${name:-default}; size=${size:-24}
 fi
-hyprctl setcursor "$name" "$size" > /dev/null 2>&1
+other || hyprctl setcursor "$name" "$size" > /dev/null 2>&1
 gsettings set $key cursor-theme "$name" 2> /dev/null; gsettings set $key cursor-size "$size" 2> /dev/null
 [ "$1" = system ] && rm -f "$old"
+other && { (sleep 1; bash "$d/scripts/ctl.sh" paint) > /dev/null 2>&1 & }
 exit 0

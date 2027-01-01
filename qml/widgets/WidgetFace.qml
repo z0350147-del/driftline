@@ -16,11 +16,14 @@ Item {
     readonly property bool glass: cfg.widgetSkin === "glass"
     readonly property bool wave: d?.type === "viz" && d?.look === "wave"
     property real k: d?.k ?? 1
+    readonly property bool wants: inner.item?.keys === true && (inner.item.near || inner.item.typing)     // віджет, у який друкують
     readonly property var look: WidgetKit.look(d?.type, d?.look)
     readonly property bool own: look[5] === true       // малює себе сам, картка не потрібна
+    readonly property bool ios: WidgetKit.ios(d?.type)
+    readonly property bool misty: frost && (ios ? d?.paint === "glass" || d?.type === "iosMusic" && d?.paint !== "theme" : glass && !bare)
     readonly property bool bare: d?.bare === true || own
     readonly property string file: ({ clock: "Clock", analog: "Analog", calendar: "Calendar", year: "Year", sun: "Sun", player: "Player", viz: "Viz", lyrics: "Lyrics", cpu: "Meter", gpu: "Meter", ram: "Meter", disk: "Meter", temp: "Meter", net: "Net", uptime: "Uptime", weather: "Weather", wellbeing: "Well", power: "Power", agenda: "Agenda", note: "Note", user: "User", logo: "Logo",
-        moon: "Moon", time: "Time", until: "Until", world: "World", focus: "Focus", volume: "Volume", toggles: "Toggles", spaces: "Spaces", battery: "Battery", system: "System", water: "Water", photo: "Photo", notifs: "Notifs", forecast: "Forecast", apps: "Apps", mem: "Mem", board: "Board", shape: "Shape" })[d?.type] ?? ""
+        moon: "Moon", time: "Time", until: "Until", world: "World", focus: "Focus", volume: "Volume", toggles: "Toggles", spaces: "Spaces", battery: "Battery", system: "System", photo: "Photo", notifs: "Notifs", forecast: "Forecast", apps: "Apps", mem: "Mem", board: "Board", shape: "Shape", term: "Term", console: "Console" })[d?.type] ?? (ios ? "I" + d.type.slice(1) : "")
     // зміна вигляду: картка плавно міняє форму, старий вміст від'їжджає, новий приїжджає з іншого боку
     property int dir: 1
     property bool up: false
@@ -57,8 +60,8 @@ Item {
     width: bw * k; height: bh * k
     // скло: шматок розмитої шпалери саме з цього місця
     ClippingRectangle {
-        anchors.fill: parent; radius: plate.radius; color: "transparent"; opacity: plate.opacity; visible: f.glass && f.frost && !f.bare
-        ShaderEffectSource { anchors.fill: parent; smooth: true; sourceItem: f.glass && !f.bare ? f.frost : null
+        anchors.fill: parent; radius: plate.radius; color: "transparent"; opacity: f.ios ? 1 : plate.opacity; visible: f.misty
+        ShaderEffectSource { anchors.fill: parent; smooth: true; sourceItem: f.misty ? f.frost : null
             readonly property real z_: f.frost?.shrink ?? 1
             sourceRect: Qt.rect(f.at.x / z_, f.at.y / z_, f.width / z_, f.height / z_) }
     }
@@ -66,9 +69,9 @@ Item {
         id: plate
         anchors.fill: parent; visible: opacity > 0; opacity: f.bare ? 0 : 1
         Behavior on opacity { enabled: f.smooth; NumberAnimation { duration: 260 } }
-        readonly property real plain: Math.max(20, Math.min(32, f.cfg.cardRadius)) * f.k
+        readonly property real plain: f.ios ? 40 * f.k : Math.max(20, Math.min(32, f.cfg.cardRadius)) * f.k
         radius: plain + (Math.min(width, height) / 2 - plain) * f.round
-        color: f.glass ? Qt.alpha(f.cfg.background, f.frost ? 0.5 : 0.62) : f.cfg.background; border { width: 1; color: Theme.fade(f.glass ? 0.2 : 0.1) }
+        color: f.glass ? Qt.alpha(f.cfg.background, Math.min(1, (f.cfg.widgetFill ?? 0.5) + (f.frost ? 0 : 0.12))) : f.cfg.background; border { width: 1; color: Theme.fade(f.glass ? 0.2 : 0.1) }
     }
     Loader {
         id: inner

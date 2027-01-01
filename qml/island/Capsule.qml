@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Shapes
@@ -19,13 +18,14 @@ Item {
     property var last: null
     onActChanged: {
         if (!act) return
+        if (act.ring) return
         last = act
         // кожне перемикання мови анімується заново
         // якщо острів ще згорнутий, чекаємо, поки розгорнеться, інакше анімацію не видно
         if (act.icon === "keys") { popWait.duration = live.opacity < 0.5 ? Math.round(cfg.animationMs * 0.5) : 0; pop.restart() }
     }
-    implicitWidth: act ? 360 : peek ? 500 : row.implicitWidth
-    height: act ? 48 : peek ? (hasTrack ? 196 : 134) + (shelfOpen ? 72 : 0) + (s.privacy.any ? 30 : 0) : 36
+    implicitWidth: act?.ring ? 430 : act ? 360 : peek ? 500 : row.implicitWidth
+    height: act?.ring ? 66 : act ? 48 : peek ? (hasTrack ? 196 : 134) + (shelfOpen ? 72 : 0) + (s.privacy.any ? 30 : 0) : 36
 
     // ── полиця для файлів ──
     property var shelf: []
@@ -146,24 +146,31 @@ Item {
         // робочі столи: активна крапка сама витягується в капсулу
         Item {
             id: ws
-            visible: c.cfg.islandSpaces !== false
+            visible: c.cfg.islandSpaces !== false && Wm.spaces
             // спецстоли (від'ємні id) і коротке null під час перемикання ігноруємо
             // кожен монітор показує свій стіл
-            readonly property int focused: (Screens.all.length > 1 ? Screens.spaceOf(Screens.seat)?.id : Hyprland.focusedWorkspace?.id) ?? 0
+            readonly property int focused: (Screens.all.length > 1 ? Screens.spaceOf(Screens.seat)?.id : Wm.focusedWorkspace?.id) ?? 0
             property int current: 1
             onFocusedChanged: if (focused > 0) current = focused
             Component.onCompleted: if (focused > 0) current = focused
-            readonly property int count: Math.max(c.cfg.workspaces, current)
+            readonly property int count: Wm.count(c.cfg.workspaces, current, Screens.seat?.name)
             anchors.verticalCenter: parent.verticalCenter
             // ширина стала, тому острів не "дихає" під час перемикання
             width: c.peek ? cells.implicitWidth : (count - 1) * 13 + 24; height: c.peek ? 24 : 16
+            Behavior on width { enabled: !c.peek && ws.ready; NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+            // стіл понад звичайні виростає з нуля, а зайвий спершу стискається і лише потім зникає
+            property bool ready: false
+            property int drawn: count
+            onCountChanged: if (count > drawn) drawn = count; else trim.restart()
+            Timer { id: trim; interval: 420; onTriggered: ws.drawn = ws.count }
+            Timer { running: true; interval: 600; onTriggered: ws.ready = true }
             Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Connections { target: c; function onPeekChanged() { if (c.peek) Hyprland.refreshToplevels() } }
+            Connections { target: c; function onPeekChanged() { if (c.peek) Wm.refreshToplevels() } }
 
             function go(n) { Screens.go(n, Screens.seat) }
             // колесо над крапками перемикає столи (поза ними, як і було, гучність)
             property real turned: 0
-            WheelHandler {
+            WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad;
                 onWheel: e => {
                     ws.turned += e.angleDelta.y
                     if (Math.abs(ws.turned) < 120) return
@@ -177,13 +184,13 @@ Item {
                 id: cells
                 height: parent.height
                 Repeater {
-                    model: ws.count
+                    model: ws.drawn
                     Item {
                         id: cell
                         required property int index
-                        readonly property bool active: ws.current === index + 1
-                        readonly property bool busy: Hyprland.workspaces.values.some(w => w.id === cell.index + 1)
-                        readonly property var space: Hyprland.workspaces.values.find(w => w.id === cell.index + 1) ?? null
+                        readonly property bool active: ws.current === index + 1 && (!Wm.loose || ws.focused > 0)
+                        readonly property var space: Wm.spacesOn(Screens.seat?.name).find(w => w.id === cell.index + 1) ?? null
+                        readonly property bool busy: space !== null && (Wm.hypr || space.toplevels.values.length > 0)
                         readonly property var wins: space?.toplevels?.values ?? []
                         readonly property bool iconic: c.peek && wins.length > 0
                         readonly property string appId: wins[0]?.wayland?.appId || wins[0]?.lastIpcObject?.class || ""
@@ -193,7 +200,11 @@ Item {
                             PauseAnimation { duration: cell.iconic ? cell.index * 40 : 0 }
                             NumberAnimation { duration: cell.iconic ? 380 : 220; easing.type: cell.iconic ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.8 }
                         } }
-                        width: (dot.width + 6) * (1 - m) + 26 * m; height: ws.height
+                        property bool born: !ws.ready
+                        Component.onCompleted: born = true
+                        property real grow: born && index < ws.count ? 1 : 0
+                        Behavior on grow { enabled: ws.ready; NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+                        width: ((dot.width + 6) * (1 - m) + 26 * m) * grow; height: ws.height; opacity: grow
                         // підсвітка активного столу
                         Rectangle {
                             anchors.centerIn: parent; width: 24; height: 24; radius: 8
@@ -275,8 +286,10 @@ Item {
             T { anchors.verticalCenter: parent.verticalCenter; text: c.s.temp; font { pixelSize: 14; bold: true } }
         }
 
+        LiveChip { show: Calls.talk !== "" && !c.peek; talk: true; since: Calls.since }
+        LiveChip { show: c.s.privacy.casting && c.cfg.evCast && !c.peek; since: c.s.privacy.castSince }
         Badge { show: c.s.muted && !c.peek; icon: "mute"; tint: "#ff6b61" }
-        Badge { show: (c.s.dnd || c.cfg.dnd === true) && !c.peek; icon: "moon" }
+        Badge { show: c.s.dnd && !c.peek; icon: "moon" }
         Badge { show: c.s.cpuTemp >= 80 && !c.peek; icon: "bolt"; label: c.s.cpuTemp + "°"; tint: "#ff9f43" }
         Badge { show: c.shelf.length > 0 && !c.peek; icon: "apps"; label: c.shelf.length }
         Badge {
@@ -361,7 +374,7 @@ Item {
                 Chip { icon: c.s.muted ? "mute" : "volume"; value: c.s.muted ? 0 : c.s.volume; num: c.s.volume; sub: c.s.muted ? L.t("Вимкнено") : L.t("Гучність"); tint: c.s.muted ? "#ff6b61" : c.cfg.color1
                     onClicked: if (c.s.sink?.audio) c.s.sink.audio.muted = !c.s.muted }
                 Chip { icon: "keys"; label: c.s.layout.startsWith("Uk") ? L.t("УКР") : c.s.layout.startsWith("En") ? "ENG" : c.s.layout.slice(0, 3); sub: L.t("Мова")
-                    onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) }
+                    onClicked: Wm.nextLayout() }
                 // на ноутбуці замість сповіщень заряд
                 Chip { visible: c.s.battery < 0; icon: "bell"; label: c.s.unread; sub: c.s.net
                     onClicked: { c.s.open = true } }
@@ -488,12 +501,13 @@ Item {
     Item {
         id: live
         anchors.fill: parent
-        opacity: c.act ? 1 : 0; visible: opacity > 0
+        opacity: c.act && !c.act.ring ? 1 : 0; visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 220 } }
         readonly property var d: c.last ?? ({ icon: "volume", text: "", right: "", progress: -1 })
         readonly property bool busy: d.progress > 1
         readonly property bool ring: c.cfg.progressStyle === "ring" && d.progress >= 0
-        readonly property real room: Math.max(0, width - rt.width - 54 - (d.stop ? 44 : 0))
+        readonly property real room: Math.max(0, width - rt.width - 54 - tail)
+        readonly property int tail: d.stop ? 44 : 0
 
         SequentialAnimation {
             id: pop
@@ -560,7 +574,7 @@ Item {
         Column {
             id: rt
             transform: Translate { id: slide }
-            anchors.right: parent.right; anchors.rightMargin: live.d.stop ? 44 : 0; anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right; anchors.rightMargin: live.tail; anchors.verticalCenter: parent.verticalCenter
             T { anchors.right: parent.right; text: live.d.right; font { pixelSize: 15; bold: true } }
             T { anchors.right: parent.right; visible: !!live.d.eta; text: live.d.eta ?? ""; font.pixelSize: 11; opacity: 0.6 }
         }
@@ -597,4 +611,5 @@ Item {
             }
         }
     }
+    CallCard { anchors.fill: parent; cfg: c.cfg; ring: c.act?.ring ?? null; on: !!c.act?.ring }
 }

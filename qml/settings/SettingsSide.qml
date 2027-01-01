@@ -48,6 +48,7 @@ Rectangle {
         Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "search"; opacity: 0.6 }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: field.forceActiveFocus() }
         TextInput {
+            font.family: Theme.face
             KeySound {}
             id: field
             x: 38; width: parent.width - 70; anchors.verticalCenter: parent.verticalCenter

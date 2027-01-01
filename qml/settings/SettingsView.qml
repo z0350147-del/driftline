@@ -24,11 +24,12 @@ Rectangle {
     readonly property var found: !query ? [] : options.filter(o => o.type !== "head" && [o.title, o.sub ?? "", SettingsKit.pages[o.p][1]].concat((o.choices ?? []).map(c => c[0])).some(t => String(t).toLowerCase().includes(query)))
     readonly property var counts: found.reduce((m, o) => { m[o.p] = (m[o.p] ?? 0) + 1; return m }, {})
     readonly property var presets: page === 12 && looksTab === 2 ? (cfg.presets ?? []).map((p, i) => ({ type: "saved", title: p.name, sub: p.data.matugen ? L.t("Кольори зі шпалери") : L.t("Свої кольори"), index: i, look: [p.data.wallpaper, p.data.background, p.data.color1, p.data.textColor] })) : []
-    readonly property var rows: found.length ? found : query || page === 0 || page === 16 || page === 17 || page === 22 || (page === 1 && wallTab === 0) || (page === 15 && dockTab === 1) || showLooks ? [] : options.filter(o => o.p === page).concat(presets.length ? [{ type: "head", title: L.t("Збережені") }] : [], presets)
+    readonly property var rows: found.length ? found : query || page === 0 || page === 16 || page === 17 || page === 22 || (page === 1 && wallTab === 0) || (page === 15 && dockTab === 1) || showLooks || showShared ? [] : SettingsKit.page(page, cfg).concat(presets.length ? [{ type: "head", title: L.t("Збережені") }] : [], presets)
     readonly property bool showThemes: rows.length === 0 && (query !== "" || page === 0)
     readonly property bool showAddons: query === "" && page === 22
     readonly property bool showWalls: query === "" && page === 1 && wallTab === 0
     readonly property bool showLooks: query === "" && page === 12 && looksTab < 2
+    readonly property bool showShared: query === "" && page === 12 && looksTab === 3
     property int looksTab: 0
     readonly property bool showPicker: query === "" && page === 15 && dockTab === 1
     readonly property bool showProfile: query === "" && page === 14
@@ -38,7 +39,7 @@ Rectangle {
     function light(t) { return parseInt(t[1].slice(0, 2), 16) > 128 }
     readonly property var shownThemes: themes.filter(t => (filter === 0 || (filter === 2) === light(t)) && t[0].toLowerCase().includes(query))
     readonly property bool showPreview: query === "" && [2, 3, 4, 7, 10, 15].indexOf(page) >= 0
-    readonly property int previewTall: page === 4 ? 254 : page === 10 ? 216 : 160      // меню й замок вищі за острів
+    readonly property int previewTall: page === 4 ? 254 : page === 10 ? 230 : 160      // меню й замок вищі за острів
     readonly property int bodyY: showPreview ? 70 + previewTall : page === 20 && query === "" ? 64 + cursors.tall : 56
     function reset() { side.text = "" }
     property int aim: -1            // куди йдемо, поки стара сторінка гасне
@@ -107,7 +108,7 @@ Rectangle {
         Row {
             anchors.right: parent.right; y: 2; spacing: 8
             Segment { tall: 30; visible: view.page === 1 && !view.query; cfg: view.cfg; value: view.wallTab; onPicked: v => view.wallTab = v; model: [[L.t("Галерея"), 0], [L.t("Переходи"), 1]] }
-            Segment { tall: 30; visible: view.page === 12 && !view.query; cfg: view.cfg; value: view.looksTab; onPicked: v => view.looksTab = v; model: [[L.t("Робочий стіл"), 0], [L.t("Екран блокування"), 1], [L.t("Збережені"), 2]] }
+            Segment { tall: 30; visible: view.page === 12 && !view.query; cfg: view.cfg; value: view.looksTab; onPicked: v => { view.looksTab = v; if (v === 3) view.changed("_link", Shared.site) } model: [[L.t("Робочий стіл"), 0], [L.t("Екран блокування"), 1], [L.t("Збережені"), 2], [L.t("Спільнота"), 3]] }
             Segment { tall: 30; visible: view.page === 15 && !view.query; cfg: view.cfg; value: view.dockTab; onPicked: v => view.dockTab = v; model: [[L.t("Вигляд"), 0], [L.t("Програми"), 1]] }
             Segment { tall: 30; visible: view.page === 0 && !view.query; cfg: view.cfg; value: view.filter; onPicked: v => view.filter = v; model: [[L.t("Усі"), 0], [L.t("Темні"), 1], [L.t("Світлі"), 2]] }
             Rectangle {
@@ -141,20 +142,40 @@ Rectangle {
             // список перебудовується лише коли справді змінились пункти, а не значення
             property string sig: JSON.stringify(view.rows)
             property var steady: []
-            onSigChanged: renew()
+            property string place       // сторінка чи пошук, для яких складено список
+            readonly property string here: view.query + "/" + view.page + "/" + view.looksTab
+            function uid(o) { return o.type + "/" + o.p + "/" + (o.key ?? "") + "/" + (o.index ?? "") + "/" + o.title }
+            onSigChanged: if (place !== here || bricks.count < steady.length || !fold()) renew()
+            property var book: ({})     // пункт за його uid
+            function learn(l) { const b = Object.assign({}, book); for (const o of l) b[uid(o)] = o; book = b }
+            Timer { id: glide; interval: 420 }
+            // увімкнули чи вимкнули щось, і підлеглі пункти з'являються або зникають, а решта лишається на місці
+            function fold() {
+                const now = view.rows, want = now.map(uid), had = steady.map(uid)
+                if (want.join() === had.join()) { learn(now); steady = now; return true }
+                const keep = had.filter(x => want.indexOf(x) >= 0)
+                if (!keep.length || want.filter(x => had.indexOf(x) >= 0).join() !== keep.join()) return false
+                glide.restart(); learn(now)
+                for (let i = had.length - 1; i >= 0; i--) if (want.indexOf(had[i]) < 0) { bricks.remove(i); had.splice(i, 1) }
+                for (let i = 0; i < want.length; i++) if (had[i] !== want[i]) { had.splice(i, 0, want[i]); bricks.insert(i, { u: want[i] }) }
+                steady = now
+                return true
+            }
             Component.onCompleted: renew()
             // по кілька рядків за кадр: уся сторінка разом зупиняла рух на десяту секунди
-            function renew() { bricks.clear(); steady = view.rows; contentY = 0; lay() }
-            function lay() { for (let i = 0; i < 2 && bricks.count < steady.length; i++) bricks.append({}) }
-            ListModel { id: bricks; dynamicRoles: true }
+            function renew() { bricks.clear(); place = here; book = {}; steady = view.rows; learn(steady); contentY = 0; lay() }
+            function lay() { for (let i = 0; i < 2 && bricks.count < steady.length; i++) bricks.append({ u: uid(steady[bricks.count]) }) }
+            ListModel { id: bricks }
             FrameAnimation { running: bricks.count < list.steady.length; onTriggered: list.lay() }
             Column {
                 id: col
                 y: list.steady[0]?.type === "head" ? -2 : 10; width: 808; spacing: 2
+                move: Transition { enabled: glide.running; NumberAnimation { property: "y"; duration: 300; easing.type: Easing.OutCubic } }
                 Repeater {
                     model: bricks
                     SettingRow {
-                        readonly property var row: list.steady[index] ?? ({})
+                        required property string u
+                        readonly property var row: list.book[u] ?? ({})
                         cfg: view.cfg; o: row
                         first: index === 0 || list.steady[index - 1]?.type === "head"
                         last: index === list.steady.length - 1 || list.steady[index + 1]?.type === "head"
@@ -166,6 +187,7 @@ Rectangle {
         }
 
         CursorPage { id: cursors; y: 56; width: 808; visible: view.query === "" && view.page === 20; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
+        Loader { active: view.showShared; y: view.bodyY; width: 808; height: parent.height - y; sourceComponent: SharedPage { cfg: view.cfg; desk: view.desk; onChanged: (k, v) => view.changed(k, v) } }
         LooksPage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showLooks; cfg: view.cfg; desk: view.desk; lock: view.looksTab === 1; onChanged: (k, v) => view.changed(k, v) }
         BindsView { id: binds; onLeave: view.closeRequested(); y: view.bodyY; width: 808; height: parent.height - y; cfg: view.cfg; visible: view.page === 13 && view.query === "" }
         DockPicker { id: picker; y: view.bodyY; width: 808; height: parent.height - y; visible: view.showPicker; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }

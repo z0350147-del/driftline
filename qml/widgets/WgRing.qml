@@ -9,6 +9,7 @@ Item {
     property real thick: 10
     property real inset: 0
     property color tint
+    property color track: Theme.fade(0.1)
     property real calm: 0          // менші за це зміни показуємо одразу, без анімації
     property bool live: true
     property bool ready: false
@@ -23,7 +24,7 @@ Item {
     Shape {
         anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: "transparent"; strokeWidth: r.thick; strokeColor: Theme.fade(0.1)
+            fillColor: "transparent"; strokeWidth: r.thick; strokeColor: r.track
             PathAngleArc { centerX: r.width / 2; centerY: r.height / 2; radiusX: r.width / 2 - r.inset - r.thick / 2; radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
         }
         ShapePath {

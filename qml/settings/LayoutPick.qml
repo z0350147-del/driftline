@@ -18,7 +18,7 @@ Item {
             .sort((x, y) => (x.v ? 1 : 0) - (y.v ? 1 : 0)).slice(0, 6)
     }
     readonly property bool odd: list.length > 0 && blind.indexOf(list[0].l) >= 0 && !/latin/.test(list[0].v)
-    readonly property int tall: 62 + list.length * 46 + (odd ? 28 : 0) + 50 + found.length * 46 + 90
+    readonly property int tall: 62 + list.length * 46 + (odd ? 28 : 0) + 50 + found.length * 46 + (list.length > 1 || own ? 90 : 12)
     width: 776; height: tall
 
     // як мова зветься сама в себе: щоб знаходилось і так
@@ -32,7 +32,9 @@ Item {
     function title(x) { const t = all.find(y => y.l === x.l && y.v === x.v)?.name ?? x.l + (x.v ? " " + x.v : ""), h = (home[x.l] ?? "").split(" ")[0]; return h && !x.v && !t.startsWith(h) ? h + "  ·  " + t : t }
 
     FileView {
-        path: "/usr/share/X11/xkb/rules/evdev.lst"; printErrors: false
+        id: rules; path: "/usr/share/X11/xkb/rules/evdev.lst"; printErrors: false
+        // у NixOS загальних тек /usr/share нема, цей список лежить тут
+        onLoadFailed: if (path.toString().indexOf("/usr/share") >= 0) path = "/run/current-system/sw/share/X11/xkb/rules/evdev.lst"
         onLoaded: {
             const r = []; let part = ""
             for (const s of text().split("\n")) {
@@ -46,7 +48,7 @@ Item {
     }
     Process {
         id: ask
-        running: true; command: ["hyprctl", "-j", "devices"]
+        running: true; command: Wm.ctl.concat(["-j", "devices"])
         stdout: StdioCollector { onStreamFinished: try {
             const ks = JSON.parse(text).keyboards, k = ks.find(x => x.main) ?? ks[0], v = (k.variant ?? "").split(",")
             p.list = (k.layout || "us").split(",").map((l, i) => ({ l: l.trim(), v: (v[i] ?? "").trim() }))
@@ -55,7 +57,7 @@ Item {
         } catch (e) {} }
     }
     FileView { id: store; path: Quickshell.shellPath("kb.lua"); blockLoading: true; printErrors: false; onLoaded: p.own = /kb_layout/.test(text()); onSaved: reload.restart() }
-    Timer { id: reload; interval: 200; onTriggered: { Quickshell.execDetached(["hyprctl", "reload"]); again.restart() } }
+    Timer { id: reload; interval: 200; onTriggered: { Wm.reload(); again.restart() } }
     Timer { id: again; interval: 900; onTriggered: ask.running = true }
     function save() {
         if (list.length > 1 && !flip) flip = "grp:alt_shift_toggle"
@@ -89,6 +91,7 @@ Item {
         Rectangle {
             width: 776; height: 42; radius: 14; color: Theme.fade(field.activeFocus ? 0.14 : 0.05)
             TextInput {
+                font.family: Theme.face
                 KeySound {}
                 id: field
                 anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
@@ -110,13 +113,13 @@ Item {
             }
         }
         Item {
-            width: 776; height: 84
+            visible: p.list.length > 1 || p.own; width: 776; height: 84
             T { y: 12; text: p.list.length > 1 ? L.t("Чим перемикати") : ""; opacity: 0.65; font.pixelSize: 12 }
             Row {
                 visible: p.list.length > 1; y: 36; spacing: 6
                 Repeater { model: p.flips; Btn { required property var modelData; cfg: p.cfg; on: p.flip === modelData[0]; label: modelData[1]; onClicked: { p.flip = modelData[0]; p.save() } } }
             }
-            Btn { visible: p.own; cfg: p.cfg; anchors.right: parent.right; y: 36; label: L.t("Як у конфігу Hyprland"); onClicked: { p.own = false; store.setText("\n") } }
+            Btn { visible: p.own; cfg: p.cfg; anchors.right: parent.right; y: 36; label: L.t("Як у конфігу Hyprland").replace("Hyprland", Wm.title); onClicked: { p.own = false; store.setText("\n") } }
         }
     }
 }

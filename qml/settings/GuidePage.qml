@@ -10,11 +10,30 @@ Item {
     property int at: -1             // -1 зміст, далі розділи, останній: усі клавіші
     property int dir: 1
     signal changed(string key, var value)
-    readonly property var list: GuideKit.chapters.map(c => Object.assign({}, c, { rows: c.rows.filter(r => !r.own || known[r.own]) }))
+    readonly property var list: GuideKit.chapters.map(c => {
+        // вікнами й столами інший менеджер вікон керує по-своєму: показуємо його справжні клавіші
+        const mine = !Wm.hypr && (c.scene === "windows" || c.scene === "spaces") ? real(c.scene === "windows") : null
+        return Object.assign({}, c, mine ? { rows: mine, tip: c.scene === "windows" ? ways[Wm.kind] ?? "" : Wm.loose ? L.t("Закладка це місце на полотні. Крапки на острові показують, біля якої ти зараз.") : c.tip, sub: Wm.loose && c.scene === "spaces" ? L.t("Закладки на полотні") : c.sub }
+            : { rows: c.rows.filter(r => (!r.own || known[r.own]) && (Wm.hypr || !r.wm || known[r.wm])) })
+    })
+    readonly property var ways: ({ niri: L.t("Вікна стоять стрічкою вбік, і нове не стискає старих. Гортай її, як довгий аркуш."), sway: L.t("Вікна самі діляться екраном. Напрям поділу можна міняти."), driftwm: L.t("Вікна лежать на безмежному полотні. Рухайся ним, як картою.") })
+    property var binds: []
+    function real(windows) {
+        const kinds = windows ? [["focus", L.t("Перейти до сусіднього")], ["close", L.t("Закрити вікно")], ["float", L.t("Вільне вікно")], ["fullscreen", L.t("На весь екран")], ["move", L.t("Переставити")], ["resize", L.t("Розмір з клавіатури")]]
+            : [["workspace", L.t("Перейти на стіл")], ["send", L.t("Перенести вікно на стіл")]]
+        const arrows = ["focus", "move", "resize"], r = []
+        for (const [kind, name] of kinds) {
+            const some = binds.filter(x => x.dispatcher === kind), b = (arrows.indexOf(kind) >= 0 ? some.find(x => x.key.toLowerCase() === "left") : windows ? null : some.find(x => x.key === "1")) ?? some[0]
+            if (!b) continue
+            const mods = [[64, "SUPER"], [8, "ALT"], [4, "CTRL"], [1, "SHIFT"]].filter(m => b.modmask & m[0]).map(m => m[1]), key = b.key.toLowerCase() === "left" ? "← ↑ ↓ →" : b.key === "1" && !windows ? (Wm.loose ? "1 … 4" : "1 … 9") : b.key.length === 1 ? b.key.toUpperCase() : b.key
+            r.push({ k: mods.concat(key).join(" + "), t: name, d: "" })
+        }
+        return r
+    }
     property var known: ({})
     Process {
-        running: p.visible; command: ["hyprctl", "binds", "-j"]
-        stdout: StdioCollector { onStreamFinished: try { const k = {}; for (const x of JSON.parse(text)) k[x.modmask + "|" + x.key.toLowerCase() + "|" + x.dispatcher.replace(/^.*\(|\)$/g, "")] = true; p.known = k } catch (e) {} }
+        running: p.visible; command: Wm.ctl.concat(["binds", "-j"])
+        stdout: StdioCollector { onStreamFinished: try { const k = {}; p.binds = JSON.parse(text); for (const x of p.binds) k[x.modmask + "|" + x.key.toLowerCase() + "|" + x.dispatcher.replace(/^.*\(|\)$/g, "")] = true; p.known = k } catch (e) {} }
     }
     readonly property var ch: at >= 0 && at < list.length ? list[at] : null
     readonly property bool all: at === list.length

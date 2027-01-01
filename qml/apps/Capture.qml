@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import qs.qml.core
@@ -25,14 +24,14 @@ Scope {
     // ── відкрити: спершу застиглий кадр і список вікон, потім вікно ──
     function start(isVideo, fast) {
         if (locker.locked) { if (!isVideo) full(); return }
-        if (up || grab.running || count.left > 0) return
+        if (up || pane.up || grab.running || count.left > 0) return
         if (isVideo && tools.recording) { tools.stop(); return }
         video = isVideo; quick = fast ?? ""; aim()
         const seen = card.open; card.open = false
-        grab.command = ["sh", "-c", `sleep $1; grim -o "$2" -t ppm "$3" && hyprctl -j clients && echo "@@" && hyprctl -j monitors`, "sh", seen ? "0.45" : "0.02", screen.name, still]
+        grab.command = ["sh", "-c", `sleep $1; grim -o "$2" -t ppm "$3" && shift 3 && "$@" -j clients && echo "@@" && "$@" -j monitors`, "sh", seen ? "0.45" : "0.02", screen.name, still].concat(Wm.ctl)
         grab.running = true
     }
-    function aim() { screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] }
+    function aim() { screen = Quickshell.screens.find(s => s.name === Wm.focusedMonitor?.name) ?? Quickshell.screens[0] }
     Process {
         id: grab
         stdout: StdioCollector { onStreamFinished: {
@@ -117,8 +116,8 @@ Scope {
               copy) wl-copy -t image/png < "$tmp" >/dev/null 2>&1; echo copied;;
               edit) echo "edit $tmp";;
               text) l=$(tesseract --list-langs 2>/dev/null | grep -xE 'ukr|eng|deu|spa|pol' | paste -sd+)
-                    x=$(magick "$tmp" -resize "$7" png:- | tesseract - - -l "\${l:-eng}" 2>/dev/null)
-                    [ -n "$(printf %s "$x" | tr -d '[:space:]')" ] || { echo none; exit; }
+                    x=$(magick "$tmp" -resize "$7" "$run/driftline-text.png" && tesseract "$run/driftline-text.png" - -l "\${l:-eng}" 2>/dev/null)
+                    rm -f "$run/driftline-text.png"; [ -n "$(printf %s "$x" | tr -d '[:space:]')" ] || { echo none; exit; }
                     printf %s "$x" | wl-copy >/dev/null 2>&1; echo text;;
             esac`, "sh", j.action, still, geo, dir, live ? "live" : "still", screen.name, j.w * j.h * k * k > 700000 ? "100%" : "200%", Dirs.pics]
         if (j.action === "text") tools.told("text", L.t("Читаю текст"), "…")
@@ -144,17 +143,31 @@ Scope {
     function full() {
         const shut = locker.locked
         if (up && !shut || maker.running || after.running) return
-        aim(); job = { action: "save", x: 0, y: 0, w: screen.width, h: screen.height }; ratio = (Hyprland.focusedMonitor?.scale ?? 1) * Screens.of(screen)
+        aim(); job = { action: "save", x: 0, y: 0, w: screen.width, h: screen.height }; ratio = (Wm.focusedMonitor?.scale ?? 1) * Screens.of(screen)
         const seen = card.open; card.open = false; ready = false; waiting = false
         // показаний пароль у знімок не потрапляє
         const bare = shut && locker.peek; if (bare) locker.peek = false
         if (seen || bare) after.start(); else run(true)
     }
     function show() { waiting = false; card.d = made; card.open = true; card.again() }
-    // малювати на знімку: satty сам копіює й зберігає
-    function draw(from, to) {
-        const d = Dirs.pics + "/Screenshots"
-        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$2"; satty -f "$1" -o "${3:-$2/$(date +%F_%H-%M-%S).png}" --copy-command "wl-copy -t image/png" --early-exit', "sh", from, d, to])
+    // ── малювати на знімку ──
+    function draw(from, to) { if (!locker.locked) { pane.up = true; Qt.callLater(() => studio.begin(from, to)) } }
+    PanelWindow {
+        id: pane
+        property bool up: false
+        screen: cap.screen; visible: up
+        onBackingWindowVisibleChanged: if (!backingWindowVisible && up) { studio.shown = false; up = false }
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusiveZone: Screens.over; color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.namespace: "driftline-capture"
+        WlrLayershell.keyboardFocus: up && studio.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        ShotEditor {
+            id: studio
+            anchors.fill: parent; cfg: cap.cfg; dpr: cap.ratio; focus: true
+            onClosed: pane.up = false
+            onFailed: cap.tools.told("shot", L.t("Не вдалося зберегти"), "✕")
+            onDone: (file, kept, w, h) => { cap.made = { file: file, thumb: cap.dir + "/driftline-drawn.png", text: kept ? L.t("Збережено") : L.t("Скопійовано"), video: false, w: w, h: h, at: Date.now() }; cap.show() }
+        }
     }
     // ── запис скінчився ──
     Connections { target: cap.tools; function onRecorded(file) { cap.ring = Qt.rect(0, 0, 0, 0); film.file = file; film.running = true } }

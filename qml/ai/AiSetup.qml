@@ -61,6 +61,7 @@ Rectangle {
                 width: 440; height: 46; radius: 23; color: Theme.fade(key.activeFocus ? 0.12 : 0.07); border { width: key.activeFocus ? 2 : 0; color: p.cfg.color1 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: key.forceActiveFocus() }
                 TextInput {
+                    font.family: Theme.face
                     KeySound {}
                     id: key
                     anchors { fill: parent; leftMargin: 18; rightMargin: 18 } verticalAlignment: TextInput.AlignVCenter; clip: true; echoMode: TextInput.Password; color: Theme.text; font.pixelSize: 14

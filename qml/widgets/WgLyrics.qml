@@ -88,7 +88,7 @@ Item {
         ClippingRectangle {
             x: 14; y: 14; width: 142; height: 142; radius: 24; color: Theme.fade(0.12)
             Icon { anchors.centerIn: parent; width: 46; height: 46; name: "note"; opacity: 0.6 }
-            Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 300; source: v.p?.trackArtUrl ?? "" }
+            Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 800; mipmap: true; source: v.p?.trackArtUrl ?? "" }
         }
         T { x: 174; y: 18; width: 248; maximumLineCount: 1; text: Song.title(v.p) || L.t("Музика"); opacity: 0.6; font.pixelSize: 12 }
         Verse { visible: v.found; x: 174; y: 38; width: 248; height: 82; size: 22; rows: 3; ink: v.kit?.synced ? v.accent : Theme.text; text: v.look === "cover" ? v.line(v.row) || "♪" : "" }

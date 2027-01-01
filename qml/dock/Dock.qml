@@ -11,6 +11,8 @@ PanelWindow {
     id: dock
     property var cfg
     property bool wait: false       // чекає кінця заставки
+    property int under: 46          // де закінчується острів: розгорнутий він вищий
+    property bool near: false       // курсор на острові: дорогою до доку згори він не ховається
     property bool second: false     // на іншому моніторі: без фонових програм, їхня шторка одна
     readonly property bool tray: cfg.dockTray && !second
     property color skin: "#000000"
@@ -21,7 +23,16 @@ PanelWindow {
     readonly property bool vertical: pos === "left" || pos === "right"
     readonly property bool top: pos === "top"
     // зверху док стає під островом
-    readonly property int gap: (top && !cfg.dockAlways ? 50 : 0) + cfg.dockGap
+    readonly property bool sunk: top && !cfg.dockAlways
+    // поки док видно, він може лише опускатися: інакше тікав би з-під курсора, коли острів згортається
+    property int low: 50
+    function settle() { const w = Math.max(50, under + 4); if (!shown) low = w; else if (w > low) low = w }
+    onUnderChanged: settle()
+    onShownChanged: if (shown) settle(); else raise.restart()
+    Timer { id: raise; interval: 500; onTriggered: if (!dock.shown) dock.low = 50 }
+    property real floor: low
+    Behavior on floor { enabled: dock.shown; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    readonly property real gap: (sunk ? floor : 0) + cfg.dockGap
     readonly property int icon: cfg.dockSize
     readonly property int slot: icon + cfg.dockSpacing
     readonly property int extraSlot: tray ? 1 : 0
@@ -55,7 +66,7 @@ PanelWindow {
     property bool confirmKill: false
     readonly property var menuEntry: menuKey ? lib.entryFor(menuKey) : null
     readonly property var menuWins: ToplevelManager.toplevels.values.filter(t => windowKey(t) === menuKey)
-    function openMenu(key, at) { Hyprland.refreshToplevels(); confirmKill = false; menuKey = key; menuAt = at; menuOpen = true }
+    function openMenu(key, at) { Wm.refreshToplevels(); confirmKill = false; menuKey = key; menuAt = at; menuOpen = true }
     function act(id) {
         const e = menuEntry, wins = menuWins
         if (id === "open") { if (wins.length) wins[0].activate(); else Screens.open(e) }
@@ -67,7 +78,7 @@ PanelWindow {
         else if (id === "settings") settingsRequested()
         else if (id === "kill") {
             if (!confirmKill) { confirmKill = true; return }
-            const pids = Hyprland.toplevels.values.filter(h => wins.indexOf(h.wayland) >= 0).map(h => String(h.lastIpcObject?.pid ?? "")).filter(p => Number(p) > 1)
+            const pids = Wm.toplevels.values.filter(h => wins.indexOf(h.wayland) >= 0).map(h => String(h.lastIpcObject?.pid ?? "")).filter(p => Number(p) > 1)
             // піднімаємось до головного процесу програми, тоді завершуємо його з усіма дочірніми
             const sh = 'cls=$(echo "$1" | tr A-Z a-z); shift; tree() { for c in $(pgrep -P "$1"); do tree "$c"; done; echo "$1"; }; all=""; for p in "$@"; do while :; do q=$(ps -o ppid= -p "$p" | tr -d " "); [ "${q:-1}" -gt 1 ] || break; n=$(cat /proc/$q/comm); [ "$n" = "$(cat /proc/$p/comm)" ] || [ "$n" = "$cls" ] || break; p=$q; done; all="$all $(tree $p)"; done; kill $all 2>/dev/null; sleep 2; kill -9 $all 2>/dev/null'
             if (pids.length) Quickshell.execDetached(["sh", "-c", sh, "sh", wins[0].appId].concat(pids))
@@ -110,6 +121,7 @@ PanelWindow {
     // розмиття фону: правило Hyprland, створюється і вмикається на льоту
     WlrLayershell.namespace: "driftline-dock"
     function applyBlur() {
+        if (!Wm.hypr) return
         const on = cfg.dockBlur ? "true" : "false"
         blur.command = ["hyprctl", "eval", "if not driftline_dock_blur then driftline_dock_blur = hl.layer_rule({ name = 'driftline-dock-blur', match = { namespace = 'driftline-dock' }, blur = true, ignore_alpha = 0.28 }) end driftline_dock_blur:set_enabled(" + on + ")"]
         blur.running = true
@@ -117,18 +129,20 @@ PanelWindow {
     Process { id: blur }
     readonly property bool wantBlur: cfg.dockBlur
     onWantBlurChanged: applyBlur()
-    Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "configreloaded") dock.applyBlur() } }
+    Connections { target: Wm; function onReloaded() { dock.applyBlur() } }
     anchors { top: dock.top; bottom: dock.pos === "bottom"; left: dock.pos === "left"; right: dock.pos === "right" }
-    implicitWidth: vertical ? thick + 260 : len + 300
-    implicitHeight: vertical ? len + 260 : thick + gap + 250
-    exclusionMode: cfg.dockAlways ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: cfg.dockAlways ? thick + cfg.dockGap + 2 : 0
+    implicitWidth: vertical ? thick + 260 : Math.max(len + 300, 560)
+    implicitHeight: vertical ? len + 260 : thick + (sunk ? 290 : 0) + cfg.dockGap + 250
+    // схований док стоїть від самого краю, не зважаючи на місце острова: інакше смужка, що ловить мишку, опинилась би під ним
+    exclusiveZone: cfg.dockAlways ? thick + cfg.dockGap + 2 : Screens.over
     color: "transparent"
     // поки док схований, мишку ловить лише смужка 3 px біля краю
     mask: Region { item: hit; Region { item: edge } Region { item: menuHit } }
 
-    // клік деінде (стіл, вікно) закриває меню
-    HyprlandFocusGrab { windows: [dock]; active: dock.menuOpen; onCleared: dock.menuOpen = false }
+    // клік деінде (стіл, вікно) закриває меню. Поза Hyprland його ловить прозоре вікно під панеллю
+    WlrLayershell.layer: !Wm.hypr && menuOpen ? WlrLayer.Overlay : WlrLayer.Top
+    Loader { active: !Wm.hypr && dock.menuOpen; sourceComponent: Veil { screen: dock.screen; onHit: dock.menuOpen = false } }
+    HyprlandFocusGrab { windows: [dock]; active: Wm.hypr && dock.menuOpen; onCleared: dock.menuOpen = false }
 
     Timer { id: show; interval: 90; onTriggered: dock.hovering = true }
     Timer { id: hide; interval: dock.cfg.dockDelay; onTriggered: dock.hovering = false }
@@ -142,7 +156,9 @@ PanelWindow {
         y: dock.vertical ? (parent.height - height) / 2 : dock.top ? (dock.shown ? dock.gap - 6 : 0) : parent.height - height
     }
     // верхня смужка лишається біля краю, поки курсор іде повз острів
-    Item { id: edge; width: dock.top ? hit.width : 0; height: dock.top ? 3 : 0; x: hit.x }
+    Item { id: edge; width: dock.top ? Math.max(hit.width, 560) : 0; height: dock.top ? 3 : 0; x: (parent.width - width) / 2 }
+
+    onNearChanged: if (top && !cfg.dockAlways) { if (near) hide.stop(); else if (!mouse.hovered) { show.stop(); hide.restart() } }
 
     Item {
         anchors.fill: parent
@@ -150,7 +166,7 @@ PanelWindow {
             id: mouse
             onHoveredChanged: {
                 if (hovered) { hide.stop(); show.restart() }
-                else { show.stop(); hide.restart() }
+                else if (!(dock.top && dock.near)) { show.stop(); hide.restart() }
             }
         }
         readonly property real along: dock.vertical ? mouse.point.position.y : mouse.point.position.x

@@ -151,7 +151,7 @@ Row {
             Column {
                 y: 4
                 Repeater {
-                    model: w.daily ? w.daily.time : []
+                    model: w.daily ? w.daily.time.slice(0, 6) : []
                     Item {
                         id: day
                         required property string modelData

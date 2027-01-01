@@ -45,7 +45,7 @@ Item {
     }
     // те саме, що «Великий день», але стовпчиком і притиснуте до лівого краю
     Item {
-        visible: v.look === "left"; anchors.fill: parent
+        visible: v.look === "left"; anchors { fill: parent; leftMargin: v.d?.bare === true ? 0 : 48; rightMargin: v.d?.bare === true ? 0 : 32 }
         Rectangle { y: 8; width: big3.width + 44; height: 58; radius: 29; color: v.accent
             WgRoll { id: big3; anchors.centerIn: parent; text: v.hm; size: 30; weight: 700; family: Theme.display; color: Theme.bg } }
         T { y: 78; width: parent.width; height: 132; verticalAlignment: Text.AlignVCenter; text: v.cap(v.uk.toString(v.s.now, "dddd")); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 40; font { family: Theme.display; pixelSize: 104; weight: 800 } }

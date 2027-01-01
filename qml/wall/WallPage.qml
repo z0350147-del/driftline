@@ -10,7 +10,7 @@ Item {
     signal changed(string key, var value)
     readonly property string dir: cfg.wallpaperDir || Thumbs.walls
     property bool loved: false
-    onVisibleChanged: if (visible) { Thumbs.warm(dir); Favs.check(dir) }
+    onVisibleChanged: if (visible) { Thumbs.warm(dir); Favs.check(dir); Addons.lookWalls(dir) }
     Row {
         id: top
         spacing: 8
@@ -22,8 +22,9 @@ Item {
             if (l.length) w.changed("_setwall", l[Math.floor(Math.random() * l.length)])
         } }
         Btn { anchors.verticalCenter: parent.verticalCenter; cfg: w.cfg; icon: "folder"; label: L.t("Відкрити теку"); onClicked: w.changed("_wallFolder", true) }
+        Btn { visible: Addons.walls === "new" || Addons.wallBusy; anchors.verticalCenter: parent.verticalCenter; cfg: w.cfg; icon: "down"; on: !Addons.wallBusy; label: Addons.wallBusy ? L.t("Завантажую…") : Addons.wallBad ? L.t("Не вийшло, ще раз") : L.t("30 шпалер, 41 МБ"); onClicked: Addons.getWalls() }
     }
-    T { x: top.width + 12; width: 808 - x; height: 42; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; opacity: 0.55; text: Thumbs.left > 0 ? L.t("Готую мініатюри, лишилось ") + Thumbs.left : grid.count + L.t(" картинок") }
+    T { x: top.width + 12; width: Math.max(0, 808 - x); visible: width > 60; height: 42; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; opacity: 0.55; text: Thumbs.left > 0 ? L.t("Готую мініатюри, лишилось ") + Thumbs.left : grid.count + L.t(" картинок") }
     Pics { id: files; dir: w.dir }
     ScriptModel { id: favs; values: Favs.list }
     T { anchors.centerIn: parent; visible: grid.count === 0; text: w.loved ? L.t("Наведи на шпалеру й натисни серце") : L.t("Поклади картинки в ") + w.dir; opacity: 0.6 }

@@ -43,6 +43,7 @@ Item {
         border { width: ti.activeFocus ? 2 : 0; color: p.cfg.color1 }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: ti.forceActiveFocus() }
         TextInput {
+            font.family: Theme.face
             KeySound {}
             id: ti
             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14

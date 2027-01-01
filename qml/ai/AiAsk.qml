@@ -13,11 +13,13 @@ Rectangle {
         "delete": ["trash", L.t("Видалити"), L.t("Повернути можна буде під відповіддю."), L.t("усі видалення")], move: ["folder", L.t("Перенести"), "", L.t("усі перенесення")],
         run: ["bolt", L.t("Виконати команду"), L.t("Команда може все, що можеш ти, і кнопка «Повернути» її не скасує."), L.t("усі команди")],
         click: ["cursor", L.t("Клацнути"), L.t("Курсор на екрані показує, куди саме."), L.t("миша й клавіатура")],
+        cursor: ["cursor", L.t("Поворухнути курсором"), L.t("Курсор на екрані показує, куди саме."), L.t("миша й клавіатура")],
         scroll: ["cursor", L.t("Прогорнути"), L.t("Курсор на екрані показує, куди саме."), L.t("миша й клавіатура")],
         type: ["keys", L.t("Надрукувати"), L.t("Текст піде в активне вікно."), L.t("миша й клавіатура")],
         keys: ["keys", L.t("Натиснути клавіші"), L.t("Клавіші підуть в активне вікно."), L.t("миша й клавіатура")],
         close: ["window", L.t("Закрити вікно"), "", L.t("вікна й програми")], window: ["grid", L.t("Змінити вікно"), "", L.t("вікна й програми")],
         app: ["apps", L.t("Відкрити програму"), "", L.t("вікна й програми")], link: ["globe", L.t("Відкрити сторінку"), "", L.t("вікна й програми")],
+        page: ["globe", L.t("Прочитати сторінку"), L.t("Сайт побачить звичайне відвідування."), L.t("вікна й програми")], download: ["down", L.t("Завантажити з інтернету"), L.t("Файл ляже в теку, сам не відкриється."), L.t("вікна й програми")],
         media: ["note", L.t("Керувати музикою"), "", L.t("вікна й програми")], sound: ["volume", L.t("Змінити звук чи яскравість"), "", L.t("вікна й програми")],
         panel: ["island", L.t("Скористатись панеллю"), "", L.t("вікна й програми")], remind: ["bell", L.t("Поставити нагадування"), "", L.t("вікна й програми")],
         settings: ["desk", L.t("Змінити налаштування"), "", L.t("зміни налаштувань")],
@@ -49,7 +51,7 @@ Rectangle {
         visible: c.lines.length > 0
         x: 12; y: 42; width: c.width - 24; height: Math.max(22, Math.min(150, contentHeight)); clip: true; boundsBehavior: Flickable.StopAtBounds
         model: c.lines
-        WheelHandler { onWheel: e => list.contentY = Math.max(list.originY, Math.min(list.originY + Math.max(0, list.contentHeight - list.height), list.contentY - e.angleDelta.y * 0.6)) }
+        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => list.contentY = Math.max(list.originY, Math.min(list.originY + Math.max(0, list.contentHeight - list.height), list.contentY - e.angleDelta.y * 0.6)) }
         delegate: Rectangle {
             id: row
             required property var modelData

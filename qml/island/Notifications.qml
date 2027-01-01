@@ -14,9 +14,12 @@ Scope {
     signal received(var note)
     property real islandWidth: 260
     readonly property string pos: opts.notifPos
-    readonly property bool docked: pos === "island"
-    // бік екрана: сторона сповіщень або сторона острова
-    readonly property string side: docked ? opts.islandPos : pos
+    // гра чи програма на весь екран: острова не видно
+    property bool full: false
+    readonly property bool docked: full || pos === "island"
+    // звідки виповзає крапля: з острова, а на весь екран з-за верхнього краю, там, де був би острів
+    readonly property real lipWidth: Math.min(island.width, 300)
+    readonly property rect source: full ? Qt.rect(island.x + (island.width - lipWidth) / 2, -40, lipWidth, 40) : island
 
     property string layout: ""
     // картка, у якій зараз пишуть відповідь
@@ -28,10 +31,15 @@ Scope {
         actionsSupported: true
         imageSupported: true
         onNotification: n => {
-            if (!n.transient) root.received({ app: n.appName || L.t("Інше"), icon: n.appIcon || n.desktopEntry || "", text: n.summary, desk: n.desktopEntry || "", body: n.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 200), at: Date.now() }); n.tracked = !root.dnd
+            if (!n.transient) root.received({ app: n.appName || L.t("Інше"), icon: n.appIcon || n.desktopEntry || "", text: n.summary, desk: n.desktopEntry || "", body: n.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 200), at: Date.now() })
+            if (!root.dnd) Calls.heard(n)
+            n.tracked = !root.dnd
             if (n.tracked && root.opts.notifSound) Quickshell.execDetached(["pw-play", Quickshell.shellPath("assets/tones/" + (root.opts.notifTone || "notify") + ".wav")])
         }
     }
+
+    // дзвінок показує сам острів, картки для нього не треба
+    ScriptModel { id: cards; values: server.trackedNotifications.values.filter(n => n !== Calls.note) }
 
     component Round: Rectangle {
         id: round
@@ -72,9 +80,10 @@ Scope {
     property real headBottom: 0
     property real fuse: 0
     readonly property real sep: 8
+    property bool solo: false           // острів розкритий: під ним лише одне сповіщення
     // чекає третє: найстаріша зливається раніше і звільняє місце
     Timer {
-        interval: 3000; repeat: true; running: server.trackedNotifications.values.length > 2
+        interval: 3000; repeat: true; running: cards.values.length > 2
         onTriggered: {
             for (let i = 0; i < 2; i++) {
                 const c = rep.itemAt(i)
@@ -83,6 +92,8 @@ Scope {
         }
     }
     signal absorbed()
+    // крапля виходить з острова або ще не повернулась: поверх повноекранного вікна острів має бути видно
+    readonly property bool needsIsland: docked && win.visible
     property rect lost
     property real gone: 0
     NumberAnimation { id: eat; target: root; property: "gone"; from: 0; to: 1; duration: 520; easing.type: Easing.InCubic; onFinished: root.absorbed() }
@@ -91,7 +102,7 @@ Scope {
     PanelWindow {
         id: win
         screen: Screens.seat
-        visible: server.trackedNotifications.values.length > 0 || eat.running
+        visible: cards.values.length > 0 || eat.running
         anchors { top: true; left: true; right: true }
         implicitHeight: 720
         exclusiveZone: Screens.over
@@ -102,8 +113,8 @@ Scope {
 
         Goo {
             visible: root.docked
-            island: root.island; islandRadius: root.islandRadius
-            drop: eat.running ? Qt.rect(root.mix(root.lost.x, root.island.x + root.island.width / 2 - 30), root.mix(root.lost.y, root.island.y + root.island.height - 30), root.mix(root.lost.width, 60), root.mix(root.lost.height, 28)) : root.drop
+            island: root.source; islandRadius: root.full ? 20 : root.islandRadius
+            drop: eat.running ? Qt.rect(root.mix(root.lost.x, root.source.x + root.source.width / 2 - 30), root.mix(root.lost.y, root.source.y + root.source.height - 30), root.mix(root.lost.width, 60), root.mix(root.lost.height, 28)) : root.drop
             stick: eat.running ? 56 * (1 - root.gone) : root.stick; color: root.skin
         }
 
@@ -114,23 +125,34 @@ Scope {
             drop: root.tail; stick: root.fuse; color: root.skin
         }
 
-        readonly property bool pair: root.docked && rep.count > 1
+        readonly property bool pair: root.docked && !root.solo && rep.count > 1
+        Connections { target: root; function onSoloChanged() { Qt.callLater(rep.arrange) } }
 
         Item {
             id: column
             width: 500; height: childrenRect.height
-            x: root.docked ? Math.max(12, Math.min(win.width - width - 12, root.island.x + root.island.width / 2 - width / 2))
-               : root.side === "left" ? 12 : win.width - width - 12
-            y: root.docked ? root.island.y + root.island.height + root.gap : 58
+            x: root.docked ? Math.max(12, Math.min(win.width - width - 12, root.source.x + root.source.width / 2 - width / 2))
+               : root.pos === "left" ? 12 : win.width - width - 12
+            y: root.docked ? root.source.y + root.source.height + root.gap : 58
 
             Repeater {
                 id: rep
-                model: server.trackedNotifications
+                model: cards
                 // розкладаємо на наступному такті, коли count та index уже зійшлись,
                 // і завжди спершу верхню: нижня їде слідом за її краєм
                 function arrange() {
                     const n = Math.min(count, 2)
-                    for (let slot = 0; slot < n; slot++) itemAt(root.docked ? n - 1 - slot : slot)?.place(slot)
+                    for (let slot = 0; slot < n; slot++) {
+                        const c = itemAt(root.docked ? n - 1 - slot : slot)
+                        if (!c) continue
+                        // з розкритим островом лишається тільки верхня; схована потім знову вийде з острова
+                        if (root.solo && slot > 0) { c.slot = -1; c.appeared = false }
+                        else c.place(slot)
+                    }
+                    // злиття, яке обірвалось разом із карткою, лишало б «липкість»: нижні злипались
+                    let merging = false
+                    for (let i = 0; i < count; i++) merging = merging || !!itemAt(i)?.merging
+                    if (!merging) root.fuse = 0
                 }
                 onItemAdded: Qt.callLater(arrange)
                 onItemRemoved: Qt.callLater(arrange)
@@ -139,7 +161,7 @@ Scope {
                     required property var modelData
                     required property int index
                     readonly property bool typing: root.replying === modelData
-                    // видно не більше двох, решта чекає своєї черги
+                    // видно не більше двох (з розкритим островом одне), решта чекає своєї черги
                     readonly property bool shown: index < 2 && slot >= 0
                     // 0 верхня, 1 нижня; на острові найновіша зверху
                     property int slot: -1
@@ -175,6 +197,7 @@ Scope {
                     NumberAnimation { id: merge; target: card; property: "m"; from: 0; to: 1; duration: 620; easing.type: Easing.InOutCubic; onFinished: card.finish() }
                     Timer { id: retry; interval: 80; onTriggered: card.close(card.timedOut) }
                     readonly property bool leaving: back.running || merge.running
+                    readonly property bool merging: merge.running
 
                     // low: наскільки картка опущена під верхню
                     property real low: 0
@@ -190,7 +213,7 @@ Scope {
                         if (leaving) return
                         timedOut = timeout
                         if (!root.docked) { finish(); return }
-                        const other = rep.count > 1 ? rep.itemAt(index === 0 ? 1 : 0) : null
+                        const other = !root.solo && rep.count > 1 ? rep.itemAt(index === 0 ? 1 : 0) : null
                         if (!other) back.start()
                         else if (other.leaving) retry.restart()
                         else merge.start()
@@ -220,7 +243,7 @@ Scope {
                     Component.onDestruction: {
                         if (root.replying === modelData) root.replying = null
                         // програма сама закрила сповіщення: крапля все одно повертається в острів
-                        if (first && exit < 1 && server.trackedNotifications.values.length === 0) { root.lost = root.drop; eat.restart() }
+                        if (first && exit < 1 && cards.values.length === 0) { root.lost = root.drop; eat.restart() }
                     }
 
                     Binding { target: root; property: "drop"; when: card.first; restoreMode: Binding.RestoreNone; value: Qt.rect(column.x + card.x, column.y + card.y + card.lift, card.width, card.height) }
@@ -244,7 +267,7 @@ Scope {
                     }
                     Process {
                         id: stt
-                        command: ["sh", "-c", "whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f \"$1\"", "stt", card.wav, root.opts.voiceLang || "auto"]
+                        command: ["sh", "-c", "PATH=\"$PATH:$HOME/.local/bin\"; whisper-cli -m \"$HOME/.local/share/whisper/model.bin\" -f \"$1\" -l \"$2\" -nt -np; rm -f \"$1\"", "stt", card.wav, Tongue.of(root.opts)]
                         stdout: StdioCollector { onStreamFinished: {
                             const t = text.replace(/\[[^\]]*\]/g, "").trim()
                             if (t) field.text = (field.text ? field.text + " " : "") + t
@@ -329,6 +352,7 @@ Scope {
                         x: lang.x + lang.width + 8; y: 84; width: body.width - x - 124; height: 40; radius: 20; color: Theme.alt("#1c1c1e", Theme.fade(0.07))
                         visible: card.typing
                         TextInput {
+                            font.family: Theme.face
                             KeySound {}
                             id: field
                             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14

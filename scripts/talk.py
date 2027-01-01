@@ -3,7 +3,7 @@
 читаємо вголос, щойно готове перше речення (piper або голос OpenAI). Перебити можна будь-коли: заговорив, і все зупиняється.
 Рядки для вікна ті самі, що в live.py."""
 import io, json, os, queue, re, socket, subprocess, sys, threading, time, urllib.request, wave
-import ai, aifiles, listen, live as L, say as mouth
+import ai, aifiles, ear, listen, live as L, say as mouth
 
 STEP, RATE = listen.STEP, listen.RATE
 PAUSE = 15            # 0,5 с тиші, і фраза закінчена
@@ -36,7 +36,7 @@ def out(**o):
     """Усе, що каже ai.py: текст ще й читаємо вголос, решту передаємо вікну."""
     t = getattr(here, "turn", None)
     if t is None: return L.say(**o)
-    if t.dead and o.get("shoot") is not False and "point" not in o: raise Cut
+    if t.dead and o.get("shoot") is not False and "point" not in o and "hand" not in o: raise Cut
     if "t" in o:
         t.text += o["t"]; t.rest += o["t"]; L.say(**o); chop(t)
     elif "turn" in o: chop(t, True); t.text += "\n\n" if t.text else ""      # далі буде: сказане до дії читаємо одразу
@@ -103,7 +103,7 @@ def piper(text):
 
 def cloud(text):
     """Голос OpenAI; без нього читає piper."""
-    with ai.call("openai", "/audio/speech", key, {"model": "gpt-4o-mini-tts", "voice": "coral", "input": text, "response_format": "pcm"}, 15) as r:
+    with ai.call("openai", "/audio/speech", key, {"model": "gpt-4o-mini-tts", "voice": mouth.chosen("aiToneOpen", mouth.OPENAI) or "coral", "input": text, "response_format": "pcm"}, 15) as r:
         while True:
             b = r.read(9600)
             if not b: return
@@ -157,11 +157,14 @@ def ears(raw):
 
 PORT = 0
 def brain():
+    import shutil
     global PORT
-    m = os.path.expanduser("~/.local/share/whisper/model.bin")
+    home = os.path.expanduser("~")
+    m = os.path.join(home, ".local/share/whisper/model.bin")
+    server = shutil.which("whisper-server") or os.path.join(home, ".local/bin/whisper-server")
     if not os.path.exists(m): return False
     with socket.socket() as f: f.bind(("127.0.0.1", 0)); PORT = f.getsockname()[1]
-    try: p = subprocess.Popen(["setpriv", "--pdeathsig", "TERM", "whisper-server", "-m", m, "--host", "127.0.0.1", "--port", str(PORT), "-nt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try: p = subprocess.Popen(["setpriv", "--pdeathsig", "TERM", server, "-m", m, "--host", "127.0.0.1", "--port", str(PORT), "-nt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError: return False
     for _ in range(100):
         time.sleep(0.1)
@@ -188,17 +191,17 @@ def interrupt():
 
 def hearing(rec):
     voice = listen.neural() or listen.volume()
-    got, on, quiet, run, echo, n = [], False, 0, 0, 0.0, 0
+    got, on, quiet, run, echo, n, near = [], False, 0, 0, 0.0, 0, ear.Ear()
     while L.alive:
         b = rec.stdout.read(STEP * 2)
         if len(b) < STEP * 2: break
-        v = listen.rms(b); n += 1
-        if n % 2 == 0: L.say(level=round(min(1.0, v / 6000), 2))
+        v = listen.rms(b); n += 1; b = near(b)
+        if n % 2 == 0: L.say(level=round(min(1.0, listen.rms(b) / 6000 if v > near.loud() else 0.0), 2))
         is_ = voice(b); got.append(b)
         if time.time() < L.until + 0.2:
             # сама відповідь із динаміків: перебити можна лише гучніше за неї
             if not on:
-                loud = v > (max(450, echo * 1.6) if L.aec else max(900, echo * 1.8))
+                loud = v > (max(near.loud(), echo * 1.6) if L.aec else max(near.loud() * 1.5, echo * 1.8))
                 if not loud: echo = max(v, echo * 0.98)
                 is_ = is_ and loud
         else: echo = 0.0

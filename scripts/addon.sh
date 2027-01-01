@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# addon.sh walls <тека> : чи є там набір шпалер; walls-get <тека> <файл>: завантажити його
 # addon.sh status | install <файл> | remove | open : файловий менеджер Slackwater поруч із Driftline
 # status пише: on, here (стоїть у теці, але вимкнений), new (можна скачати), soon (ще не вийшов), offline, busy (тека зайнята чимось іншим)
 export GIT_TERMINAL_PROMPT=0
@@ -13,12 +14,14 @@ probe() { # сховище є, ще нема чи нема інтернету
     local said; said=$(timeout 15 git ls-remote "$url" HEAD 2>&1) && [ -n "$said" ] && { echo new; return; }
     case $said in *"not found"* | *"could not read Username"* | *"terminal prompts disabled"* | "") echo soon ;; *) echo offline ;; esac
 }
-lack() { command -v pacman > /dev/null && bash "$shell/install.sh" --missing=slackwater 2> /dev/null; }
+lack() { bash "$shell/install.sh" --missing=slackwater 2> /dev/null; }
 
 case "$1" in
+    walls) compgen -G "$2/driftline-*.jpg" > /dev/null && echo on || echo new; exit ;;
+    walls-get) out=$3; exec 9> "$out.lock"; flock -n 9 || exit 0; bash "$shell/install.sh" "--walls=$2" > "$out.log" 2>&1 9>&-; exit ;;
     status) if on; then echo on; elif here; then echo here; elif [ -n "$(ls -A "$dir" 2> /dev/null)" ]; then echo busy; else probe; fi ;;
     open) on && exec setsid "$bin" ;;
-    remove) on || exit 0; bash "$dir/install.sh" remove > /dev/null 2>&1 || exit 1; hyprctl reload > /dev/null 2>&1 ;;
+    remove) on || exit 0; bash "$dir/install.sh" remove > /dev/null 2>&1 || exit 1; bash "$(dirname "$(realpath "$0")")/ctl.sh" reload > /dev/null 2>&1 ;;
     install)
         exec 9> "$out.lock"; flock -n 9 || exit 0
         if ! here; then
@@ -29,9 +32,9 @@ case "$1" in
         fi
         need=$(lack)
         if [ -n "$need" ]; then
-            tell pkgs; pkexec pacman -S --needed --noconfirm $need > "$out.log" 2>&1 < /dev/null 9>&-
+            tell pkgs; bash "$shell/install.sh" --get $need > "$out.log" 2>&1 < /dev/null 9>&-
             case $? in 0) ;; 126 | 127) fail declined ;; *) fail pkgs ;; esac
         fi
         tell link; bash "$dir/install.sh" > "$out.log" 2>&1 9>&- || fail link
-        hyprctl reload > /dev/null 2>&1; tell done ;;
+        bash "$(dirname "$(realpath "$0")")/ctl.sh" reload > /dev/null 2>&1; tell done ;;
 esac

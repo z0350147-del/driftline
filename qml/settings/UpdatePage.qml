@@ -58,7 +58,7 @@ Item {
             visible: !hold.upd
             readonly property bool dead: Updates.checking
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter
-            width: 200; height: 56; radius: 28; clip: true
+            width: 200; height: 56; radius: 28
             color: gm.containsMouse && !dead ? Theme.fade(0.18) : Theme.fade(0.1)
             Behavior on color { ColorAnimation { duration: 260 } }
             scale: gm.pressed && !dead ? 0.94 : 1
@@ -91,14 +91,14 @@ Item {
         id: opts
         y: note.visible ? 250 : 188; width: 808; spacing: 2
         Repeater {
-            model: SettingsKit.options.filter(o => o.p === 17)
-            SettingRow { required property var modelData; cfg: p.cfg; o: modelData; first: index === 0; last: index === 1; onChanged: (k, v) => p.changed(k, v) }
+            id: rows; model: SettingsKit.page(17, p.cfg)
+            SettingRow { required property var modelData; cfg: p.cfg; o: modelData; first: index === 0; last: index === rows.count - 1; onChanged: (k, v) => p.changed(k, v) }
         }
     }
 
     // ── що нового ──
     Rectangle {
-        y: opts.y + 146; width: 808; height: parent.height - y; radius: 24; color: Theme.fade(0.055); clip: true
+        y: opts.y + opts.height + 24; width: 808; height: parent.height - y; radius: 24; color: Theme.fade(0.055); clip: true
         transform: Appear { from: 30; delay: 140; key: p.visible }
         T { x: 22; y: 20; text: Updates.latest ? L.t("Що нового в ") + Updates.latest : L.t("Що нового"); font { pixelSize: 17; bold: true } }
         Btn { cfg: p.cfg; anchors.right: parent.right; anchors.rightMargin: 16; y: 14; icon: "globe"; label: L.t("Усі версії"); onClicked: { p.changed("_link", Updates.site) } }

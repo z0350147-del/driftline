@@ -1,7 +1,6 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import QtQuick
 
 // монітори: на якому стоїть панель і якого вона там розміру. Розмір задає run.sh при запуску, тож зміна означає швидкий перезапуск
@@ -23,18 +22,17 @@ Singleton {
     property string chair: ""
     readonly property var seat: many ? all.find(o => o.name === chair) ?? home : home
     function sit(name) { if (many && all.some(o => o.name === name)) chair = name }
-    function spaceOf(o) { return Hyprland.monitors.values.find(x => x.name === o?.name)?.activeWorkspace ?? null }
+    function spaceOf(o) { return Wm.monitors.values.find(x => x.name === o?.name)?.activeWorkspace ?? null }
     // стіл відкривається там, де клацнули: інакше Hyprland перескочить на монітор, де цей стіл був. Якщо його видно там, столи міняються місцями
     function go(n, o) {
-        if (all.length < 2 || !o?.name) { Hyprland.dispatch("hl.dsp.focus({ workspace = " + n + " })"); return }
-        if (Hyprland.focusedMonitor?.name !== o.name) Hyprland.dispatch('hl.dsp.focus({ monitor = "' + o.name + '" })')
-        Hyprland.dispatch("hl.dsp.focus({ workspace = " + n + ", on_current_monitor = true })")
+        Wm.go(n, all.length < 2 ? null : o?.name)
     }
-    readonly property var space: Hyprland.monitors.values.find(o => o.name === home?.name)?.activeWorkspace ?? Hyprland.focusedWorkspace
+    readonly property var space: Wm.monitors.values.find(o => o.name === home?.name)?.activeWorkspace ?? Wm.focusedWorkspace
     readonly property bool covered: space?.hasFullscreen ?? false
     // на всіх екранах із віджетами є вікна: стіл майже не видно, тож проміжні кадри не малюємо
     property bool locked: false
-    readonly property bool hidden: !locked && (many ? all : [home]).every(o => (spaceOf(o)?.toplevels.values.length ?? 0) > 0)
+    // на полотні driftwm між вікнами видно тло, тож там стіл закриває лише вікно на весь екран
+    readonly property bool hidden: !locked && (!Wm.loose || covered) && (many ? all : [home]).every(o => (spaceOf(o)?.toplevels.values.length ?? 0) > 0)
 
     function parse(t) { const r = {}; for (const p of t.split(";")) { const i = p.lastIndexOf("="); if (i > 0) r[p.slice(0, i)] = Number(p.slice(i + 1)) } return r }
     readonly property var now: parse(Quickshell.env("DRIFT_SCALE") ?? "")
@@ -48,7 +46,9 @@ Singleton {
     // програми з панелі не мають успадкувати її розмір
     readonly property var clean: ({ QT_SCALE_FACTOR: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCALE_FACTOR") : Quickshell.env("DRIFT_QT") || null,
         QT_SCREEN_SCALE_FACTORS: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCREEN_SCALE_FACTORS") : Quickshell.env("DRIFT_QTS") || null,
-        DRIFT_SCALE: null, DRIFT_QT: null, DRIFT_QTS: null, DRIFT_QUIET: null, DRIFT_PAGE: null, DRIFT_FRESH: null, DRIFT_HOME: null })
+        DRIFT_SCALE: null, DRIFT_QT: null, DRIFT_QTS: null, DRIFT_QUIET: null, DRIFT_PAGE: null, DRIFT_FRESH: null, DRIFT_HOME: null,
+        GTK_USE_PORTAL: slack ? "1" : Quickshell.env("GTK_USE_PORTAL") })
+    property bool slack: Quickshell.env("GTK_USE_PORTAL") === "1"   // Slackwater стоїть: хай програми вибирають файли в ньому
     function folder(path) { run(["bash", Quickshell.shellPath("scripts/open.sh"), "files", path]) }
     function run(command, dir) { const c = { command: command, environment: clean }; if (dir) c.workingDirectory = dir; Quickshell.execDetached(c) }
     function open(app) { if (app) { if (app.command) run(app.command, app.workingDirectory); else app.execute() } }

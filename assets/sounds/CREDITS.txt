@@ -1,0 +1,5 @@
+hold-rise.wav   from "Overloading sound" by jwiese, CC0, https://opengameart.org/content/overloading-sound
+hold-spark.wav  from "Electricity Game Sound Pack", CC0, https://opengameart.org/content/electricity-game-sound-pack
+hold-notes.wav  from "63 Digital sound effects" by Kenney, CC0, https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
+hold-hum.wav    from "Gravity Inverter", CC0, https://opengameart.org/content/gravity-inverter
+The rest was made for Driftline.

@@ -1,0 +1,22 @@
+# Сторінка спільноти читає цей список: хто що виклав і кому що сподобалось. Лежить окремою гілкою з одним комітом, тому репозиторій не росте
+name: looks
+on:
+  issues: { types: [opened, edited, closed, reopened, deleted, labeled, unlabeled] }
+  schedule: [{ cron: "17,47 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: write, issues: read }
+concurrency: { group: looks, cancel-in-progress: true }
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
+        run: |
+          mkdir out && python3 .github/looks.py > out/looks.json
+          cd out && git init -q -b looks-data
+          git remote add origin "https://x-access-token:$GH_TOKEN@github.com/$REPO"
+          if git fetch -q --depth 1 origin looks-data && git show FETCH_HEAD:looks.json | cmp -s - looks.json; then echo same; exit; fi
+          git add looks.json
+          git -c user.name=driftline -c user.email=z0350147-del@users.noreply.github.com commit -qm "looks"
+          git push -qf origin looks-data

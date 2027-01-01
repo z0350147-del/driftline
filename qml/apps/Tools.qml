@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import QtQuick
 import qs.qml.core
 
@@ -34,7 +33,7 @@ Scope {
             setsid gpu-screen-recorder "$@" -f "$fps" -o "$f" >/dev/null 2>&1 &
             p=$!; echo "$p $(date +%s) $f" > "$out"; sleep 1.2
             kill -0 $p 2>/dev/null && echo ok || { rm -f "$out"; echo fail; }`,
-            "sh", recFile, String(cfg.recFps), sound, region, output || (Hyprland.focusedMonitor?.name ?? Quickshell.screens[0].name), Dirs.videos]
+            "sh", recFile, String(cfg.recFps), sound, region, output || (Wm.focusedMonitor?.name ?? Quickshell.screens[0].name), Dirs.videos]
         starter.running = true
     }
     function stop() { if (recording && !stopper.running) stopper.running = true }
@@ -46,7 +45,7 @@ Scope {
     Process {
         id: stopper
         command: ["sh", "-c", `read -r p s f < "$1" || exit
-            grep -qx gpu-screen-reco "/proc/$p/comm" 2>/dev/null && kill -INT "$p"
+            grep -qE "^[.]?gpu-screen-rec" "/proc/$p/comm" 2>/dev/null && kill -INT "$p"
             for i in $(seq 100); do kill -0 "$p" 2>/dev/null || break; sleep 0.1; done
             rm -f "$1"
             [ -s "$f" ] && echo "$f"`, "sh", t.recFile]
@@ -56,7 +55,7 @@ Scope {
     Process {
         id: watch
         running: true
-        command: ["sh", "-c", 'read -r p s f < "$1" && grep -qx gpu-screen-reco "/proc/$p/comm" && echo "$s"', "sh", t.recFile]
+        command: ["sh", "-c", 'read -r p s f < "$1" && grep -qE "^[.]?gpu-screen-rec" "/proc/$p/comm" && echo "$s"', "sh", t.recFile]
         stdout: StdioCollector { onStreamFinished: { t.since = Number(text.trim()) * 1000; t.tick = Date.now() } }
     }
     Timer { interval: 1000; repeat: true; running: t.recording; onTriggered: { t.tick = Date.now(); if (t.recSec % 5 === 0 && !stopper.running) watch.running = true } }

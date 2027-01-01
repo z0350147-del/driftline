@@ -23,7 +23,24 @@ Scope {
     readonly property var node: Pipewire.nodes.values.find(n => n.name === "effect_input.driftline_eq") ?? null
     readonly property var saved: cfg.eqGains
 
-    function preamp() { return -(Math.max(0, ...gains) + bass) * 0.5 }
+    // запас гучності: рівно стільки, скільки смуги разом підіймають у найвищій точці, інакше бас хрипить
+    function preamp() {
+        const sr = 48000, all = freqs.map((f, i) => filter(f, 1.41, gains[i], sr, false)).concat([filter(110, 0.7, bass, sr, true)])
+        let top = 0
+        for (let f = 20; f < 20000; f *= 1.06) {
+            const w = 2 * Math.PI * f / sr, c = Math.cos(w), c2 = Math.cos(2 * w)
+            const mag = p => p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + 2 * (p[0] * p[1] + p[1] * p[2]) * c + 2 * p[0] * p[2] * c2
+            top = Math.max(top, all.reduce((sum, k) => sum + 10 * Math.log10(mag(k[0]) / mag(k[1])), 0))
+        }
+        return top > 0.05 ? -top - 0.1 : 0
+    }
+    // ті самі фільтри, що й у PipeWire: [чисельник, знаменник]
+    function filter(f, q, gain, sr, shelf) {
+        const a = Math.pow(10, gain / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) / 2 / q
+        if (!shelf) return [[1 + al * a, -2 * c, 1 - al * a], [1 + al / a, -2 * c, 1 - al / a]]
+        const r = 2 * Math.sqrt(a) * al
+        return [[a * ((a + 1) - (a - 1) * c + r), 2 * a * ((a - 1) - (a + 1) * c), a * ((a + 1) - (a - 1) * c - r)], [(a + 1) + (a - 1) * c + r, -2 * ((a - 1) + (a + 1) * c), (a + 1) + (a - 1) * c - r]]
+    }
     function set(list) { gains = list.slice(); push() }
     function push() { if (!send.running) send.start() }
     function load() { if (saved && saved.length === 10) set(saved.map(Number)) }

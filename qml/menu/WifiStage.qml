@@ -324,6 +324,7 @@ Item {
                     x: 10; y: 60; width: parent.width - 20; height: 40; radius: 20; visible: row.asking
                     color: Theme.fade(0.08); border { width: 1; color: row.failed ? "#ff5d6c" : w.cfg.color1 }
                     TextInput {
+                        font.family: Theme.face
                         KeySound {}
                         id: pw
                         anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 18

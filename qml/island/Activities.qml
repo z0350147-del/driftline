@@ -18,7 +18,19 @@ Item {
     property int total: 0
     property bool ready: false
 
-    readonly property var current: flashed
+    // дзвінок важливіший за все: висить, поки не візьмуть чи не скинуть
+    readonly property var call: Calls.ring && !s.dnd ? { icon: "call", text: Calls.ring.who, right: Calls.ring.app, eta: L.t("Дзвонить"), progress: -1, tint: "#6ee7a8", ring: Calls.ring } : null
+    Connections {
+        target: Calls
+        function onTalkChanged() { if (Calls.talk) a.flash("call", Calls.talk, L.t("Розмова"), -1) }
+        function onEnded(who, sec) { if (sec > 3) a.flash("call", L.t("Розмову завершено"), a.s.clockText(sec), -1) }
+    }
+    // показ екрана: сказали, хто й що, далі в рядку лишається маленький лічильник
+    Connections {
+        target: a.s.privacy
+        function onShown(who, on, sec) { if (a.cfg.evCast) a.flash("desk", on ? L.t("Твій екран бачать") : L.t("Показ екрана завершено"), on ? who : a.s.clockText(sec), -1) }
+    }
+    readonly property var current: call ?? flashed
         ?? (remaining > 0 ? { icon: "timer", text: L.t("Таймер"), right: s.clockText(remaining), progress: 1 - remaining / total }
         : s.tools.recording ? { icon: "rec", text: L.t("Запис екрана"), right: s.clockText(s.tools.recSec), progress: -1, stop: true }
         : recording ? { icon: "rec", text: L.t("Запис екрана"), right: "●", progress: -1 }
@@ -158,11 +170,11 @@ Item {
         interval: 1000; repeat: true; running: a.remaining > 0
         onTriggered: if (--a.remaining === 0) { a.flash("timer", L.t("Час вийшов"), "", 1); Quickshell.execDetached(["notify-send", "-u", "critical", L.t("Таймер"), L.t("Час вийшов")]) }
     }
-    IpcHandler { target: "island"; function timer(min: int): void { a.startTimer(min) } }
+    IpcHandler { target: "island"; function timer(min: int): void { a.startTimer(min) } function where(): string { return a.s.islandSpot() } }
 
     Process {
         id: poll
-        command: ["sh", "-c", "for f in \"$1\"/*.part \"$1\"/*.crdownload; do [ -s \"$f\" ] && stat -c 'F\t%n\t%s' -- \"$f\"; done; [ -e /var/lib/pacman/db.lck ] && echo P; pgrep -x 'wf-recorder|gpu-screen-reco' >/dev/null && echo R; true", "sh", Dirs.downloads]
+        command: ["sh", "-c", "for f in \"$1\"/*.part \"$1\"/*.crdownload; do [ -s \"$f\" ] && stat -c 'F\t%n\t%s' -- \"$f\"; done; { [ -e /var/lib/pacman/db.lck ] || pgrep -u 0 -f '^([^ ]*/)?(dnf5?|zypper|apt-get|apt)( -[^ ]*)* (install|in|upgrade|update|up|dup|dist-upgrade|full-upgrade|remove|rm)( |$)' >/dev/null; } && echo P; pgrep -x 'wf-recorder|gpu-screen-reco' >/dev/null && echo R; true", "sh", Dirs.downloads]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n")

@@ -34,7 +34,7 @@ Scope {
     function detail(k) { return k === "cpu" ? s.deg(s.cpuTemp) : k === "gpu" ? s.deg(s.gpuTemp) : k === "ram" ? s.ramText : k === "disk" ? s.diskText : s.cpuTemp > 75 ? L.t("Гаряче") : L.t("Норма") }
     function power(id) {
         if (id === "lock") { lockRequested(); return }
-        Quickshell.execDetached(["systemctl", id])
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/sys.sh"), id])
     }
     // разом із даними, а не своїм таймером: стіл перемальовується раз, а не двічі
     Connections {

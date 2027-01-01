@@ -20,9 +20,11 @@ Item {
     readonly property string hello: hr < 5 || hr >= 23 ? L.t("Доброї ночі") : hr < 12 ? L.t("Доброго ранку") : hr < 18 ? L.t("Добрий день") : L.t("Добрий вечір")
     component Face: Item {
         id: fc
-        ClippingRectangle { anchors.fill: parent; radius: width / 2; color: v.accent
-            T { anchors.centerIn: parent; visible: im.status !== Image.Ready; text: v.nick.charAt(0).toUpperCase(); color: Theme.bg; font { pixelSize: fc.width * 0.45; bold: true } }
-            Image { id: im; anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 300; source: Thumbs.url(v.cfg.avatar) } }
+        // без фото це просте коло: обрізання на дробовому масштабі рве край
+        Rectangle { anchors.fill: parent; radius: width / 2; color: v.accent; visible: im.status !== Image.Ready
+            T { anchors.centerIn: parent; text: v.nick.charAt(0).toUpperCase(); color: Theme.bg; font { pixelSize: fc.width * 0.45; bold: true } } }
+        ClippingRectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; visible: im.status === Image.Ready
+            Image { id: im; anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 800; mipmap: true; source: Thumbs.url(v.cfg.avatar) } }
         // орбіта навколо портрета
         Item { anchors.centerIn: parent; width: parent.width + 14; height: width
             RotationAnimation on rotation { from: 0; to: 360; duration: 7000; loops: Animation.Infinite; running: v.live && v.visible; paused: running && Load.heavy }

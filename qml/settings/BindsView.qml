@@ -87,7 +87,7 @@ Flickable {
     Process { id: desks; running: true; command: ["bash", Quickshell.shellPath("scripts/desks.sh"), Quickshell.shellPath("")]; stdout: StdioCollector { onStreamFinished: b.here = /here/.test(text) } }
     FileView { id: lua; path: Quickshell.shellPath("userbinds.lua"); printErrors: false; onSaved: reload.restart() }
     FileView { id: keyLua; path: Quickshell.shellPath("keys.lua"); printErrors: false; onSaved: reload.restart() }
-    Timer { id: reload; interval: 200; onTriggered: { Quickshell.execDetached(["hyprctl", "reload"]); look.restart() } }
+    Timer { id: reload; interval: 200; onTriggered: { Wm.reload(); look.restart() } }
     // що насправді знає Hyprland: звідси позначки «працює»
     property var known: ({})
     property bool ready: false
@@ -101,7 +101,7 @@ Flickable {
     Timer { id: look; interval: 700; onTriggered: asker.running = true }
     Process {
         id: asker
-        command: ["hyprctl", "binds", "-j"]
+        command: Wm.ctl.concat(["binds", "-j"])
         stdout: StdioCollector { onStreamFinished: try { const k = {}; for (const x of JSON.parse(text)) k[x.modmask + "|" + x.key.toLowerCase()] = true; b.known = k; b.ready = true } catch (e) {} }
     }
     // поки слухаємо, Hyprland не перехоплює вже зайняті комбінації
@@ -130,7 +130,7 @@ Flickable {
         rec = ""; trap.focus = false
         if (target === "off") { if (busy || works(keys)) remove(keys); else warn = pretty(keys) + L.t(" нічого не робить, прибирати нема чого"); return }
         if (busy) { warn = pretty(keys) + L.t(" уже зайнято: ") + busy; return }
-        warn = works(keys) && keys !== mine ? pretty(keys) + L.t(" уже має дію в Hyprland, твоя її замінить") : ""
+        warn = works(keys) && keys !== mine ? pretty(keys) + L.t(" уже має дію в Hyprland, твоя її замінить").replace("Hyprland", Wm.title) : ""
         if (target === "new") { combo = keys; return }
         free(keys)
         const next = Object.assign({}, over)
@@ -257,6 +257,7 @@ Flickable {
                 x: 312; y: 12; width: parent.width - 324; height: 40; radius: 13; color: Theme.fade(cmd.activeFocus ? 0.12 : 0.07)
                 border { width: cmd.activeFocus ? 2 : 0; color: b.cfg.color1 }
                 TextInput {
+                    font.family: Theme.face
                     KeySound {}
                     id: cmd
                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
@@ -344,7 +345,7 @@ Flickable {
                 MouseArea { anchors.fill: parent; onClicked: { Sfx.play(b.full ? "off" : "on"); b.full = !b.full; baseLua.setText("return " + b.full + "\n") } }
             }
             Line {
-                visible: Screens.all.length > 1; height: 54; first: false; last: false
+                visible: Wm.hypr && Screens.all.length > 1; height: 54; first: false; last: false
                 T { x: 20; y: 8; text: L.t("Стіл відкривається на цьому моніторі"); font { pixelSize: 14; bold: true } }
                 T { x: 20; y: 29; width: 690; opacity: 0.6; font.pixelSize: 12; text: L.t("SUPER + цифра не перекидає на інший монітор, де цей стіл був відкритий") }
                 Switch { x: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; on: b.here }
@@ -353,7 +354,7 @@ Flickable {
             Line {
                 height: 54 + (b.off.length ? offs.height + 12 : 0); first: false; hot: b.rec === "off"
                 T { x: 20; y: 8; text: L.t("Прибрати клавішу"); font { pixelSize: 14; bold: true } }
-                T { x: 20; y: 29; width: 640; opacity: 0.6; font.pixelSize: 12; text: b.rec === "off" ? L.t("Натисни комбінацію… (Esc скасує)") : L.t("Будь-яку, навіть із твого конфігу Hyprland. Повернути можна тут же") }
+                T { x: 20; y: 29; width: 640; opacity: 0.6; font.pixelSize: 12; text: b.rec === "off" ? L.t("Натисни комбінацію… (Esc скасує)") : L.t("Будь-яку, навіть із твого конфігу Hyprland. Повернути можна тут же").replace("Hyprland", Wm.title) }
                 Pill { anchors.right: parent.right; anchors.rightMargin: 12; y: 13; label: b.rec === "off" ? L.t("Слухаю…") : L.t("Вибрати"); onClicked: b.listen("off") }
                 Flow {
                     id: offs

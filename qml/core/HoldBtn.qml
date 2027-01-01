@@ -22,7 +22,7 @@ Item {
         id: fill
         property bool done: false
         target: b; property: "k"; to: 1; easing.type: Easing.InOutSine
-        onFinished: if (m.pressed && !b.busy) { done = true; Sfx.play("on"); b.held() }
+        onFinished: if (m.pressed && !b.busy) { done = true; Sfx.hold(false); Sfx.play("on"); b.held() }
     }
     NumberAnimation { id: drain; target: b; property: "k"; to: 0; duration: 340; easing.type: Easing.OutCubic }
 
@@ -56,8 +56,8 @@ Item {
     MouseArea {
         id: m
         anchors.fill: parent; hoverEnabled: true; enabled: !b.busy
-        onPressed: { fill.done = false; b.tip = false; drain.stop(); fill.duration = Math.max(80, 1100 * (1 - b.k)); fill.restart(); Sfx.pick() }
-        onReleased: if (fill.done) { if (!b.busy) drain.restart() } else { const brief = b.k < 0.25; fill.stop(); drain.restart(); if (brief) { b.tip = true; calm.restart(); nudge.restart() } }
-        onCanceled: { fill.stop(); if (!b.busy) drain.restart() }
+        onPressed: { fill.done = false; b.tip = false; drain.stop(); fill.duration = Math.max(80, 1100 * (1 - b.k)); fill.restart(); Sfx.hold(true) }
+        onReleased: { Sfx.hold(false); if (fill.done) { if (!b.busy) drain.restart() } else { const brief = b.k < 0.25; fill.stop(); drain.restart(); if (brief) { b.tip = true; calm.restart(); nudge.restart() } } }
+        onCanceled: { Sfx.hold(false); fill.stop(); if (!b.busy) drain.restart() }
     }
 }

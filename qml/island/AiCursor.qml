@@ -21,21 +21,23 @@ PanelWindow {
         target: Ai
         function onPoint(p) {
             if (p === "gone") { away.stop(); w.up = false; return }      // перед знімком
+            if (!p && w.at?.stay && Ai.voiceLive) return      // сказали лишитись
             if (!p) { away.interval = 500; away.restart(); return }
             away.stop()
             if (!w.up) { tip.x = w.at ? w.at.x : p.x + 160; tip.y = w.at ? w.at.y : p.y + 120 }
             w.at = p; w.up = true
-            Qt.callLater(() => { tip.x = p.x; tip.y = p.y })
-            away.interval = 60000; away.restart()
+            Qt.callLater(() => { tip.ms = p.ms ?? 460; tip.x = p.x; tip.y = p.y })
+            if (!p.stay) { away.interval = 60000; away.restart() }
         }
         // дія скінчилась: трохи постоїть і зникне
-        function onStepChanged() { if (Ai.step === "" && w.up && !Ai.asking) { away.interval = 2500; away.restart() } }
+        function onStepChanged() { if (Ai.step === "" && w.up && !Ai.asking && !w.at?.stay) { away.interval = 2500; away.restart() } }
     }
     Timer { id: away; onTriggered: w.up = false }
     Item {
         id: tip
-        Behavior on x { NumberAnimation { duration: 460; easing.type: Easing.InOutCubic } }
-        Behavior on y { NumberAnimation { duration: 460; easing.type: Easing.InOutCubic } }
+        property int ms: 460
+        Behavior on x { NumberAnimation { duration: tip.ms; easing.type: tip.ms < 60 ? Easing.Linear : Easing.InOutCubic } }
+        Behavior on y { NumberAnimation { duration: tip.ms; easing.type: tip.ms < 60 ? Easing.Linear : Easing.InOutCubic } }
         AiArrow { cfg: w.cfg }
     }
 }

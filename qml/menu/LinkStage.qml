@@ -1,3 +1,4 @@
+import Quickshell
 import Quickshell.Io
 import Quickshell.Bluetooth
 import QtQuick
@@ -78,7 +79,7 @@ Item {
 
     Process {
         id: scan
-        command: ["sh", "-c", "export LC_ALL=C; systemctl is-active NetworkManager; systemctl is-active iwd; nmcli radio wifi; nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list"]
+        command: ["sh", "-c", "export LC_ALL=C; for s in NetworkManager iwd; do bash \"$0\" on $s && echo active || echo no; done; nmcli radio wifi; nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list", Quickshell.shellPath("scripts/sys.sh")]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n")
@@ -115,13 +116,13 @@ Item {
     }
     Process {
         id: plug
-        command: ["sh", "-c", "ls /sys/class/bluetooth 2>/dev/null | grep -q hci && systemctl is-active -q bluetooth"]
+        command: ["sh", "-c", "ls /sys/class/bluetooth 2>/dev/null | grep -q hci && bash \"$0\" on bluetooth", Quickshell.shellPath("scripts/sys.sh")]
         onExited: code => m.late = code === 0 && !m.bt
     }
     Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: m.visible && !m.wifi && !m.bt; onTriggered: plug.running = true }
     function rescan() { scan.running = true }
     function power() {
-        if (wifi && !managed) { if (!iwd) run(["pkexec", "systemctl", "enable", "--now", "NetworkManager"], "", false) }
+        if (wifi && !managed) { if (!iwd) run(["pkexec", "bash", Quickshell.shellPath("scripts/sys.sh"), "enable", "NetworkManager"], "", false) }
         else if (wifi) run(["radio", "wifi", radio ? "off" : "on"], "", false)
         else if (bt) bt.enabled = !bt.enabled
         else if (late) Screens.lost = true      // запустить наново, щойно можна: не під час запису й не на блокуванні
@@ -202,6 +203,7 @@ Item {
             y: parent.height - height; width: parent.width; height: 44; radius: 22; color: Theme.fade(0.08)
             T { x: 18; anchors.verticalCenter: parent.verticalCenter; visible: !pw.text; opacity: 0.5; text: L.t("Пароль для ") + m.asking + L.t(", потім Enter") }
             TextInput {
+                font.family: Theme.face
                 KeySound {}
                 id: pw
                 anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 18

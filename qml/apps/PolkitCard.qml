@@ -33,6 +33,7 @@ Rectangle {
             width: parent.width; height: 48; radius: 16; color: Theme.fade(0.08)
             border { width: 2; color: card.flow?.failed ? "#ff6b61" : input.activeFocus ? card.cfg.color1 : "transparent" }
             TextInput {
+                font.family: Theme.face
                 KeySound {}
                 id: input
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }

@@ -18,6 +18,7 @@ import qs.qml.wall
 import qs.qml.settings
 import qs.qml.welcome
 import qs.qml.widgets
+import "qml/settings/spaces.js" as Spaces
 
 ShellRoot {
     id: root
@@ -45,7 +46,8 @@ ShellRoot {
     Timer { id: guard; interval: 6000; running: true; onTriggered: root.booting = false }
     onBootingChanged: if (!booting) hush.restart()
     Timer { id: hush; interval: 1500; onTriggered: Sfx.ready = true }
-    property bool dnd: false
+    property alias dnd: cfg.dnd         // один вимикач: у меню, у віджеті й у налаштуваннях
+    onDndChanged: writer.restart()
     // колір острова й сповіщень; у світлій темі світлий, щоб текст читався
     readonly property color skin: Theme.skin(cfg.islandColor, cfg.color1)
     property bool night: false
@@ -167,7 +169,7 @@ ShellRoot {
     Equalizer { id: eqEngine; cfg: root.theme }
     function clockText(t) { return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") }
     // меню з клавіатури: на тому моніторі, де людина зараз
-    function sit() { if (!open) Screens.sit(Hyprland.focusedMonitor?.name ?? "") }
+    function sit() { if (!open) Screens.sit(Wm.focusedMonitor?.name ?? "") }
     function openMusic() { dash.tab = 5; open = true }
     // клавіші музики: без playerctl, його може й не бути
     IpcHandler {
@@ -180,17 +182,13 @@ ShellRoot {
         target: "music"
         function toggle(): void { if (root.open && dash.tab === 5) root.open = false; else { root.sit(); root.openMusic() } }
     }
-    // мова: подія Hyprland приходить одразу, без опитування
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (event.name === "activelayout" && !event.data.startsWith("hl-virtual-keyboard")) root.layout = event.data.slice(event.data.indexOf(",") + 1)      // друк ШІ йде віртуальною клавіатурою
-        }
-    }
+    // мова: подія приходить одразу, без опитування
+    Connections { target: Wm; function onRelayout(name) { root.layout = name } }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    readonly property var presetKeys: ["color1", "color2", "background", "cardColor", "textColor", "radius", "cardRadius", "animationMs", "overshoot", "columns", "workspaces", "vizStyle", "wallpaper", "matugen", "matugenStyle", "matugenPick", "matugenFor", "wallAnim", "widgets", "lockWidgets", "lockLook"]
+    readonly property var presetKeys: ["color1", "color2", "background", "cardColor", "textColor", "radius", "cardRadius", "animationMs", "overshoot", "columns", "workspaces", "vizStyle", "wallpaper", "matugen", "matugenStyle", "matugenPick", "matugenFor", "wallAnim", "widgets", "deskSize", "lockWidgets", "lockSize", "lockLook"]
     function settingsOpen() { open = false; prefs.open = true }
+    readonly property bool islandOver: hover.hovered && !open
     function save(key, value) {
         if (key.startsWith("_") && writer.running) { writer.stop(); file.writeAdapter() }
         if (key === "_place") { cfg.city = value.city; cfg.lat = value.lat; cfg.lon = value.lon; writer.restart(); return }
@@ -202,6 +200,7 @@ ShellRoot {
             if (value.pick) { cfg.matugenPick = value.pick; cfg.matugenFor = cfg.wallpaper }
             if (value.style) cfg.matugenStyle = value.style
             if (value.mode) cfg.matugenMode = value.mode
+            if (value.accent && cfg.matugen) prefs.blend(() => cfg.color1 = "#" + value.accent)   // решту порахує matugen.sh
             if (cfg.autoTheme && !cfg.matugen) { save("_matugen", true); return }
             writer.stop(); file.writeAdapter(); paint.restart()
         }
@@ -218,7 +217,9 @@ ShellRoot {
         else if (key === "_away") prefs.open = false
         else if (key === "_nyStop") Party.stop()
         else if (key === "_aiMay") { Ai.forgetMay(); Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("ШІ знову питатиме"), L.t("Дозволи в усіх розмовах скинуто")]) }
-        else if (key === "_link") { prefs.open = false; aiSide = ""; Screens.run(["xdg-open", value]) }
+        else if (key === "_link") { prefs.open = false; aiSide = ""; if (value.startsWith(Shared.site)) Shared.visit(value); else Screens.run(["xdg-open", value]) }
+        else if (key === "_testNote") Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Тестове сповіщення"), L.t("Усе працює: ось так це виглядає")])
+        else if (key === "_lockNow") { prefs.open = false; locker.lock() }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
         else if (key === "_wallRandom") Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/wall.sh"), "--random"])
         else if (key === "_wallFolder") { prefs.open = false; Screens.folder(cfg.wallpaperDir || Thumbs.walls) }
@@ -229,15 +230,45 @@ ShellRoot {
             cfg.presets = cfg.presets.concat({ name: L.t("Мій вигляд ") + Qt.formatDateTime(new Date(), "dd.MM HH:mm:ss"), data: JSON.parse(JSON.stringify(data)) })
             writer.restart()
         }
+        else if (key === "_lookWear") wearLook(value)
+        else if (key === "_lookBack") backLook()
         else if (key === "_presetLoad") { const d = cfg.presets[value].data; for (const k in d) if (d[k] !== undefined) cfg[k] = d[k]; writer.restart() }
         else if (key === "_presetDel") { cfg.presets = cfg.presets.filter((p, i) => i !== value); writer.restart() }
-        else { cfg[key] = value; if (key === "aiFree" && !value) cfg.aiRisky = false; writer.restart() }
+        else { if (key === "uiScale") { if (!cfg.uiScaleWas) cfg.uiScaleWas = cfg.uiScale; if (value === cfg.uiScaleWas) cfg.uiScaleWas = 0 }   // 15 секунд на підтвердження, див. ScaleAsk
+            cfg[key] = value; if (key === "widgets") cfg.deskSize = [desk.width, desk.height]; else if (key === "lockWidgets") cfg.lockSize = [desk.width, desk.height]; if (key === "aiFree" && !value) cfg.aiRisky = false; writer.restart() }
         if (key === "widgets" || key === "_presetLoad") widgetStore.setText(JSON.stringify(cfg.widgets))
+        if (key === "uiScale") { Screens.check(21); scaleAsk.again() }
+        if (key === "holdSound" && value !== "off") Quickshell.execDetached(["pw-play", "--volume", String(cfg.uiVolume), Quickshell.shellPath("assets/sounds/hold-" + value + ".wav")])
         if (key === "uiScale") Screens.check(21)
+        if (key === "spaceAnim") animWrite.restart()
         if (key === "notifTone") Quickshell.execDetached(["pw-play", Quickshell.shellPath("assets/tones/" + value + ".wav")])
     }
     Timer { id: shutter; interval: 700; onTriggered: snapper.start(false, "") }
     Timer { id: writer; interval: 300; onTriggered: file.writeAdapter() }
+    // ── вигляд від спільноти: кольори, віджети, замок і шпалера разом. Свій лежить поруч, доки його не повернуть ──
+    readonly property var lookKeys: ["color1", "color2", "background", "cardColor", "textColor", "radius", "cardRadius", "widgetSkin", "wallpaper", "matugen", "autoTheme", "themeDay", "themeNight", "widgets", "deskSize", "lockWidgets", "lockSize", "lockLook"]
+    function lookSign() { return Qt.md5(WidgetSets.sign(cfg.widgets) + cfg.color1 + cfg.background + cfg.textColor) }
+    function wearLook(l) {
+        if (!cfg.lookBefore || lookSign() !== cfg.lookWorn) { const b = {}; for (const k of lookKeys) b[k] = cfg[k]; cfg.lookBefore = JSON.parse(JSON.stringify(b)) }
+        prefs.blend(() => {
+            cfg.autoTheme = false
+            if (l.desk.length) { cfg.widgets = Shared.widgets(l.desk); cfg.deskSize = [1920, 1080] }
+            if (l.lock) { cfg.lockWidgets = Shared.widgets(l.lock, true); cfg.lockSize = [1920, 1080]; cfg.lockLook = l.look ?? {} }
+            if (l.radius !== undefined) cfg.radius = l.radius
+            if (l.card !== undefined) cfg.cardRadius = l.card
+            if (l.skin === "glass" || l.skin === "solid") cfg.widgetSkin = l.skin
+            cfg.lookWorn = Qt.md5(WidgetSets.sign(cfg.widgets) + "#" + l.c[0] + "#f2" + l.c[1] + "#" + l.c[2])
+            widgetStore.setText(JSON.stringify(cfg.widgets))
+            if (l.path) cfg.wallpaper = l.path; else if (l.wall && Addons.walls === "on") cfg.wallpaper = Addons.wallDir + "/" + l.wall   // не через wall.sh: він і панель писали б файл одночасно
+            applyTheme([l.name, l.c[1], l.c[2], l.c[0]], true)
+        })
+    }
+    function backLook() {
+        const b = JSON.parse(JSON.stringify(cfg.lookBefore)); if (!b) return
+        prefs.blend(() => { for (const k in b) if (b[k] !== undefined) cfg[k] = b[k]
+            cfg.lookBefore = null; cfg.lookWorn = ""; writer.stop(); file.writeAdapter(); widgetStore.setText(JSON.stringify(cfg.widgets)) })
+        if (!b.matugen) { const hex = c => String(c).slice(-6); Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/apply.sh"), hex(b.color1), hex(b.color2), hex(b.background), hex(b.textColor)]) }
+    }
     property string weatherAt: ""
     function applyTheme(t, auto) {
         writer.stop()
@@ -250,13 +281,23 @@ ShellRoot {
         Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/apply.sh"), t[3], t[3], t[1], t[2]])
     }
     Binding { target: Theme; property: "text"; value: cfg.textColor }
+    Binding { target: Theme; property: "pick"; value: cfg.face }
+    // віконце стола ШІ: вимикають і хрестиком, і кнопкою у вікні ШІ, тож настройка йде в обидва боки
+    Binding { target: Ai; property: "pip"; value: cfg.aiPip }
+    Connections { target: Ai; function onPipChanged() { if (cfg.aiPip !== Ai.pip) root.save("aiPip", Ai.pip) } }
     Binding { target: L; property: "lang"; value: cfg.lang }
     Binding { target: Sfx; property: "cfg"; value: root.theme }
     Binding { target: Favs; property: "cfg"; value: root.theme }
     Connections { target: Favs; function onSaved(list) { root.save("wallFavs", list) } }
     // ── звуки: відкрилось, закрилось, знімок, замок ──
-    onOpenChanged: { Sfx.panel(open); if (open) { aiSide = ""; aiBack = ""; toolsKit.reread() } }
-    Connections { target: prefs; function onOpenChanged() { Sfx.panel(prefs.open) } }
+    // меню, яке відкрив ШІ, не ховається від його ж дій; щойно людина наведе сама, поводиться як завжди
+    property bool aiOpened: false
+    readonly property bool aiOver: !!Ai.spot && Ai.spot.mon === bar.screen?.name && Ai.spot.x >= island.x && Ai.spot.x <= island.x + island.width && Ai.spot.y <= island.y + island.height
+    function islandSpot(): string { return bar.screen.name + "|" + Math.round(island.x + island.width / 2) + "|" + Math.round(island.y + Math.min(20, island.height / 2)) }
+    onAiOverChanged: if (!aiOver && open && !hover.hovered) closer.restart()
+    Binding { target: Ai; property: "kept"; value: root.aiOpened && root.open }
+    onOpenChanged: { aiOpened = open && (Ai.hand || Date.now() - Ai.handAt < 1500); Sfx.panel(open); if (open) { aiSide = ""; aiBack = ""; toolsKit.reread() } }
+    Connections { target: prefs; function onOpenChanged() { if (prefs.open) root.open = false; Sfx.panel(prefs.open) } }
     Connections { target: launcher; function onOpenChanged() { Sfx.panel(launcher.open) } }
     Connections { target: clips; function onOpenChanged() { Sfx.panel(clips.open) } }
     Connections { target: picker; function onOpenChanged() { Sfx.panel(picker.open) } }
@@ -279,13 +320,14 @@ ShellRoot {
     // «Без ШІ» посеред розмови: замовкає й перестає слухати
     readonly property bool aiOff: cfg.aiPlace === "off"
     onAiOffChanged: if (aiOff && file.loaded) { Ai.stop(); dash.hushVoice() }
-    function sideChat() { aiSide = aiSide || !aiSided ? "" : (Screens.many ? Hyprland.focusedMonitor?.name ?? "" : Screens.home.name); if (aiSide) open = false }
+    function sideChat() { aiSide = aiSide || !aiSided ? "" : (Screens.many ? Wm.focusedMonitor?.name ?? "" : Screens.home.name); if (aiSide) open = false }
+    IpcHandler { target: "looks"; function get(id: string): void { prefs.openLooks(3); Shared.bring(id) } }
     IpcHandler { target: "aiside"; function toggle(): void { root.sideChat() } }
     Connections {
         target: Ai
         function onHide() {
             if (root.aiSide) { const m = root.aiSide; Ai.hid = true; root.aiSide = ""; root.aiBack = m }
-            else if (root.open) { Ai.hid = true; root.open = false }
+            else if (root.open && !root.aiOpened) { Ai.hid = true; root.open = false }
         }
         function onShow() { if (root.aiBack && root.aiSided) root.aiSide = root.aiBack; else if (MenuKit.shown(cfg, 9)) { dash.tab = 9; root.open = true } }
         function onAnswered() { if (!root.aiOff && !root.open && !root.aiSide && !Ai.spoken) capsule.flash("spark", L.t("ШІ відповів"), "") }
@@ -311,17 +353,24 @@ ShellRoot {
     }
     // історія буфера: збираємо самі, бо в чужому конфігу цього може не бути
     Process { running: true; command: ["setpriv", "--pdeathsig", "TERM", "bash", Quickshell.shellPath("scripts/clip.sh")] }
+    // файл змінився: якщо це наш власний запис, перечитувати нічого
+    FileView { id: peek; path: Quickshell.shellPath("settings.json"); printErrors: false; onLoaded: if (text() !== file.text()) prefs.blend(() => file.reload()) }
     FileView { id: widgetStore; path: Quickshell.shellPath("widgets.json"); blockLoading: true; printErrors: false }
+    // перехід між столами: пишемо anim.lua і даємо Hyprland перечитати налаштування
+    FileView { id: animLua; path: Quickshell.shellPath("anim.lua"); printErrors: false; onSaved: Quickshell.execDetached(["hyprctl", "reload"]) }
+    Timer { id: animWrite; interval: 500; onTriggered: animLua.setText(Spaces.lua(cfg.spaceAnim)) }
     FileView {
         id: file
         path: Quickshell.shellPath("settings.json")
         watchChanges: true
-        onFileChanged: reload()
+        onFileChanged: if (read) peek.reload(); else reload()
+        property bool read: false
+        onSaved: if (paint.running) { paint.stop(); paint.triggered() }
         // перший запуск: файлу ще немає, пишемо типові налаштування й кілька віджетів
         onLoadFailed: e => {
             if (e !== FileViewError.FileNotFound) return
             root.fresh = true
-            try { cfg.widgets = JSON.parse(starter.text()); widgetStore.setText(starter.text()) } catch (x) {}
+            cfg.deskSize = [1920, 1080]; try { cfg.widgets = JSON.parse(starter.text()); widgetStore.setText(starter.text()) } catch (x) {}
             cfg.wallpaper = Quickshell.shellPath("walls/drift.jpg")
             cfg.color1 = "#d3b0ff"; cfg.color2 = "#d3b0ff"; cfg.background = "#f2140f24"; cfg.textColor = "#f1eafc"
             // мова системи й місто з часового поясу; ноутбук після сну питає пароль
@@ -333,9 +382,10 @@ ShellRoot {
             if (!baseKeys.text()) baseKeys.setText("return true\n")
         }
         onLoaded: {
+            read = true
             if (!cfg.aiTab) { cfg.aiPlace = "off"; cfg.aiTab = true; Qt.callLater(() => writer.restart()) }
             root.begin(); Qt.callLater(root.turnTheme)
-            try { const l = JSON.parse(widgetStore.text()); if (Array.isArray(l)) cfg.widgets = l } catch (e) {}
+            try { const l = JSON.parse(widgetStore.text()); if (Array.isArray(l) && JSON.stringify(l) !== JSON.stringify(cfg.widgets)) cfg.widgets = l } catch (e) {}
             if (!cfg.notifPos) cfg.notifPos = cfg.notifLeft ? "left" : "right"
             const at = cfg.lat + "," + cfg.lon
             if (at !== root.weatherAt) { root.weatherAt = at; weather.running = true }
@@ -360,6 +410,12 @@ ShellRoot {
             property bool weekends: true
             property bool weatherAnim: true
             property bool calmLoad: true
+            property bool gameMode: true
+            property bool gameQuiet: true
+            property bool gameStats: false
+            property var lookBefore: null   // свій вигляд до вигляду спільноти
+            property string lookWorn: ""    // відбиток вигляду, який приміряли
+            property var spaceAnim: ({})
             property bool newYear: true
             property int nySeen: 0          // рік, з яким уже привітали
             property string nyStay: "day"   // скільки стоїть святковий стіл: 1h, 3h, day, keep
@@ -370,6 +426,7 @@ ShellRoot {
             property bool nyMusic: false    // «Щедрик» грає далі
             property var nyBefore: null     // свій вигляд, поки стоїть святковий
             property int uiScale: 100
+            property int uiScaleWas: 0      // попередній розмір, поки новий не підтвердили
             property string panelScreen: ""
             property string others: "all"
             property string wallAnim: "circle"
@@ -413,6 +470,12 @@ ShellRoot {
             property bool islandDate: false
             property bool islandWeather: true
             property bool islandSpaces: true
+            property bool evCall: true
+            property bool evCast: true
+            property string holdSound: "rise"
+            property string face: ""
+            property string aiEdge: "left"    // край і висота краплі ШІ
+            property real aiSpot: 0.3
             property bool evUsb: true
             property bool evPower: true
             property bool evBt: true
@@ -441,6 +504,8 @@ ShellRoot {
             property bool lockSleep: false
             property var widgets: []
             property var lockWidgets: []
+            property var deskSize: []           // для якого екрана розставлено віджети
+            property var lockSize: []
             property bool lockClock: true
             property var lockLook: ({})
             property real lockDim: 1
@@ -475,6 +540,7 @@ ShellRoot {
             property bool autoUpdate: false
             property string cursorLook: "bibata"
             property string widgetSkin: "glass"
+            property real widgetFill: 0.5      // густина скляних карток
             property int cursorSize: 24
             property int cursorHide: 0
             property bool cursorTyping: false
@@ -482,11 +548,15 @@ ShellRoot {
             property string aiCursorColor: "auto"
             property real aiCursorSize: 1
             property bool aiCursorName: true
+            property bool aiPip: false          // віконце з видом на стіл ШІ
+            property int aiPipSize: 720
             property bool aiFree: false         // ШІ ніколи не питає дозволу
             property bool aiRisky: false        // навіть про небезпечне
             property bool aiNarrate: true
             property bool aiWake: false         // відгукується на «Дріфті»: мікрофон увімкнено постійно
             property string aiTone: "Kore"
+            property string aiToneOpen: "coral"
+            property string aiToneHere: "tetiana"
             property bool driftTerm: false
             property string aiPlace: "both"     // де живе ШІ: "island" у меню острова, "side" збоку екрана, "both", "off"
             property bool aiTab: true           // так вимикали ШІ до 1.5.2; лишилось, щоб перенести вибір
@@ -544,10 +614,12 @@ ShellRoot {
         }
     }
     readonly property bool metricWidgets: !root.covered && (root.theme.widgets.concat(root.theme.lockWidgets).some(o => ["cpu", "gpu", "ram", "disk", "temp", "net", "system"].indexOf(o.type) >= 0))
-    readonly property int statsInterval: root.booting ? 1000 : root.covered ? 8000 : root.locked ? 1000
+    readonly property int statsInterval: root.booting ? 1000 : Game.on && cfg.gameStats ? 2000 : root.covered ? 8000 : root.locked ? 1000
         : Load.heavy && !root.open ? 1500 : root.open ? 250 : root.metricWidgets && !Screens.hidden ? 1000 : 2500
     Timer { interval: root.statsInterval; running: true; repeat: true; triggeredOnStart: true; onTriggered: stats.running = true }
     Binding { target: Load; property: "on"; value: cfg.calmLoad }
+    Binding { target: Game; property: "cfg"; value: root.theme }
+    Binding { target: Calls; property: "cfg"; value: root.theme }
     Binding { target: Screens; property: "cfg"; value: root.theme }
     Binding { target: Screens; property: "locked"; value: root.locked }
     Binding { target: Screens; property: "loaded"; value: file.loaded }
@@ -560,7 +632,7 @@ ShellRoot {
     Process {
         id: upd
         running: true
-        command: ["sh", "-c", "command -v checkupdates >/dev/null || { echo '?'; exit; }; checkupdates | wc -l"]
+        command: ["bash", Quickshell.shellPath("install.sh"), "--count"]
         stdout: StdioCollector { onStreamFinished: root.updates = text.trim() }
     }
     Process {
@@ -581,7 +653,7 @@ ShellRoot {
     }
     Timer { id: again; interval: 60000; onTriggered: weather.running = true }
     Timer { interval: 1800000; running: true; repeat: true; onTriggered: { weather.running = true; upd.running = true } }
-    Process { running: root.night; command: ["hyprsunset", "-t", String(cfg.nightTemp)] }
+    Process { running: root.night; command: ["bash", Quickshell.shellPath("scripts/night.sh"), String(cfg.nightTemp)] }
 
     PanelWindow {
         screen: Screens.seat
@@ -590,15 +662,42 @@ ShellRoot {
         // поки ШІ відповідає, меню тримає клавіатуру лише до першого клацу повз нього: тоді людина працює в іншому вікні,
         // а відповідь дописується. Назад силою не забираємо, вистачить клацнути в меню
         property bool loose: false
-        HyprlandFocusGrab { windows: [bar]; active: root.open && Ai.busy && !bar.loose; onCleared: if (root.open && Ai.busy) bar.loose = true }
+        HyprlandFocusGrab { windows: [bar]; active: Wm.hypr && root.open && Ai.busy && !bar.loose; onCleared: if (root.open && Ai.busy) bar.loose = true }
         Connections { target: root; function onOpenChanged() { bar.loose = false } }
-        WlrLayershell.keyboardFocus: !root.open ? WlrKeyboardFocus.None : loose ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: !root.open ? WlrKeyboardFocus.None : loose || !Wm.hypr && Ai.busy ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
         exclusiveZone: Screens.many ? Screens.over : 50
         // монітор, на якому стояв острів, від'єднали: вікно закрилось разом із ним, відкриваємо знову
         id: bar
         onVisibleChanged: if (!visible) revive.restart()
         color: "transparent"
         mask: Region { item: island; Region { item: timeBubble } }
+
+        // повноекранне вікно закриває острів. Прийшло сповіщення: острів виїжджає поверх нього, а коли крапля повернулась, ховається.
+        // Просто розгорнуте вікно (maximized) острова не закриває, тож там усе як завжди
+        readonly property bool deep: root.covered && (Screens.spaceOf(Screens.seat)?.toplevels.values.some(t => t.wayland?.fullscreen) ?? false)
+        readonly property bool called: deep && !root.booting && !root.locked && (toasts.needsIsland || Calls.ring && cfg.evCall && !root.dnd || root.open || raised && hover.hovered)
+        property bool raised: false
+        property real lift: 0
+        WlrLayershell.layer: raised ? WlrLayer.Overlay : WlrLayer.Top
+        onDeepChanged: { if (deep) { if (!called) sunk.restart() } else { sunk.stop(); tuck.stop(); emerge.stop(); lift = 0; raised = false } }
+        onCalledChanged: {
+            if (called) {
+                sunk.stop(); tuck.stop()
+                // закрите вікно Hyprland не малює, і шар на ходу воно не змінить: відкриваємо наново, вже зверху
+                if (!raised) { lift = -110; raised = true; bar.visible = false; Qt.callLater(() => bar.visible = true) }
+                emerge.restart()
+            }
+            else if (deep) { emerge.stop(); tuck.restart() }
+        }
+        // за краєм екрана чекає ще до сповіщення, щоб не блимнути на старому місці
+        Timer { id: sunk; interval: 500; onTriggered: bar.lift = -110 }
+        SequentialAnimation { id: emerge; PauseAnimation { duration: bar.lift < 0 ? 60 : 0 } NumberAnimation { target: bar; property: "lift"; to: 0; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+        SequentialAnimation {
+            id: tuck
+            PauseAnimation { duration: 700 }
+            NumberAnimation { target: bar; property: "lift"; to: -110; duration: 360; easing.type: Easing.InCubic }
+            ScriptAction { script: bar.raised = false }
+        }
 
         // як у iPhone: поки йде активність, час і дата лишаються поруч
         Rectangle {
@@ -610,7 +709,7 @@ ShellRoot {
                 NumberAnimation { duration: root.open ? 140 : 620; easing.type: root.open ? Easing.OutCubic : Easing.OutBack; easing.overshoot: 1.3 }
             } }
             x: cfg.islandPos === "left" ? island.x + island.width - width - 12 + (width + 20) * k : island.x + 12 - (width + 20) * k
-            y: island.y; height: island.height; radius: height / 2; color: root.skin
+            y: island.y + bar.lift; height: island.height; radius: height / 2; color: root.skin
             width: stamp.width + 32
             opacity: Math.max(0, Math.min(1, k)); visible: opacity > 0
             scale: (0.6 + 0.4 * k) * (bubbleArea.pressed ? 0.92 : bubbleArea.containsMouse ? 1.07 : 1)
@@ -629,10 +728,12 @@ ShellRoot {
             focus: true
             readonly property bool aiWorking: Ai.busy && !Ai.asking && !root.open
             property real aiK: aiWorking ? 1 : 0
+            readonly property int aiDeskRoom: Ai.space > 0 ? 36 : 0      // місце під значок стола ШІ
             Behavior on aiK { NumberAnimation { duration: 360; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
             // "ковток", коли крапля повертається
             transform: [
                 Scale { id: belly; origin.x: island.width / 2; origin.y: 0 },
+                Translate { y: bar.lift },
                 Translate {
                     y: root.booting ? -110 : 0
                     Behavior on y { SequentialAnimation { NumberAnimation { duration: root.booting ? 1 : 850; easing.type: Easing.OutBack; easing.overshoot: 1.5 } ScriptAction { script: if (!root.booting) gulp.restart() } } }
@@ -649,15 +750,15 @@ ShellRoot {
                     NumberAnimation { target: belly; property: "yScale"; to: 1; duration: 420; easing.type: Easing.OutElastic }
                 }
             }
-            Keys.onEscapePressed: { if (dash.typing) island.forceActiveFocus(); else if (dash.tab !== 0) dash.tab = 0; else root.open = false }
-            Connections { target: root; function onOpenChanged() { if (root.open) { island.forceActiveFocus(); if (dash.tab === 3) root.unread = 0 } else dash.shots = false } }
+            Keys.onEscapePressed: { if (dash.typing) island.forceActiveFocus(); else if (dash.tab !== dash.first) dash.tab = dash.first; else root.open = false }
+            Connections { target: root; function onOpenChanged() { closer.stop(); if (root.open) { island.forceActiveFocus(); if (dash.tab === 3) root.unread = 0 } else dash.shots = false } }
             Connections { target: dash; function onTabChanged() { island.forceActiveFocus(); if (dash.tab === 3) root.unread = 0 } }
             // 0 зліва, 0.5 центр, 1 справа; переїжджає плавно
             property real at: cfg.islandPos === "left" ? 0 : cfg.islandPos === "right" ? 1 : 0.5
             Behavior on at { NumberAnimation { duration: 600; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
             x: 12 + (parent.width - width - 24) * at
             y: 6
-            width: root.open ? dash.implicitWidth + 28 : capsule.implicitWidth + 32 + 58 * aiK
+            width: root.open ? dash.implicitWidth + 28 : capsule.implicitWidth + 32 + (58 + aiDeskRoom) * aiK
             height: root.open ? dash.implicitHeight + 28 : capsule.height + 4
             radius: root.open ? 46 : Math.min(28, (capsule.height + 4) / 2)
             Behavior on width { NumberAnimation { duration: cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: cfg.overshoot * 0.4 } }
@@ -668,9 +769,9 @@ ShellRoot {
             scale: !root.open && hover.hovered && !capsule.peek ? 1.04 : 1
             Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
 
-            HoverHandler { id: hover; onHoveredChanged: hovered ? closer.stop() : closer.restart() }
-            Timer { id: closer; interval: 900; onTriggered: if (!dash.typing) root.open = false }
-            WheelHandler { onWheel: e => root.setVolume(root.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05)) }
+            HoverHandler { id: hover; onHoveredChanged: { if (hovered) { closer.stop(); if (!Ai.hand) root.aiOpened = false } else closer.restart() } }
+            Timer { id: closer; interval: 900; onTriggered: if (!dash.typing && !root.aiOpened && !root.aiOver) root.open = false }
+            WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => root.setVolume(root.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05)) }
 
             ClippingRectangle {
                 anchors.fill: parent
@@ -720,7 +821,7 @@ ShellRoot {
                     hovered: hover.hovered && !root.open
                     y: 2
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.horizontalCenterOffset: -29 * island.aiK
+                    anchors.horizontalCenterOffset: -(29 + island.aiDeskRoom / 2) * island.aiK
                     opacity: root.open ? 0 : 1
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: root.open ? 60 : 220 } }
@@ -729,7 +830,7 @@ ShellRoot {
 
                 Item {
                     anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                    width: 46; height: 24
+                    width: 46 + island.aiDeskRoom; height: 24
                     opacity: island.aiK
                     scale: island.aiK
                     transformOrigin: Item.Right
@@ -744,6 +845,14 @@ ShellRoot {
                             NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
                             NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
                         }
+                    }
+                    // ШІ працює на своєму столі: який саме
+                    Row {
+                        visible: Ai.space > 0
+                        anchors { right: parent.right; rightMargin: 31; verticalCenter: parent.verticalCenter }
+                        spacing: 3
+                        Icon { anchors.verticalCenter: parent.verticalCenter; width: 17; height: 17; name: "desk"; tint: cfg.color1 }
+                        T { anchors.verticalCenter: parent.verticalCenter; text: Ai.space; font { pixelSize: 13; bold: true } }
                     }
                     Icon {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -806,7 +915,8 @@ ShellRoot {
     // мініатюри шпалер готуються заздалегідь, після запуску
     Timer { interval: 5000; running: true; onTriggered: Thumbs.warm(cfg.wallpaperDir || Thumbs.walls) }
     Picker { id: picker; cfg: root.theme; desk: wall.shown; onChanged: (k, v) => root.save(k, v) }
-    Dock { id: dockPanel; screen: Screens.home; wait: root.booting; cfg: root.theme; skin: root.skin; onSettingsRequested: prefs.openPage(15); onTrayRequested: trayPanel.toggle() }
+    ScaleAsk { id: scaleAsk; cfg: root.theme; ready: file.loaded && !root.booting && !root.locked; onKeep: { cfg.uiScaleWas = 0; writer.restart() } onBack: root.save("uiScale", cfg.uiScaleWas) }
+    Dock { id: dockPanel; near: root.islandOver; under: capsule.height + 10; screen: Screens.home; wait: root.booting; cfg: root.theme; skin: root.skin; onSettingsRequested: prefs.openPage(15); onTrayRequested: trayPanel.toggle() }
     Tray { id: trayPanel; screen: Screens.home; dock: dockPanel; cfg: root.theme; skin: root.skin }
     Launcher { id: launcher; cfg: root.settings; opts: root.theme }
     Clipboard { id: clips; cfg: root.settings; onCopied: capsule.flash("clip", L.t("Скопійовано"), "✓") }
@@ -815,12 +925,13 @@ ShellRoot {
     Lock { id: locker; cfg: root.theme; s: root; h: widgetData }
     // анімація при запуску, після неї вікно знищується
     AiCursor { cfg: root.theme }
+    AiPip { cfg: root.theme; size: cfg.aiPipSize; onResized: v => root.save("aiPipSize", v) }
     Binding { target: Ai; property: "menuOpen"; value: root.open || root.aiSide !== "" }
     Binding { target: Ai; property: "free4"; value: cfg.aiFree }
     Binding { target: Ai; property: "risky"; value: cfg.aiFree && cfg.aiRisky }
     Binding { target: Ai; property: "narrate"; value: cfg.aiNarrate }
     Binding { target: Ai; property: "tone"; value: cfg.aiTone }
-    Binding { target: Ai; property: "wakeLang"; value: cfg.voiceLang && cfg.voiceLang !== "auto" ? cfg.voiceLang : cfg.lang || "en" }
+    Binding { target: Ai; property: "wakeLang"; value: Tongue.of(cfg) }
     Binding { target: Ai; property: "wake"; value: cfg.aiWake && cfg.aiPlace !== "off" && file.loaded && !root.locked && !toolsKit.recording }
     Connections { target: Ai; function onCalled() { if (!root.locked) { root.sit(); dash.talk(true) } } }
     AiAskFloat { cfg: root.theme; shown: !(root.open && dash.tab === 9) && !root.aiSide }
@@ -850,5 +961,7 @@ ShellRoot {
             else desk.start(what === "lock", what === "edit" ? widget.id : "")
         }
     }
-    Notifications { onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || cfg.dnd; onReceived: n => root.received(n) }
+    Notifications { id: toasts; solo: root.open; onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y + bar.lift, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || Game.quiet; onReceived: n => { if (Game.on) Game.missed++; root.received(n) } }
+    LazyLoader { active: Game.on && cfg.gameStats && !root.locked; GameHud { s: root } }
+    Connections { target: Game; function onLeft(n) { if (cfg.gameQuiet && !root.dnd) capsule.flash("bell", L.t("Поки тривала гра"), "+" + n) } }
 }

@@ -32,14 +32,6 @@ Scope {
     function askMem() { if (eaters.running || Date.now() - memAt < 4000) return; memAt = Date.now(); eaters.running = true }
     Process { id: eaters; command: ["python3", Quickshell.shellPath("scripts/mem.py")]; stdout: StdioCollector { onStreamFinished: try { x.mem = JSON.parse(text) } catch (e) {} } }
 
-    // ── вода: щодня з нуля ──
-    property string waterDay: ""
-    property int waterRaw: 0
-    readonly property string today: Qt.formatDate(s.now, "yyyy-MM-dd")
-    readonly property int water: waterDay === today ? waterRaw : 0
-    function drink(n) { const v = Math.max(0, Math.min(20, water + n)); waterDay = today; waterRaw = v; store.setText(JSON.stringify({ day: today, n: v })) }
-    FileView { id: store; path: Quickshell.statePath("water.json"); blockLoading: true; printErrors: false; onLoaded: try { const d = JSON.parse(text()); x.waterDay = d.day; x.waterRaw = d.n } catch (e) {} }
-
     // ── час у містах: зсув від UTC у хвилинах, раз на годину через перехід на літній час ──
     readonly property var places: [[L.t("Київ"), "Europe/Kyiv"], [L.t("Лондон"), "Europe/London"], [L.t("Нью-Йорк"), "America/New_York"], [L.t("Токіо"), "Asia/Tokyo"]]
     property var offsets: []
