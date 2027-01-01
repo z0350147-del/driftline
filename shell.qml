@@ -859,5 +859,5 @@ ShellRoot {
             else desk.start(what === "lock", what === "edit" ? widget.id : "")
         }
     }
-    Notifications { onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; full: root.fullOn(Screens.seat); dnd: root.dnd || cfg.dnd || cfg.dndGame && Screens.all.some(o => root.fullOn(o)); onReceived: n => root.received(n) }
+    Notifications { solo: root.open; onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; full: root.fullOn(Screens.seat); dnd: root.dnd || cfg.dnd || cfg.dndGame && Screens.all.some(o => root.fullOn(o)); onReceived: n => root.received(n) }
 }

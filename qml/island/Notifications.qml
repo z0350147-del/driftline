@@ -75,6 +75,7 @@ Scope {
     property real headBottom: 0
     property real fuse: 0
     readonly property real sep: 8
+    property bool solo: false           // острів розкритий: під ним лише одне сповіщення
     // чекає третє: найстаріша зливається раніше і звільняє місце
     Timer {
         interval: 3000; repeat: true; running: server.trackedNotifications.values.length > 2
@@ -117,7 +118,8 @@ Scope {
             drop: root.tail; stick: root.fuse; color: root.skin
         }
 
-        readonly property bool pair: root.docked && rep.count > 1
+        readonly property bool pair: root.docked && !root.solo && rep.count > 1
+        Connections { target: root; function onSoloChanged() { Qt.callLater(rep.arrange) } }
 
         Item {
             id: column
@@ -133,7 +135,17 @@ Scope {
                 // і завжди спершу верхню: нижня їде слідом за її краєм
                 function arrange() {
                     const n = Math.min(count, 2)
-                    for (let slot = 0; slot < n; slot++) itemAt(root.docked ? n - 1 - slot : slot)?.place(slot)
+                    for (let slot = 0; slot < n; slot++) {
+                        const c = itemAt(root.docked ? n - 1 - slot : slot)
+                        if (!c) continue
+                        // з розкритим островом лишається тільки верхня; схована потім знову вийде з острова
+                        if (root.solo && slot > 0) { c.slot = -1; c.appeared = false }
+                        else c.place(slot)
+                    }
+                    // злиття, яке обірвалось разом із карткою, лишало б «липкість»: нижні злипались
+                    let merging = false
+                    for (let i = 0; i < count; i++) merging = merging || !!itemAt(i)?.merging
+                    if (!merging) root.fuse = 0
                 }
                 onItemAdded: Qt.callLater(arrange)
                 onItemRemoved: Qt.callLater(arrange)
@@ -142,7 +154,7 @@ Scope {
                     required property var modelData
                     required property int index
                     readonly property bool typing: root.replying === modelData
-                    // видно не більше двох, решта чекає своєї черги
+                    // видно не більше двох (з розкритим островом одне), решта чекає своєї черги
                     readonly property bool shown: index < 2 && slot >= 0
                     // 0 верхня, 1 нижня; на острові найновіша зверху
                     property int slot: -1
@@ -178,6 +190,7 @@ Scope {
                     NumberAnimation { id: merge; target: card; property: "m"; from: 0; to: 1; duration: 620; easing.type: Easing.InOutCubic; onFinished: card.finish() }
                     Timer { id: retry; interval: 80; onTriggered: card.close(card.timedOut) }
                     readonly property bool leaving: back.running || merge.running
+                    readonly property bool merging: merge.running
 
                     // low: наскільки картка опущена під верхню
                     property real low: 0
@@ -193,7 +206,7 @@ Scope {
                         if (leaving) return
                         timedOut = timeout
                         if (!root.docked) { finish(); return }
-                        const other = rep.count > 1 ? rep.itemAt(index === 0 ? 1 : 0) : null
+                        const other = !root.solo && rep.count > 1 ? rep.itemAt(index === 0 ? 1 : 0) : null
                         if (!other) back.start()
                         else if (other.leaving) retry.restart()
                         else merge.start()
