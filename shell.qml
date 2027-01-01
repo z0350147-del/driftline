@@ -254,6 +254,9 @@ ShellRoot {
         Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/apply.sh"), t[3], t[3], t[1], t[2]])
     }
     Binding { target: Theme; property: "text"; value: cfg.textColor }
+    // віконце стола ШІ: вимикають і хрестиком, і кнопкою у вікні ШІ, тож настройка йде в обидва боки
+    Binding { target: Ai; property: "pip"; value: cfg.aiPip }
+    Connections { target: Ai; function onPipChanged() { if (cfg.aiPip !== Ai.pip) root.save("aiPip", Ai.pip) } }
     Binding { target: L; property: "lang"; value: cfg.lang }
     Binding { target: Sfx; property: "cfg"; value: root.theme }
     Binding { target: Favs; property: "cfg"; value: root.theme }
@@ -491,6 +494,7 @@ ShellRoot {
             property string aiCursorColor: "auto"
             property real aiCursorSize: 1
             property bool aiCursorName: true
+            property bool aiPip: false          // віконце з видом на стіл ШІ
             property bool aiFree: false         // ШІ ніколи не питає дозволу
             property bool aiRisky: false        // навіть про небезпечне
             property bool aiNarrate: true

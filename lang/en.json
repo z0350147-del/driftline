@@ -1679,6 +1679,8 @@
 "Не знайдено Hyprland": "Hyprland not found",
 "Показати стіл": "Show the desk",
 "У віконці": "Mini window",
+"Стіл ШІ у віконці": "AI desk in a mini window",
+"Маленьке вікно поверх програм. З’являється, коли стіл увімкнено у вікні ШІ": "A small window above your apps. Appears when the desk is turned on in the AI window",
 "Стіл ШІ": "AI desk",
 "Стіл ШІ не відповів. Вимкни його й увімкни знову": "The AI desk didn't respond. Turn it off and on again",
 "Стіл ШІ не запустився": "The AI desk didn't start",

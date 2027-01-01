@@ -85,7 +85,7 @@ Singleton {
     }
     function freeSpace() {
         if (busy && own) stop()
-        space = 0; pip = false
+        space = 0
         spaceRun(["off"])
     }
     function spaceRun(args) {

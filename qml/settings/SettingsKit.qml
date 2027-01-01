@@ -189,6 +189,8 @@ Singleton {
         { p: 19, type: "button", key: "_link", index: "https://www.tiktok.com/@driftline_hyprland", title: "TikTok", sub: L.t("Короткі відео з Driftline"), action: L.t("Відкрити") },
         { p: 19, type: "button", key: "_link", index: "https://github.com/z0350147-del/driftline", title: "GitHub", sub: L.t("Код, версії та помилки"), action: L.t("Відкрити") },
         { p: 23, type: "choice", key: "aiPlace", title: L.t("Де живе Дріфті"), sub: L.t("Збоку його витягують за краплю на лівому краю"), choices: [[L.t("В острові"), "island"], [L.t("Збоку"), "side"], [L.t("І там, і там"), "both"], [L.t("Без ШІ"), "off"]] },
+        { p: 23, type: "head", title: L.t("Стіл ШІ") },
+        { p: 23, type: "flag", key: "aiPip", title: L.t("Стіл ШІ у віконці"), sub: L.t("Маленьке вікно поверх програм. З’являється, коли стіл увімкнено у вікні ШІ") },
         { p: 23, type: "head", title: L.t("Дозволи") },
         { p: 23, type: "flag", key: "aiFree", title: L.t("Ніколи не питати дозволу"), sub: L.t("Сам дивиться на екран, клацає, пише, відкриває, виконує команди й міняє файли") },
         { p: 23, type: "flag", key: "aiRisky", title: L.t("Навіть про небезпечне"), sub: L.t("Вимкнення ПК, стирання, ключі й паролі. Почує не те, і цього вже не повернути") },

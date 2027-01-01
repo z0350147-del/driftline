@@ -1679,6 +1679,8 @@
 "Не знайдено Hyprland": "Hyprland nicht gefunden",
 "Показати стіл": "Arbeitsfläche anzeigen",
 "У віконці": "Im Fenster",
+"Стіл ШІ у віконці": "KI-Arbeitsfläche im kleinen Fenster",
+"Маленьке вікно поверх програм. З’являється, коли стіл увімкнено у вікні ШІ": "Ein kleines Fenster über den Programmen. Erscheint, wenn die Arbeitsfläche im KI-Fenster eingeschaltet ist",
 "Стіл ШІ": "KI-Arbeitsfläche",
 "Стіл ШІ не відповів. Вимкни його й увімкни знову": "Die KI-Arbeitsfläche hat nicht geantwortet. Schalte sie aus und wieder ein",
 "Стіл ШІ не запустився": "Die KI-Arbeitsfläche ist nicht gestartet",
