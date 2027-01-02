@@ -12,7 +12,7 @@ Row {
     spacing: 10
     onVisibleChanged: if (visible) get.running = true
     function kind(k) { return k < 2 ? "sun" : k < 50 ? "cloud" : (k >= 71 && k < 78) || k === 85 || k === 86 ? "snow" : "rain" }
-    function name(k) { return k === 0 ? L.t("Ясно") : k < 4 ? L.t("Хмарно") : k < 50 ? L.t("Туман") : kind(k) === "snow" ? L.t("Сніг") : k < 95 ? L.t("Дощ") : L.t("Гроза") }
+    function name(k) { return k === 0 ? L.t("Ясно") : k < 4 ? L.t("Хмарно") : k < 50 ? L.t("Туман") : k === 85 || k === 86 ? L.t("Снігопад") : kind(k) === "snow" ? L.t("Сніг") : k >= 80 && k < 83 ? L.t("Злива") : k < 95 ? L.t("Дощ") : L.t("Гроза") }
     function deg(t) { return Math.round(t) + "°" }
     function mins(iso) { return Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16)) }
     function tinted(a) { return Qt.rgba(accent.r, accent.g, accent.b, a) }

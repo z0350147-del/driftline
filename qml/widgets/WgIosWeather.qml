@@ -6,7 +6,7 @@ Ios {
     id: v
     readonly property var wx: h.wx
     readonly property bool dark: wx ? wx.current.is_day === 0 : false
-    readonly property bool play: live && visible && cfg.weatherAnim !== false
+    readonly property bool play: live && visible && cfg.weatherAnim !== false && !Screens.hidden
     readonly property int code: wx?.current?.weather_code ?? 3
     tint: dark ? code < 4 ? ["#0b1434", "#31457d"] : ["#151c2e", "#3b465e"] : code === 0 ? ["#2f7fd6", "#7cbcf2"] : code < 4 ? ["#4a7fb5", "#93b8d8"] : code >= 70 && code < 80 || code === 85 || code === 86 ? ["#56789d", "#9db6cf"] : ["#40536a", "#75899f"]
     function name(k) { return k === 0 ? L.t("Ясно") : k < 4 ? L.t("Хмарно") : k < 50 ? L.t("Туман") : k < 70 ? L.t("Дощ") : k < 80 ? L.t("Сніг") : k < 85 ? L.t("Злива") : k < 87 ? L.t("Снігопад") : k < 95 ? L.t("Дощ") : L.t("Гроза") }

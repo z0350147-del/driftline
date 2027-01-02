@@ -67,7 +67,6 @@ Item {
 
     readonly property string sky: s.sky
     readonly property bool wet: [L.t("Дощ"), L.t("Злива"), L.t("Гроза")].indexOf(sky) >= 0
-    readonly property bool snowy: [L.t("Сніг"), L.t("Снігопад")].indexOf(sky) >= 0
     readonly property bool clear: sky === L.t("Ясно")
     readonly property bool night: s.now.getHours() >= 20 || s.now.getHours() < 6
 
@@ -282,7 +281,7 @@ Item {
         Row {
             visible: !c.playing && !c.peek && c.cfg.islandWeather !== false
             anchors.verticalCenter: parent.verticalCenter; spacing: 5
-            SkyIcon { anchors.verticalCenter: parent.verticalCenter; sky: c.s.sky; night: c.night; tint: c.cfg.color1; running: row.visible && !c.s.covered }
+            SkyIcon { anchors.verticalCenter: parent.verticalCenter; sky: c.s.sky; night: c.night; tint: c.cfg.color1; running: row.visible && !c.s.covered && !Screens.hidden }   // під вікном стоїть: кожен її рух перемальовує весь екран
             T { anchors.verticalCenter: parent.verticalCenter; text: c.s.temp; font { pixelSize: 14; bold: true } }
         }
 
@@ -327,7 +326,8 @@ Item {
         Behavior on rolling { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
         signal clicked()
         property real shown: Math.max(0, Math.min(1, value))
-        Behavior on shown { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+        // сховане не анімуємо: заміри йдуть весь час
+        Behavior on shown { enabled: c.peek; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
         width: (476 - 24) / 5; height: 46; radius: 16
         color: Theme.fade(cm.containsMouse ? 0.16 : 0.08)
         Behavior on color { ColorAnimation { duration: 150 } }
@@ -368,7 +368,7 @@ Item {
             order: 1; height: 46
             Row {
                 spacing: 6
-                Chip { icon: "bolt"; value: c.s.cpu; percent: true; sub: "CPU " + Math.round(cpuDeg) + "°"; property real cpuDeg: c.s.cpuTemp; Behavior on cpuDeg { NumberAnimation { duration: 700 } }
+                Chip { icon: "bolt"; value: c.s.cpu; percent: true; sub: "CPU " + Math.round(cpuDeg) + "°"; property real cpuDeg: c.s.cpuTemp; Behavior on cpuDeg { enabled: c.peek; NumberAnimation { duration: 700 } }
                     tint: c.s.cpuTemp >= 80 ? "#ff9f43" : c.cfg.color1 }
                 Chip { icon: "apps"; value: c.s.ram; percent: true; sub: L.t("Пам’ять") }
                 Chip { icon: c.s.muted ? "mute" : "volume"; value: c.s.muted ? 0 : c.s.volume; num: c.s.volume; sub: c.s.muted ? L.t("Вимкнено") : L.t("Гучність"); tint: c.s.muted ? "#ff6b61" : c.cfg.color1

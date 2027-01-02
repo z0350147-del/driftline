@@ -18,12 +18,12 @@ Item {
     Rectangle {
         id: card
         width: 808; height: 168; radius: 24; color: Theme.fade(0.055)
-        T { x: 26; y: 24; font { pixelSize: 19; bold: true } text: L.t("Вигляди від людей") }
-        T { x: 26; y: 54; width: 740; opacity: 0.65; wrapMode: Text.Wrap; text: L.t("На сайті вибери стіл і натисни «Поставити собі»: він прийде сюди. Там же можна викласти свій, увійшовши через GitHub") }
+        T { x: 26; y: 24; font { pixelSize: 19; bold: true } text: L.t("Присети спільноти") }
+        T { x: 26; y: 54; width: 740; opacity: 0.65; wrapMode: Text.Wrap; text: L.t("На сайті вибери присет і натисни «Поставити собі»: він прийде сюди. Там же можна опублікувати свій, увійшовши через GitHub") }
         Row {
             x: 26; y: 110; spacing: 8
             Btn { cfg: p.cfg; on: true; icon: "globe"; label: L.t("Відкрити сайт"); onClicked: p.changed("_link", Shared.site) }
-            Btn { cfg: p.cfg; icon: "share"; label: L.t("Викласти мій стіл"); onClicked: p.share() }
+            Btn { cfg: p.cfg; icon: "share"; label: L.t("Опублікувати мій присет"); onClicked: p.share() }
             Btn { cfg: p.cfg; icon: "clip"; label: L.t("Вставити код"); onClicked: Shared.paste() }
             Btn { visible: p.cfg.lookBefore !== null; cfg: p.cfg; icon: "back"; label: L.t("Повернути мій"); onClicked: p.changed("_lookBack", 0) }
         }

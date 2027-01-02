@@ -15,11 +15,6 @@ Singleton {
     property string code: ""        // мій вигляд кодом
     property var found: null        // вигляд із вставленого коду
     signal ready(var look)          // шпалера вже тут, можна ставити
-    // сайт ще не відкрили чи немає мережі: кажемо про це, а не показуємо порожню сторінку
-    property string visiting: ""
-    function visit(url) { if (probe.running) return; visiting = url; probe.running = true }
-    Process { id: probe; command: ["python3", "-I", q.tool, "live"]; stdout: StdioCollector { onStreamFinished: if (text.trim() === "yes") Screens.run(["xdg-open", q.visiting])
-        else Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Спільнота поки недоступна"), L.t("Сайт ще не відповідає. Спробуй трохи згодом")]) } }
     // ── посилання із сайту: driftline://look/<номер> ──
     function bring(id) { if (!/^([a-z][a-z0-9-]{2,40}|[1-9][0-9]{0,8})$/.test(id) || busy) return; found = null; bad = ""; busy = "look"; one.command = ["python3", "-I", tool, "get", id, Quickshell.statePath("looks")]; one.running = true }
     Process { id: one; stdout: StdioCollector { onStreamFinished: { q.busy = ""; try { q.found = JSON.parse(text) } catch (e) { q.bad = text.trim() === "gone" ? "gone" : "off" } } } }
@@ -38,7 +33,8 @@ Singleton {
     }
     property string ask: ""
     signal packed(string code)
-    Process { id: packer; stdinEnabled: true; command: ["python3", "-I", q.tool, "pack"]; onStarted: { write(q.ask); stdinEnabled = false } onExited: stdinEnabled = true; stdout: StdioCollector { onStreamFinished: { q.code = text.trim(); if (q.code) { q.copy(); q.packed(q.code) } } } }
+    Process { id: packer; stdinEnabled: true; command: ["python3", "-I", q.tool, "pack"]; onStarted: { write(q.ask); stdinEnabled = false } onExited: stdinEnabled = true; stdout: StdioCollector { onStreamFinished: { q.code = text.trim(); if (q.code) { q.copy(); q.packed(q.code) }
+        else Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Поки нема що публікувати"), L.t("Постав на стіл хоч один віджет і спробуй ще раз")]) } } }
     function copy() { Quickshell.execDetached(["wl-copy", "--", code]) }
 
     // ── вставити ──

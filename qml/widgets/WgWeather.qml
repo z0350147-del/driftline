@@ -17,7 +17,7 @@ Item {
     function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property var x_: h.wx
     readonly property bool dark: x_ ? x_.current.is_day === 0 : false
-    readonly property bool play: live && visible && cfg.weatherAnim !== false
+    readonly property bool play: live && visible && cfg.weatherAnim !== false && !Screens.hidden
     function name(k) { return k === 0 ? L.t("Ясно") : k < 4 ? L.t("Хмарно") : k < 50 ? L.t("Туман") : k < 70 ? L.t("Дощ") : k < 80 ? L.t("Сніг") : k < 85 ? L.t("Злива") : k < 87 ? L.t("Снігопад") : k < 95 ? L.t("Дощ") : L.t("Гроза") }
     Item { visible: v.look === "now"; anchors.fill: parent
         SkyIcon { x: 24; y: 27; width: 96; height: 96; sky: v.s.sky; night: v.dark; tint: v.accent; running: v.play && v.look === "now" }

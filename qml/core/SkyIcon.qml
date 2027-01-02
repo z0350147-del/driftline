@@ -9,16 +9,19 @@ Item {
     property bool running: true
     property color tint: "#ffffff"
     readonly property bool clear: sky === L.t("Ясно")
-    readonly property bool snow: sky === L.t("Сніг") || sky === L.t("Снігопад")
     readonly property bool storm: sky === L.t("Гроза")
-    readonly property bool rain: sky === L.t("Дощ") || sky === L.t("Злива") || storm
+    readonly property bool pour: sky === L.t("Злива")
+    readonly property bool rain: sky === L.t("Дощ") || pour || storm
+    readonly property bool blizzard: sky === L.t("Снігопад")
+    readonly property bool snow: sky === L.t("Сніг") || blizzard
     readonly property bool fog: sky === L.t("Туман")
     width: 20; height: 20
     // один годинник на всі рухи. Дрібному значку досить 12 кадрів: інакше заради нього весь час малюється ціле вікно
     property real time: 0
     readonly property bool small: width <= 40
-    Timer { interval: 80; repeat: true; running: i.running && i.small && !Load.heavy; onTriggered: i.time += 0.08 }
-    FrameAnimation { running: i.running && !i.small && !Load.heavy; onTriggered: i.time += frameTime }
+    // опадам треба частіше, а хмарам і сонцю досить ще рідшого такту
+    Pace { rate: !i.running || !i.visible || !i.small || Load.heavy ? "" : i.rain ? "fast" : "slow"; onStep: ms => i.time += ms / 1000 }
+    FrameAnimation { running: i.running && i.visible && !i.small && !Load.heavy; onTriggered: i.time += frameTime }
     function loop(wait, len) { const t = time - wait; return t <= 0 ? 0 : t / len % 1 }
 
     Item {
@@ -60,31 +63,43 @@ Item {
             }
         }
 
-        // дощ
+        // дощ; злива густіша, довша й швидша
         Repeater {
-            model: i.rain ? (i.storm ? 2 : 3) : 0
+            model: i.pour ? 5 : i.storm ? 2 : i.rain ? 3 : 0
             Rectangle {
-                id: drop
                 required property int index
-                readonly property real t: i.loop(index * 0.22, 0.7)
-                x: (i.storm ? 5 + index * 13 : 6 + index * 5.5) - t * 1.5; y: 17 + t * 4
-                width: 1.8; height: 4; radius: 0.9; rotation: 20; color: i.tint
-                opacity: i.running ? Math.sin(Math.PI * Math.min(0.92, t + 0.08)) : 0.9
+                // зсув у кожної краплі свій, тож і нерухома іконка не виглядає рядком
+                readonly property real t: (i.time / (i.pour ? 0.5 : 0.7) + index * (i.pour ? 0.4 : 0.69)) % 1
+                x: (i.pour ? 3.5 + index * 4.1 : i.storm ? 5 + index * 13 : 6 + index * 5.5) - t * (i.pour ? 2.2 : 1.5); y: (i.pour ? 16.2 : 17) + t * (i.pour ? 3 : 4)
+                width: i.pour ? 1.7 : 1.8; height: i.pour ? 6.4 : 4; radius: 0.9; rotation: 20; color: i.tint; antialiasing: true
+                opacity: 0.35 + 0.65 * Math.sin(Math.PI * t)
             }
         }
-        // сніг: справжні сніжинки, що крутяться й повільно падають
+        // сніг: сніжинки повільно падають, погойдуючись; у снігопаді їх більше
         Repeater {
-            model: i.snow ? 3 : 0
+            model: i.blizzard ? 5 : i.snow ? 3 : 0
             Item {
                 id: flake
                 required property int index
-                readonly property real t: i.loop(index * 0.6, 1.9)
-                x: 6 + index * 6 + Math.sin(t * 6.28) * 1.2; y: 17 + t * 5
-                opacity: i.running ? Math.sin(Math.PI * Math.min(0.92, t + 0.08)) : 0.9
-                rotation: t * 120
+                readonly property real t: (i.time / 2.8 + index * (i.blizzard ? 0.4 : 0.36)) % 1
+                readonly property real u: i.width / 24
+                readonly property real arm: (i.blizzard ? 4.3 : 5.6) * u
+                // у справжньому розмірі, як і хмара; гілочки лише там, де їх видно
+                scale: 1 / u; rotation: 14 * Math.sin(t * 6.28 + index)
+                x: (i.blizzard ? 3.5 + index * 4.2 : 5.5 + index * 6.5) + Math.sin(t * 6.28 + index) * 0.8; y: 18.5 + t * 4
+                opacity: Math.min(1, 0.2 + t * 5, 0.2 + (1 - t) * 4)
                 Repeater {
-                    model: 3
-                    Rectangle { required property int index; x: -3; y: -0.6; width: 6; height: 1.2; radius: 0.6; color: i.tint; rotation: index * 60 }
+                    model: 6
+                    Item {
+                        id: ray
+                        required property int index
+                        rotation: index * 60
+                        Rectangle { x: -width / 2; y: -flake.arm / 2; width: Math.max(1, 0.85 * flake.u); height: flake.arm / 2; radius: width / 2; color: i.tint; antialiasing: true }
+                        Repeater {
+                            model: i.small ? 0 : [-1, 1]
+                            Rectangle { required property int modelData; x: -width / 2; y: -flake.arm * 0.3 - height; width: 0.6 * flake.u; height: flake.arm * 0.2; radius: width / 2; color: i.tint; antialiasing: true; transformOrigin: Item.Bottom; rotation: modelData * 50 }
+                        }
+                    }
                 }
             }
         }

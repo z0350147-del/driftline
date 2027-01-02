@@ -46,7 +46,7 @@ Singleton {
     // програми з панелі не мають успадкувати її розмір
     readonly property var clean: ({ QT_SCALE_FACTOR: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCALE_FACTOR") : Quickshell.env("DRIFT_QT") || null,
         QT_SCREEN_SCALE_FACTORS: Quickshell.env("DRIFT_SCALE") === null ? Quickshell.env("QT_SCREEN_SCALE_FACTORS") : Quickshell.env("DRIFT_QTS") || null,
-        DRIFT_SCALE: null, DRIFT_QT: null, DRIFT_QTS: null, DRIFT_QUIET: null, DRIFT_PAGE: null, DRIFT_FRESH: null, DRIFT_HOME: null,
+        DRIFT_SCALE: null, DRIFT_QT: null, DRIFT_QTS: null, DRIFT_QUIET: null, DRIFT_PAGE: null, DRIFT_FRESH: null, DRIFT_HOME: null, MALLOC_CONF: null,
         GTK_USE_PORTAL: slack ? "1" : Quickshell.env("GTK_USE_PORTAL") })
     property bool slack: Quickshell.env("GTK_USE_PORTAL") === "1"   // Slackwater стоїть: хай програми вибирають файли в ньому
     function folder(path) { run(["bash", Quickshell.shellPath("scripts/open.sh"), "files", path]) }

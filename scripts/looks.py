@@ -91,9 +91,6 @@ def main(a):
         o = clean(json.load(sys.stdin))
         if o: print(MARK + base64.urlsafe_b64encode(zlib.compress(json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode(), 9)).decode().rstrip("="))
     elif a[:1] == ["read"]: print(json.dumps(unpack(sys.stdin.buffer.read(200000).decode("utf-8", "replace")), ensure_ascii=False))
-    elif a[:1] == ["live"]:     # чи сайт уже працює
-        try: get(SITE + "config.json", 2000); print("yes")
-        except (OSError, ValueError): print("no")
     elif a[:1] == ["get"]:
         try:
             r = row(a[1]); o = unpack(r["code"]) if r else None

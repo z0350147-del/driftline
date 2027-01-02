@@ -61,4 +61,6 @@ fi
 bash "$d/scripts/link.sh" on > /dev/null 2>&1 &
 # клавіші й кольори для менеджерів вікон, які не читають driftline.lua
 [ "$DRIFT_WM" = Hyprland ] || python3 "$d/scripts/wmkeys.py" write "$DRIFT_WM" > /dev/null 2>&1
+# памʼять: розподільник Quickshell (jemalloc) сам тримає про запас понад сотню мегабайтів. Просимо віддавати зайве системі
+export MALLOC_CONF="${MALLOC_CONF:-thp:never,metadata_thp:disabled,narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0}"
 exec qs -p "$d"
