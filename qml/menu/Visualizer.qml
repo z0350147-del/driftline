@@ -1,4 +1,6 @@
 import QtQuick
+import qs.qml.core
+
 Canvas {
     id: v
     property var cfg
@@ -9,22 +11,22 @@ Canvas {
     property bool moving: false
 
     // вгору швидко, вниз повільно; піки падають окремо
-    FrameAnimation {
-        running: v.visible && (v.playing || v.moving)
-        onTriggered: {
-            const k = 1 - v.cfg.vizSmooth * 0.7
-            const l = v.playing ? v.levels : []
-            let max = 0
-            for (let i = 0; i < 40; i++) {
-                const t = ((l[i - 1] || 0) + 2 * (l[i] || 0) + (l[i + 1] || 0)) / 400
-                const speed = (t > v.cur[i] ? 28 : 8) * k
-                v.cur[i] += (t - v.cur[i]) * (1 - Math.exp(-frameTime * speed))
-                v.peak[i] = Math.max(v.cur[i], v.peak[i] - frameTime * 0.45)
-                max = Math.max(max, v.peak[i])
-            }
-            v.moving = max > 0.005
-            v.requestPaint()
+    readonly property bool go: visible && (playing || moving)
+    FrameAnimation { running: v.go && !Load.low; onTriggered: v.step(frameTime) }
+    Timer { interval: 50; repeat: true; running: v.go && Load.low; onTriggered: v.step(0.05) }
+    function step(dt) {
+        const k = 1 - cfg.vizSmooth * 0.7
+        const l = playing ? levels : []
+        let max = 0
+        for (let i = 0; i < 40; i++) {
+            const t = ((l[i - 1] || 0) + 2 * (l[i] || 0) + (l[i + 1] || 0)) / 400
+            const speed = (t > cur[i] ? 28 : 8) * k
+            cur[i] += (t - cur[i]) * (1 - Math.exp(-dt * speed))
+            peak[i] = Math.max(cur[i], peak[i] - dt * 0.45)
+            max = Math.max(max, peak[i])
         }
+        moving = max > 0.005
+        requestPaint()
     }
     onPlayingChanged: moving = true
     Connections {

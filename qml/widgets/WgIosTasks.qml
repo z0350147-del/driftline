@@ -11,7 +11,7 @@ Ios {
         id: l
         property var o
         height: 27
-        Rectangle { y: 5; width: 16; height: 16; radius: 8; color: l.o.done ? v.tone("orange") : "transparent"; border { width: 1.5; color: l.o.done ? v.tone("orange") : v.soft(0.35) } Behavior on color { ColorAnimation { duration: 200 } } }
+        Rectangle { y: 5; width: 16; height: 16; radius: 8; color: l.o.done ? v.tone("orange") : "transparent"; border { width: 1.5; color: l.o.done ? v.tone("orange") : v.soft(0.35) } Behavior on color { ColorAnimation { duration: 200 * Load.k } } }
         T { x: 24; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; maximumLineCount: 1; color: v.soft(l.o.done ? 0.45 : 1); text: (v.wide && l.o.time ? l.o.time + "  " : "") + l.o.text; font { pixelSize: 13; strikeout: l.o.done } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: v.s.agenda.toggle(l.o.id) } }
     Item { anchors.fill: parent; anchors.margins: 18

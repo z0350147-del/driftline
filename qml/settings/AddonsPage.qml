@@ -15,7 +15,7 @@ Item {
     // вікно входу: тему кладе scripts/sddm.sh, пароль адміністратора питає система
     Process {
         id: door
-        property string is: ""          // on, off, none
+        property string is: ""          // on, old (є нова тема), stale (змінився вигляд), off, none
         property string what: ""
         property string bad: ""
         readonly property bool busy: running && what !== "status"
@@ -24,7 +24,7 @@ Item {
         onExited: code => {
             const t = said.text.trim()
             if (what === "status") { is = t; return }
-            bad = code === 0 ? "" : /old sddm/.test(t) ? L.t("Твій SDDM застарий: потрібна версія з Qt 6") : /no root/.test(t) ? L.t("Без пароля адміністратора нічого не змінено") : L.t("Не вдалося. Нічого не змінено")
+            bad = code === 0 ? "" : /old sddm/.test(t) ? L.t("Твій SDDM застарий: потрібна версія з Qt 6") : /no qt/.test(t) ? L.t("Бракує частини Qt: %1. Нічого не змінено").replace("%1", t.replace(/^[^]*no qt: /, "")) : /no root/.test(t) ? L.t("Без пароля адміністратора нічого не змінено") : L.t("Не вдалося. Нічого не змінено")
             if (code === 0) Sfx.play("on"); Qt.callLater(() => door.ask("status"))
         }
     }
@@ -40,8 +40,8 @@ Item {
             on: p.cfg.aiPlace !== "off", state: p.cfg.aiPlace === "off" ? p.within : Ai.ready ? L.t("Підключено: ") + Ai.model : L.t("Увімкнено, ключа ще немає"), can: true },
         { id: "term", icon: "text", name: L.t("Термінал Driftline"), text: L.t("Kitty і fish: слід за курсором, кольори теми, коротке запрошення. Твої налаштування лишаються"),
             on: p.cfg.driftTerm, state: p.cfg.driftTerm ? L.t("Увімкнено") : p.within, can: true },
-        { id: "sddm", icon: "lock", name: L.t("Вікно входу"), text: L.t("Екран, де вводиш пароль після ввімкнення комп’ютера, у вигляді Driftline: твоя шпалера, кольори й фото. Для SDDM"),
-            on: door.is === "on", state: door.busy ? L.t("Введи пароль, якщо спитає") : door.bad || (door.is === "on" ? L.t("Увімкнено. Змінив шпалеру чи кольори: натисни «Оновити»") : door.is === "none" ? L.t("На цьому комп’ютері немає SDDM, а ця тема лише для нього") : L.t("Вимкнено. Стару тему не видаляємо, її можна повернути")), can: door.is !== "none" }
+        { id: "sddm", icon: "lock", name: L.t("Вікно входу"), text: L.t("Екран, де вводиш пароль після ввімкнення: заставка, твоя шпалера й фото, світла й темна тема. Для SDDM"),
+            on: ["on", "old", "stale"].indexOf(door.is) >= 0, fresh: door.is === "on", state: door.busy ? L.t("Введи пароль, якщо спитає") : door.bad || (door.is === "old" ? L.t("Є нова версія вікна входу: натисни «Оновити»") : door.is === "stale" ? L.t("Шпалера, кольори чи фото змінились: натисни «Оновити»") : door.is === "on" ? L.t("Увімкнено, усе оновлено") : door.is === "none" ? L.t("На цьому комп’ютері немає SDDM, а ця тема лише для нього") : L.t("Вимкнено. Стару тему не видаляємо, її можна повернути")), can: door.is !== "none" }
     ]
     function put(id) { if (id === "slack") Addons.install(); else if (id === "sddm") door.ask("on"); else if (id === "ai") p.changed("aiPlace", "both"); else p.changed("driftTerm", true) }
     function drop(id) { if (id === "slack") Addons.remove(); else if (id === "sddm") door.ask("off"); else if (id === "ai") p.changed("aiPlace", "off"); else p.changed("driftTerm", false) }
@@ -57,7 +57,7 @@ Item {
     readonly property int split: have.length ? 34 + have.length * 140 + 8 : 0
     function place(i) { const h = have.indexOf(i); return h >= 0 ? 34 + h * 140 : split + 34 + more.indexOf(i) * 140 }
     T { visible: p.have.length > 0; x: 6; y: 4; text: L.t("Увімкнені"); opacity: 0.6; font { pixelSize: 14; bold: true } }
-    T { x: 6; y: p.split + 4; text: L.t("Можна додати"); opacity: 0.6; font { pixelSize: 14; bold: true } Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } } }
+    T { x: 6; y: p.split + 4; text: L.t("Можна додати"); opacity: 0.6; font { pixelSize: 14; bold: true } Behavior on y { NumberAnimation { duration: 420 * Load.k; easing.type: Easing.OutCubic } } }
     Rectangle {
         visible: p.more.length === 0; y: p.split + 34; width: 808; height: 60; radius: 24; color: Theme.fade(0.035)
         T { anchors.centerIn: parent; text: L.t("Усе вже встановлено. Нові додатки з’являться тут"); opacity: 0.6 }
@@ -72,11 +72,11 @@ Item {
                 readonly property var it: p.list[index]
                 readonly property bool work: it.id === "slack" && Addons.busy || it.id === "sddm" && door.busy
                 y: p.place(index); width: 808; height: 128; radius: 28;
-                Behavior on y { enabled: p.visible; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: p.visible; NumberAnimation { duration: 420 * Load.k; easing.type: Easing.OutCubic } }
                 color: Theme.fade(0.055)
                 transform: Appear { from: 30; delay: card.index * 70; key: p.visible }
                 Rectangle {
-                    x: 22; anchors.verticalCenter: parent.verticalCenter; width: 72; height: 72; radius: 24; color: card.it.on ? p.cfg.color1 : Qt.alpha(p.cfg.color1, 0.18); Behavior on color { ColorAnimation { duration: 260 } }
+                    x: 22; anchors.verticalCenter: parent.verticalCenter; width: 72; height: 72; radius: 24; color: card.it.on ? p.cfg.color1 : Qt.alpha(p.cfg.color1, 0.18); Behavior on color { ColorAnimation { duration: 260 * Load.k } }
                     Icon { anchors.centerIn: parent; width: 34; height: 34; name: card.it.icon; tint: card.it.on ? Theme.bg : p.cfg.color1 }
                 }
                 T { x: 114; y: 18; text: card.it.name; font { pixelSize: 18; bold: true } }
@@ -84,7 +84,7 @@ Item {
                 T { x: 114; y: 92; width: 420; text: card.it.state; color: card.it.on && !card.work ? p.cfg.color1 : Theme.text; opacity: card.it.on || card.work ? 1 : 0.55; font.pixelSize: 12 }
                 Row {
                     visible: card.it.on && !card.work; anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-                    Btn { height: 44; cfg: p.cfg; on: true; label: card.it.id === "sddm" ? L.t("Оновити") : L.t("Відкрити"); onClicked: p.show(card.it.id) }
+                    Btn { visible: opacity > 0; opacity: card.it.fresh ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } height: 44; cfg: p.cfg; on: true; label: card.it.id === "sddm" ? L.t("Оновити") : L.t("Відкрити"); onClicked: p.show(card.it.id) }
                     Btn { height: 44; cfg: p.cfg; label: L.t("Відключити"); onClicked: p.drop(card.it.id) }
                 }
                 HoldBtn {

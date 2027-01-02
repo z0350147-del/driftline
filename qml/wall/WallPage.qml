@@ -43,19 +43,19 @@ Item {
             transform: Appear { from: 40; delay: (pic.index % 12) * 30; key: w.visible }
             ClippingRectangle {
                 anchors.fill: parent; anchors.margins: 5; radius: 20; color: "transparent"
-                scale: pm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-                Thumb { anchors.fill: parent; path: pic.filePath; scale: pm.containsMouse ? 1.07 : 1; Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } } }
+                scale: pm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
+                Thumb { anchors.fill: parent; path: pic.filePath; scale: pm.containsMouse ? 1.07 : 1; Behavior on scale { NumberAnimation { duration: 420 * Load.k; easing.type: Easing.OutCubic } } }
                 Rectangle { anchors.fill: parent; radius: 20; color: "transparent"; border { width: pic.chosen ? 3 : pm.containsMouse ? 2 : 0; color: pic.chosen ? w.cfg.color1 : "#80ffffff" } }
                 Rectangle {
                     x: parent.width - 38; y: 12; width: 26; height: 26; radius: 13; color: w.cfg.color1; scale: pic.chosen ? 1 : 0; visible: scale > 0
-                    Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                    Behavior on scale { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
                     Icon { anchors.centerIn: parent; width: 15; height: 15; name: "check"; tint: Theme.bg }
                 }
             }
             MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); w.changed("_setwall", pic.filePath) } }
             Rectangle {
                 x: 17; y: 17; width: 30; height: 30; radius: 15; color: "#99000000"
-                opacity: pic.loved || pm.containsMouse ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 150 } }
+                opacity: pic.loved || pm.containsMouse ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 150 * Load.k } }
                 Icon { anchors.centerIn: parent; width: 16; height: 16; name: "heart"; solid: pic.loved; tint: pic.loved ? w.cfg.color1 : "#ffffff" }
                 MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); Favs.toggle(pic.filePath) } }
             }

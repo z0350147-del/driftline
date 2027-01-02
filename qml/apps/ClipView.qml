@@ -73,7 +73,7 @@ Item {
         signal clicked()
         width: lb.implicitWidth + 28; height: 30; radius: 15
         color: on ? v.cfg.accent : Theme.fade(pm.containsMouse ? 0.16 : 0.08)
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
         T { id: lb; anchors.centerIn: parent; text: pill.label; color: pill.on ? Theme.bg : Theme.text; font.bold: pill.on }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pill.clicked() } }
     }
@@ -104,7 +104,7 @@ Item {
             Icon { visible: !row.modelData.image; x: 12; y: 14; width: 18; height: 18; name: "text"; opacity: 0.6 }
             ClippingRectangle {
                 visible: row.modelData.image; x: 8; y: 8; width: 132; height: 76; radius: 10; color: Theme.fade(0.08)
-                Image { id: pic; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 264; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
+                Image { id: pic; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 264; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } }
             }
             Process {
                 running: row.modelData.image && v.active

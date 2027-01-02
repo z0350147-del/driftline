@@ -84,7 +84,7 @@ Item {
         else { const t = tools.find(o => o[4] === c); if (t) pick(t[0]); else e.accepted = false }
     }
 
-    Rectangle { anchors.fill: parent; color: "#000000"; opacity: ed.shown ? 0.86 : 0; Behavior on opacity { NumberAnimation { duration: 220 } } }
+    Rectangle { anchors.fill: parent; color: "#000000"; opacity: ed.shown ? 0.86 : 0; Behavior on opacity { NumberAnimation { duration: 220 * Load.k } } }
     MouseArea { anchors.fill: parent; onClicked: { write.commit(); ed.sel = "" } onWheel: e => ed.thick = Math.max(0, Math.min(2, ed.thick + (e.angleDelta.y > 0 ? 1 : -1))) }
 
     // ── знімок ──
@@ -93,7 +93,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter; y: (parent.height - 104 - height) / 2 + 4
         width: ed.cut.width * ed.fit; height: ed.cut.height * ed.fit
         opacity: ed.shown && pic.status === Image.Ready ? 1 : 0; scale: ed.shown && pic.status === Image.Ready ? 1 : 0.94
-        Behavior on opacity { NumberAnimation { duration: 220 } } Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 220 * Load.k } } Behavior on scale { NumberAnimation { duration: 340 * Load.k; easing.type: Easing.OutCubic } }
         Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border { width: 1; color: "#33ffffff" } }
         Item {
             id: frame
@@ -247,7 +247,7 @@ Item {
     Rectangle {
         id: bar
         anchors.horizontalCenter: parent.horizontalCenter; y: ed.shown ? parent.height - 96 : parent.height + 10
-        Behavior on y { NumberAnimation { duration: 420; easing.type: ed.shown ? Easing.OutBack : Easing.InCubic; easing.overshoot: 0.9 } }
+        Behavior on y { NumberAnimation { duration: 420 * Load.k; easing.type: ed.shown ? Easing.OutBack : Easing.InCubic; easing.overshoot: 0.9 } }
         width: line.width + 24; height: 68; radius: 34; color: "#f2000000"; border { width: 1; color: "#26ffffff" }
         scale: Math.min(1, (parent.width - 24) / width)
         MouseArea { anchors.fill: parent }
@@ -257,12 +257,12 @@ Item {
             Item {
                 width: kit.width; height: 44
                 // плашка переїжджає до вибраного інструмента
-                Rectangle { width: 44; height: 44; radius: 22; color: ed.cfg.color1; x: ed.tools.findIndex(t => t[0] === ed.tool) * 46; Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1 } } }
+                Rectangle { width: 44; height: 44; radius: 22; color: ed.cfg.color1; x: ed.tools.findIndex(t => t[0] === ed.tool) * 46; Behavior on x { NumberAnimation { duration: 300 * Load.k; easing.type: Load.back; easing.overshoot: 1 } } }
                 Row { id: kit; spacing: 2
                     Repeater { model: ed.tools
                         Rectangle { id: tb; required property var modelData; readonly property bool on: ed.tool === modelData[0]
                             width: 44; height: 44; radius: 22; color: !on && tm.containsMouse ? "#2c2c2e" : "transparent"
-                            scale: tm.pressed ? 0.86 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                            scale: tm.pressed ? 0.86 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
                             Icon { anchors.centerIn: parent; width: 20; height: 20; name: tb.modelData[1]; tint: tb.on ? Theme.bg : "#ffffff" }
                             MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); ed.pick(tb.modelData[0]) } onContainsMouseChanged: tip.aim(containsMouse ? tb : null, tb.modelData[2], tb.modelData[3]) } } } }
             }
@@ -270,7 +270,7 @@ Item {
             Row { spacing: 2; y: 7
                 Repeater { model: ed.hues
                     Item { id: hb; required property string modelData; readonly property bool on: String(ed.hue) === modelData; width: 30; height: 30
-                        Rectangle { anchors.centerIn: parent; width: hb.on ? 28 : 20; height: width; radius: width / 2; color: "transparent"; border { width: 2; color: hb.on ? "#ffffff" : "transparent" } Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutBack } } }
+                        Rectangle { anchors.centerIn: parent; width: hb.on ? 28 : 20; height: width; radius: width / 2; color: "transparent"; border { width: 2; color: hb.on ? "#ffffff" : "transparent" } Behavior on width { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } } }
                         Rectangle { anchors.centerIn: parent; width: hm.containsMouse && !hb.on ? 22 : 18; height: width; radius: width / 2; color: hb.modelData; border { width: 1; color: "#4dffffff" } Behavior on width { NumberAnimation { duration: 140 } } }
                         MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); ed.paint(hb.modelData) } } } }
             }

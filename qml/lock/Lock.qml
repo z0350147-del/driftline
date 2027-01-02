@@ -90,11 +90,11 @@ Scope {
                 id: page
                 anchors.fill: parent
                 property real k: root.open ? 1 : 0
-                Behavior on k { NumberAnimation { duration: 750; easing.type: Easing.OutExpo } }
+                Behavior on k { NumberAnimation { duration: 750 * Load.k; easing.type: Easing.OutExpo } }
                 property real intro: 0
                 NumberAnimation on intro { from: 0; to: 1; duration: 1200; easing.type: Easing.OutExpo }
                 property real out: root.leaving ? 1 : 0
-                Behavior on out { NumberAnimation { duration: 800; easing.type: Easing.InOutCubic } }
+                Behavior on out { NumberAnimation { duration: 800 * Load.k; easing.type: Easing.InOutCubic } }
                 // усе, крім шпалери, зникає при розблокуванні
                 readonly property real ui: intro * Math.max(0, 1 - out * 1.5)
                 // місця частин: свої або типові, див. LockKit
@@ -117,8 +117,8 @@ Scope {
                 readonly property var pPower: beside("power")
                 property real mx: 0
                 property real my: 0
-                Behavior on mx { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
-                Behavior on my { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                Behavior on mx { NumberAnimation { duration: 600 * Load.k; easing.type: Easing.OutCubic } }
+                Behavior on my { NumberAnimation { duration: 600 * Load.k; easing.type: Easing.OutCubic } }
 
                 Connections { target: root; function onKeyHit(power) { thread.pluck(power) } }
 
@@ -174,14 +174,14 @@ Scope {
                     visible: !page.pPill.hide || root.note !== ""; scale: page.pPill.k
                     x: page.mix(page.pPill.x, page.pPill.inX) - width / 2; y: page.mix(page.pPill.y, page.pPill.inY) - height / 2 - 66 * (1 - page.intro)
                     width: state_.implicitWidth + 84; height: 42; radius: 21; color: "#000000"; clip: true
-                    Behavior on width { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: 350 * Load.k; easing.type: Easing.OutCubic } }
                     Item {
                         x: 20; y: 9; width: 18; height: 24
                         Rectangle {
                             x: 3 + (root.leaving ? 8 : 0); y: root.leaving ? 0 : 3; width: 12; height: 16; radius: 6
                             color: "transparent"; border { width: 2.5; color: "#ffffff" }
-                            Behavior on x { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
-                            Behavior on y { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
+                            Behavior on x { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } }
+                            Behavior on y { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } }
                         }
                         Rectangle { y: 11; width: 18; height: 13; radius: 4; color: root.leaving ? "#6ee7a8" : root.error ? "#ff5a6a" : "#ffffff" }
                     }
@@ -223,8 +223,8 @@ Scope {
                     x: mid0 - width / 2; y: center - height / 2; visible: !page.pThread.hide
                     c1: root.leaving ? "#6ee7a8" : root.error ? "#ff5a6a" : root.a
                     c2: root.leaving ? "#6ee7a8" : root.error ? "#ff8a5a" : root.b
-                    Behavior on c1 { ColorAnimation { duration: 300 } }
-                    Behavior on c2 { ColorAnimation { duration: 300 } }
+                    Behavior on c1 { ColorAnimation { duration: 300 * Load.k } }
+                    Behavior on c2 { ColorAnimation { duration: 300 * Load.k } }
                     flat: 290 * page.k * (1 - page.out) * page.pPass.k
                     amp: (1 + 1.4 * page.out) * page.intro
                     busy: pam.active
@@ -288,7 +288,7 @@ Scope {
                             PathAngleArc {
                                 centerX: 190; centerY: 190; radiusX: 81; radiusY: 81; startAngle: -90
                                 sweepAngle: pam.active ? 80 : 360
-                                Behavior on sweepAngle { NumberAnimation { duration: 300 } }
+                                Behavior on sweepAngle { NumberAnimation { duration: 300 * Load.k } }
                             }
                         }
                         RotationAnimation on rotation { running: pam.active; loops: Animation.Infinite; from: 0; to: 360; duration: 800; onStopped: spin.rotation = 0 }
@@ -315,7 +315,7 @@ Scope {
                             property real p: root.open ? 1 : 0
                             Behavior on p { SequentialAnimation {
                                 PauseAnimation { duration: root.open ? 120 + letter.index * 22 : 0 }
-                                NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
+                                NumberAnimation { duration: 380 * Load.k; easing.type: Load.back; easing.overshoot: 2.5 }
                             } }
                             text: modelData; color: LockKit.ink(page.pHello.paint, root.a); font { pixelSize: 30; weight: Font.DemiBold }
                             opacity: Math.max(0, Math.min(1, p))
@@ -337,7 +337,7 @@ Scope {
                     opacity: page.k * page.ui; visible: opacity > 0.01
                     color: "#a60d0b14"
                     border { width: 1.5; color: root.error ? "#ff5a6a" : root.typed ? root.a : "#40ffffff" }
-                    Behavior on border.color { ColorAnimation { duration: 250 } }
+                    Behavior on border.color { ColorAnimation { duration: 250 * Load.k } }
                     transform: Translate { id: shake }
                     SequentialAnimation {
                         running: root.error !== ""; loops: 3
@@ -351,7 +351,7 @@ Scope {
                     Rectangle {
                         x: 12; anchors.verticalCenter: parent.verticalCenter; width: 56; height: 56; radius: 28
                         color: root.peek ? root.a : eye.containsMouse ? "#2bffffff" : "#14ffffff"
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: 150 * Load.k } }
                         Icon { anchors.centerIn: parent; width: 24; height: 24; name: "eye"; tint: root.peek ? "#141019" : "#ffffff" }
                         MouseArea { id: eye; anchors.fill: parent; hoverEnabled: true; onPressed: root.peek = true; onReleased: root.peek = false; onCanceled: root.peek = false }
                     }
@@ -369,7 +369,7 @@ Scope {
                             x: root.typed ? wave.end : beads.width / 2 - 48
                             anchors.verticalCenter: parent.verticalCenter; width: 2; height: 26; radius: 1
                             color: root.a; visible: (wave.caret || !root.typed) && !root.peek && !pam.active && !root.leaving
-                            Behavior on x { enabled: !root.typed; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            Behavior on x { enabled: !root.typed; NumberAnimation { duration: 220 * Load.k; easing.type: Easing.OutCubic } }
                             SequentialAnimation on opacity {
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: 450 }
@@ -387,9 +387,9 @@ Scope {
                         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         width: 56; height: 56; radius: 28
                         color: root.leaving ? "#6ee7a8" : root.typed ? root.a : "#14ffffff"
-                        Behavior on color { ColorAnimation { duration: 220 } }
+                        Behavior on color { ColorAnimation { duration: 220 * Load.k } }
                         scale: go.pressed ? 0.88 : root.typed && go.containsMouse ? 1.1 : 1
-                        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                        Behavior on scale { NumberAnimation { duration: 260 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
                         Icon { anchors.centerIn: parent; width: 26; height: 26; name: "arrow"; tint: root.typed || root.leaving ? "#141019" : "#ffffff" }
                         MouseArea { id: go; anchors.fill: parent; hoverEnabled: true; onClicked: root.submit() }
                     }
@@ -407,7 +407,7 @@ Scope {
                     onTextChanged: swap.restart()
                     ParallelAnimation {
                         id: swap
-                        NumberAnimation { target: rise; property: "y"; from: 14; to: 0; duration: 320; easing.type: Easing.OutBack }
+                        NumberAnimation { target: rise; property: "y"; from: 14; to: 0; duration: 320; easing.type: Load.back }
                         NumberAnimation { target: tip; property: "scale"; from: 0.92; to: 1; duration: 320; easing.type: Easing.OutCubic }
                     }
                 }
@@ -418,9 +418,9 @@ Scope {
                         id: chip
                         width: chipRow.implicitWidth + 32; height: 40; radius: 20
                         color: kb.containsMouse ? "#d92a2438" : "#b30d0b14"; border { width: 1; color: "#33ffffff" }
-                        Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+                        Behavior on width { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
                         transform: Scale { id: flip; origin.y: 20 }
-                        NumberAnimation { id: turn; target: flip; property: "yScale"; from: 0; to: 1; duration: 340; easing.type: Easing.OutBack }
+                        NumberAnimation { id: turn; target: flip; property: "yScale"; from: 0; to: 1; duration: 340; easing.type: Load.back }
                         Connections { target: root; function onLangChanged() { turn.restart() } }
                         Row {
                             id: chipRow; anchors.centerIn: parent; spacing: 9
@@ -432,7 +432,7 @@ Scope {
                     Rectangle {
                         width: root.caps ? warn.implicitWidth + 32 : 0; height: 40; radius: 20; color: "#ffcf5c"; clip: true
                         visible: width > 1
-                        Behavior on width { NumberAnimation { duration: 360; easing.type: Easing.OutBack } }
+                        Behavior on width { NumberAnimation { duration: 360 * Load.k; easing.type: Load.back } }
                         LockText { id: warn; anchors.centerIn: parent; text: L.t("Caps Lock увімкнено"); color: "#141019"; font.bold: true }
                     }
                 }
@@ -446,7 +446,7 @@ Scope {
                     visible: !!root.s.player && !page.pMusic.hide
                     ClippingRectangle {
                         x: 14; y: 14; width: 68; height: 68; radius: root.s.player?.isPlaying ? 34 : 18; color: "#2a2138"
-                        Behavior on radius { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
+                        Behavior on radius { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } }
                         Icon { anchors.centerIn: parent; width: 28; height: 28; name: "note"; tint: root.a }
                         Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: root.s.player?.trackArtUrl ?? "" }
                     }
@@ -461,7 +461,7 @@ Scope {
                                 width: 34; height: 30; radius: 15
                                 color: pb.containsMouse ? "#2bffffff" : "transparent"
                                 scale: pb.pressed ? 0.8 : 1
-                                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                                Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
                                 Icon { anchors.centerIn: parent; width: 18; height: 18; tint: "#ffffff"; name: parent.modelData === "play" && root.s.player?.isPlaying ? "pause" : parent.modelData }
                                 MouseArea {
                                     id: pb; anchors.fill: parent; hoverEnabled: true

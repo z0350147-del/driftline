@@ -58,7 +58,7 @@ Item {
         x: 18; y: 13; width: parent.width - 36; height: 18
         Rectangle {
             y: 5; width: 8; height: 8; radius: 4; color: v.failed ? "#ff6b61" : v.accent
-            opacity: v.job?.busy ? 0.35 : 1; Behavior on opacity { NumberAnimation { duration: 200 } }
+            opacity: v.job?.busy ? 0.35 : 1; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } }
         }
         T { x: 16; width: parent.width - 16 - stamp.width - 8; text: v.title; color: v.accent; font { family: "monospace"; pixelSize: 13; bold: true } }
         T { id: stamp; anchors.right: parent.right; y: 2; opacity: 0.45; text: v.real && v.job?.at ? Qt.formatTime(new Date(v.job.at), "hh:mm:ss") : ""; font { family: "monospace"; pixelSize: 11 } }

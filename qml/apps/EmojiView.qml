@@ -80,7 +80,7 @@ Item {
             Text {
                 anchors.centerIn: parent; text: Emoji.dress(cell.modelData); font { family: Emoji.family; pixelSize: 34 }
                 scale: em.pressed ? 0.8 : em.containsMouse ? 1.16 : 1
-                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
             }
             MouseArea { id: em; anchors.fill: parent; hoverEnabled: true; onPositionChanged: grid.currentIndex = cell.index
                 onClicked: e => { Sfx.pick(); v.take(cell.modelData, !!(e.modifiers & Qt.ShiftModifier)) } }
@@ -91,7 +91,7 @@ Item {
         y: parent.height - 44; x: 10; width: parent.width - 20; height: 38; radius: 19; color: Theme.fade(0.07)
         opacity: v.query ? 0.4 : 1
         readonly property real step: (width - 8) / Emoji.cats.length
-        Rectangle { x: 4 + v.cat * parent.step + (parent.step - 34) / 2; y: 2; width: 34; height: 34; radius: 17; color: Theme.fade(0.16); visible: !v.query; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } }
+        Rectangle { x: 4 + v.cat * parent.step + (parent.step - 34) / 2; y: 2; width: 34; height: 34; radius: 17; color: Theme.fade(0.16); visible: !v.query; Behavior on x { NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } } }
         Repeater {
             model: Emoji.cats
             Item {

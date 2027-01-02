@@ -59,10 +59,10 @@ Item {
         Rectangle {
             id: hero
             visible: p.at < 0 && p.news >= 0; width: 808; height: 76; radius: 26; clip: true; color: Qt.alpha(p.cfg.color1, hm.containsMouse ? 0.3 : 0.2)
-            Behavior on color { ColorAnimation { duration: 180 } }
+            Behavior on color { ColorAnimation { duration: 180 * Load.k } }
             transform: Appear { from: 34; key: p.visible && p.at < 0 }
-            scale: hm.pressed ? 0.98 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-            Rectangle { x: 16; y: 15; width: 46; height: 46; radius: 16; color: p.cfg.color1; Icon { anchors.centerIn: parent; width: 24; height: 24; name: "spark"; tint: Theme.bg; rotation: hm.containsMouse ? 90 : 0; Behavior on rotation { NumberAnimation { duration: 420; easing.type: Easing.OutBack } } } }
+            scale: hm.pressed ? 0.98 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
+            Rectangle { x: 16; y: 15; width: 46; height: 46; radius: 16; color: p.cfg.color1; Icon { anchors.centerIn: parent; width: 24; height: 24; name: "spark"; tint: Theme.bg; rotation: hm.containsMouse ? 90 : 0; Behavior on rotation { NumberAnimation { duration: 420 * Load.k; easing.type: Load.back } } } }
             T { x: 78; y: 15; text: p.list[p.news]?.title ?? ""; font { pixelSize: 18; bold: true } }
             T { x: 78; y: 42; width: 670; text: p.list[p.news]?.sub ?? ""; opacity: 0.7 }
             T { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: "›"; color: p.cfg.color1; font { pixelSize: 26; bold: true } }
@@ -77,11 +77,11 @@ Item {
                     required property var modelData
                     required property int index
                     width: 399; height: 132; radius: 26; color: cm.containsMouse ? Theme.fade(0.11) : Theme.fade(0.055); clip: true
-                    Behavior on color { ColorAnimation { duration: 180 } }
+                    Behavior on color { ColorAnimation { duration: 180 * Load.k } }
                     transform: Appear { from: 34; delay: card.index * 45; key: p.visible && p.at < 0 }
-                    scale: cm.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-                    Text { x: parent.width - width - 18; y: -8; text: card.index + 1; color: p.cfg.color1; opacity: cm.containsMouse ? 0.4 : 0.14; Behavior on opacity { NumberAnimation { duration: 200 } } font { pixelSize: 96; bold: true } }
-                    Rectangle { x: 20; y: 20; width: 46; height: 46; radius: 16; color: p.cfg.color1; Icon { anchors.centerIn: parent; width: 24; height: 24; name: card.modelData.icon; tint: Theme.bg; scale: cm.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } } }
+                    scale: cm.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
+                    Text { x: parent.width - width - 18; y: -8; text: card.index + 1; color: p.cfg.color1; opacity: cm.containsMouse ? 0.4 : 0.14; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } font { pixelSize: 96; bold: true } }
+                    Rectangle { x: 20; y: 20; width: 46; height: 46; radius: 16; color: p.cfg.color1; Icon { anchors.centerIn: parent; width: 24; height: 24; name: card.modelData.icon; tint: Theme.bg; scale: cm.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 260 * Load.k; easing.type: Load.back } } } }
                     T { x: 20; y: 74; text: card.modelData.title; font { pixelSize: 18; bold: true } }
                     T { x: 20; y: 100; width: 340; text: card.modelData.sub; opacity: 0.6 }
                     MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); p.go(card.modelData.all ? p.list.length : card.index) } }
@@ -97,7 +97,7 @@ Item {
             T { anchors.centerIn: parent; text: p.all ? L.t("Усі клавіші") : p.ch ? (p.ch.fresh ? "" : (p.at + 1) + ". ") + p.ch.title : ""; font { pixelSize: 18; bold: true } }
             Row {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                Repeater { model: p.list.length + 1; Rectangle { required property int index; anchors.verticalCenter: parent.verticalCenter; width: p.at === index ? 26 : 10; height: 10; radius: 5; color: p.at === index ? p.cfg.color1 : Theme.fade(dm.containsMouse ? 0.4 : 0.18); Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutBack } } MouseArea { id: dm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: p.go(parent.index) } } }
+                Repeater { model: p.list.length + 1; Rectangle { required property int index; anchors.verticalCenter: parent.verticalCenter; width: p.at === index ? 26 : 10; height: 10; radius: 5; color: p.at === index ? p.cfg.color1 : Theme.fade(dm.containsMouse ? 0.4 : 0.18); Behavior on width { NumberAnimation { duration: 280 * Load.k; easing.type: Load.back } } MouseArea { id: dm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: p.go(parent.index) } } }
             }
         }
 
@@ -125,7 +125,7 @@ Item {
                             readonly property bool first: index === 0
                             readonly property bool last: index === (p.ch?.rows.length ?? 0) - 1
                             width: 808; height: 60; color: rh.hovered ? Theme.fade(0.1) : Theme.fade(0.055)
-                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on color { ColorAnimation { duration: 180 * Load.k } }
                             topLeftRadius: first ? 20 : 4; topRightRadius: topLeftRadius; bottomLeftRadius: last ? 20 : 4; bottomRightRadius: bottomLeftRadius
                             transform: Appear { from: 22; delay: row.index * 40; key: p.at }
                             HoverHandler { id: rh }

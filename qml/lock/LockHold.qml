@@ -17,7 +17,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: 66; height: 66
         scale: m.pressed ? 0.92 : m.containsMouse ? 1.1 : 1
-        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        Behavior on scale { NumberAnimation { duration: 280 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
         Rectangle { anchors.fill: parent; radius: 33; color: "#b30d0b14"; border { width: 1; color: "#33ffffff" } }
         // росте з центру, тому не може вилізти за край
         Rectangle { anchors.centerIn: parent; width: 66 * r.done; height: width; radius: width / 2; color: r.tint }

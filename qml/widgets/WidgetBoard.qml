@@ -70,7 +70,7 @@ Item {
             property var d: fresh
             property real k: 1
             property alias dir: face.dir
-            Behavior on k { enabled: box.ready && !grip.pressed; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on k { enabled: box.ready && !grip.pressed; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
             readonly property bool picked: b.edit && b.sel === modelData
             readonly property bool clash: b.edit && !!d && WidgetKit.clash(d, b.items)
             onFreshChanged: if (fresh) { d = fresh; place() }
@@ -85,18 +85,18 @@ Item {
             function sync() { b.track(box, WidgetKit.hot.indexOf(type) >= 0) }
             property bool ready: false
             width: face.width; height: face.height; z: picked ? 5 : 0
-            Behavior on x { enabled: box.ready && !area.drag.active; NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-            Behavior on y { enabled: box.ready && !area.drag.active; NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+            Behavior on x { enabled: box.ready && !area.drag.active; NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
+            Behavior on y { enabled: box.ready && !area.drag.active; NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
             opacity: 0
             property real pop: 0.7
             scale: pop * (area.drag.active ? b.binned ? 0.6 : 1.03 : 1)
-            Behavior on scale { enabled: box.picked; NumberAnimation { duration: 160 } }
+            Behavior on scale { enabled: box.picked; NumberAnimation { duration: 160 * Load.k } }
             SequentialAnimation {
                 id: come
                 PauseAnimation { duration: b.edit ? 0 : 300 + box.index * 80 }
                 ParallelAnimation {
                     NumberAnimation { target: box; property: "opacity"; to: 1; duration: 350 }
-                    NumberAnimation { target: box; property: "pop"; to: 1; duration: 600; easing.type: Easing.OutBack }
+                    NumberAnimation { target: box; property: "pop"; to: 1; duration: 600; easing.type: Load.back }
                 }
             }
             SequentialAnimation {
@@ -144,14 +144,14 @@ Item {
             // мінус: прибрати
             Rectangle {
                 visible: b.edit && (box.picked || near.hovered) && !area.drag.active; x: Math.max(-13, 4 - box.x); y: Math.max(-13, 4 - box.y); width: 28; height: 28; radius: 14; color: xm.containsMouse ? "#d9485f" : "#3a3a3c"; border { width: 1; color: "#80ffffff" }
-                scale: xm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 160 } }
+                scale: xm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 160 * Load.k } }
                 Rectangle { anchors.centerIn: parent; width: 12; height: 2.5; radius: 1.25; color: "#ffffff" }
                 MouseArea { id: xm; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: { Sfx.pick(); const id = box.modelData; if (b.sel === id) b.sel = ""; b.remove(id) } }
             }
             // куток для зміни розміру
             Rectangle {
                 visible: box.picked; x: parent.width - 11; y: parent.height - 11; width: 24; height: 24; radius: 12; color: b.cfg.color1; border { width: 3; color: Theme.bg }
-                scale: grip.pressed ? 1.25 : grip.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 160 } }
+                scale: grip.pressed ? 1.25 : grip.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 160 * Load.k } }
                 Rectangle { visible: grip.pressed; x: 30; y: 0; width: 54; height: 24; radius: 12; color: "#000000"; Text { anchors.centerIn: parent; text: Math.round(box.k * 100) + "%"; color: "#ffffff"; font { pixelSize: 12; bold: true } } }
                 MouseArea {
                     id: grip

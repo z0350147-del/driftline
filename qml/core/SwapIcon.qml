@@ -14,6 +14,6 @@ Icon {
         id: flip
         NumberAnimation { target: si; property: "scale"; to: 0; duration: 110; easing.type: Easing.InCubic }
         ScriptAction { script: si.seen = si.want }
-        NumberAnimation { target: si; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack }
+        NumberAnimation { target: si; property: "scale"; to: 1; duration: 260; easing.type: Load.back }
     }
 }

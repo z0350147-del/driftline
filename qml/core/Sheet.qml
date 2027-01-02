@@ -31,9 +31,9 @@ PanelWindow {
         radius: sheet.cfg.radius
         color: sheet.cfg.background
         border { width: 2; color: sheet.cfg.accent }
-        Behavior on y { NumberAnimation { duration: sheet.cfg.animationMs; easing.type: Easing.OutBack } }
-        Behavior on scale { NumberAnimation { duration: sheet.cfg.animationMs; easing.type: Easing.OutBack } }
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on y { NumberAnimation { duration: sheet.cfg.animationMs * Load.k; easing.type: Load.back } }
+        Behavior on scale { NumberAnimation { duration: sheet.cfg.animationMs * Load.k; easing.type: Load.back } }
+        Behavior on opacity { NumberAnimation { duration: 200 * Load.k } }
         MouseArea { anchors.fill: parent }
         Item { id: inside; anchors.fill: parent }
     }

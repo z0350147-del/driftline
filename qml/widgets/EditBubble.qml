@@ -21,7 +21,7 @@ Rectangle {
     readonly property bool clash: !!d && WidgetKit.clash(d, board.items)
     function turn(n) { look(looks[(at + n + looks.length) % looks.length][0]) }
     property real k: shown && d ? 1 : 0
-    Behavior on k { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on k { NumberAnimation { duration: 200 * Load.k; easing.type: Easing.OutCubic } }
     visible: k > 0.01; opacity: k; scale: 0.94 + 0.06 * k
     readonly property var z_: kept ? WidgetKit.size(kept) : [0, 0]
     readonly property real over: (kept?.y ?? 0) - height - 18

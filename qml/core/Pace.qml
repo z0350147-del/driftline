@@ -11,5 +11,5 @@ QtObject {
     onRateChanged: join(rate)
     Component.onCompleted: join(rate)
     Component.onDestruction: join("")
-    property Connections link: Connections { target: Beat; enabled: p.rate !== ""; function onTick(n) { if (n % p.every === 0) p.step(40 * p.every) } }
+    property Connections link: Connections { target: Beat; enabled: p.rate !== ""; function onTick(n) { if (n % p.every === 0) p.step(40 * p.every) } function onFrame(ms) { p.step(ms) } }
 }

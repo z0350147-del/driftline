@@ -10,6 +10,7 @@ Scope {
     id: root
     property var cfg
     property bool dnd: false
+    property bool calls: !dnd       // дзвінки можна лишити й тоді, коли решта чекає
     property var opts
     signal received(var note)
     property real islandWidth: 260
@@ -32,7 +33,7 @@ Scope {
         imageSupported: true
         onNotification: n => {
             if (!n.transient) root.received({ app: n.appName || L.t("Інше"), icon: n.appIcon || n.desktopEntry || "", text: n.summary, desk: n.desktopEntry || "", body: n.body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").slice(0, 200), at: Date.now() })
-            if (!root.dnd) Calls.heard(n)
+            if (root.calls) Calls.heard(n)
             n.tracked = !root.dnd
             if (n.tracked && root.opts.notifSound) Quickshell.execDetached(["pw-play", Quickshell.shellPath("assets/tones/" + (root.opts.notifTone || "notify") + ".wav")])
         }
@@ -48,7 +49,7 @@ Scope {
         width: 44; height: 44; radius: 22
         color: rm.containsMouse ? Theme.alt("#48484a", Theme.fade(0.2)) : Theme.alt("#2c2c2e", Theme.fade(0.1))
         scale: rm.pressed ? 0.85 : rm.containsMouse ? 1.08 : 1
-        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
         Text { anchors.centerIn: parent; text: round.label; color: Theme.alt("#ffffff", Theme.text); font.pixelSize: 20 }
         MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: round.clicked() }
     }
@@ -60,9 +61,9 @@ Scope {
         signal clicked()
         height: 36; radius: 18
         color: on ? root.cfg.accent : pm.containsMouse ? Theme.alt("#48484a", Theme.fade(0.2)) : Theme.alt("#2c2c2e", Theme.fade(0.1))
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
         scale: pm.pressed ? 0.94 : 1
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
         Text { anchors.centerIn: parent; width: Math.min(implicitWidth, pill.width - 14); elide: Text.ElideRight; text: pill.label; color: pill.on ? "#000000" : Theme.alt("#ffffff", Theme.text); font { pixelSize: 13; bold: pill.on } }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.clicked() }
     }
@@ -226,7 +227,7 @@ Scope {
                         return (1 + 2.4 * q * q * q + 1.4 * q * q) * (1 - squeeze)
                     }
                     property real full: typing ? 140 : party ? 178 : ask ? 134 : 84
-                    Behavior on full { NumberAnimation { duration: 360; easing.type: Easing.OutBack } }
+                    Behavior on full { NumberAnimation { duration: 360 * Load.k; easing.type: Load.back } }
                     readonly property real baseW: 96 + (column.width - 96) * spread
                     readonly property real baseH: 32 + (full - 32) * spread
                     width: lerp(baseW, 150)
@@ -238,7 +239,7 @@ Scope {
                     readonly property real lift: first ? -(root.gap + 32) * (1 - rise) : 0
                     transform: Translate { y: card.lift }
                     color: root.docked ? "transparent" : root.skin
-                    NumberAnimation on scale { running: !root.docked && card.shown; from: 0.6; to: 1; duration: 460; easing.type: Easing.OutBack }
+                    NumberAnimation on scale { running: !root.docked && card.shown; from: 0.6; to: 1; duration: 460; easing.type: Load.back }
                     NumberAnimation on opacity { running: !root.docked && card.shown; from: 0; to: 1; duration: 220 }
                     Component.onDestruction: {
                         if (root.replying === modelData) root.replying = null
@@ -345,7 +346,7 @@ Scope {
                         x: 16; y: 84; width: langText.width + 24; height: 40; radius: 20; color: Theme.alt("#1c1c1e", Theme.fade(0.07))
                         visible: card.typing
                         Text { id: langText; anchors.centerIn: parent; text: root.layout; color: root.cfg.accent; font.bold: true }
-                        NumberAnimation { id: hop; target: lang; property: "scale"; from: 1.3; to: 1; duration: 380; easing.type: Easing.OutBack }
+                        NumberAnimation { id: hop; target: lang; property: "scale"; from: 1.3; to: 1; duration: 380; easing.type: Load.back }
                         Connections { target: root; function onLayoutChanged() { hop.restart() } }
                     }
                     Rectangle {

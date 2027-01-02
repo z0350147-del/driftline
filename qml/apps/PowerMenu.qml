@@ -35,7 +35,7 @@ Scope {
             id: root
             anchors.fill: parent; color: "#b3000000"
             opacity: pm.open ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 260 } }
+            Behavior on opacity { NumberAnimation { duration: 260 * Load.k } }
             focus: true
             Keys.onEscapePressed: pm.open = false
             Keys.onLeftPressed: pm.sel = (pm.sel + 3) % 4
@@ -96,11 +96,11 @@ Scope {
                             }
                         }
                         scale: pm.open ? (on ? 1.12 : 1) : 0.4
-                        Behavior on radius { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: 200 } }
+                        Behavior on radius { NumberAnimation { duration: 350 * Load.k; easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: 200 * Load.k } }
                         Behavior on scale { SequentialAnimation {
                             PauseAnimation { duration: btn.index * 40 }
-                            NumberAnimation { duration: 320; easing.type: Easing.OutBack } } }
+                            NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } } }
                         PowerIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 50; name: btn.modelData[2]; active: btn.on && pm.open; tint: btn.level > 0.6 ? Theme.bg : Theme.text }
                         T { anchors.horizontalCenter: parent.horizontalCenter; y: 134; width: 126; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: btn.modelData[1]; color: btn.level > 0.25 ? Theme.bg : Theme.text; font.pixelSize: 16 }
                         T { anchors.horizontalCenter: parent.horizontalCenter; y: 162; visible: btn.on; text: btn.holding ? L.t("Тримай…") : L.t("Затисни"); font.pixelSize: 11; color: btn.level > 0.1 ? Theme.bg : Theme.text }

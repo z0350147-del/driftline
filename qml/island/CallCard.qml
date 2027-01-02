@@ -14,7 +14,7 @@ Item {
     readonly property string who: it?.who ?? ""
     readonly property bool named: who !== "" && (who[0].toLowerCase() !== who[0].toUpperCase() || /[0-9]/.test(who[0]))
     opacity: on ? 1 : 0; visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 220 } }
+    Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
     onOnChanged: if (on) { enter.restart(); beat.restart() }
 
     // світло від фото до кнопок, у такт хвилям
@@ -89,7 +89,7 @@ Item {
                 width: 44; height: 44
                 property real k2: 0
                 scale: (bm.pressed ? 0.86 : bm.containsMouse ? 1.08 : 1) * k2
-                Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } }
                 Timer { running: true; interval: 160 + b.index * 90; onTriggered: b.k2 = 1 }
                 Rectangle { anchors.fill: parent; radius: 22; color: b.modelData[1]; opacity: bm.containsMouse ? 1 : 0.88 }
                 Icon {
@@ -110,7 +110,7 @@ Item {
     }
     ParallelAnimation {
         id: enter
-        NumberAnimation { target: face; property: "scale"; from: 0.3; to: 1; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 2 }
+        NumberAnimation { target: face; property: "scale"; from: 0.3; to: 1; duration: 560; easing.type: Load.back; easing.overshoot: 2 }
         NumberAnimation { target: slide; property: "x"; from: 34; to: 0; duration: 460; easing.type: Easing.OutCubic }
         NumberAnimation { target: words; property: "opacity"; from: 0; to: 1; duration: 320 }
     }

@@ -28,7 +28,7 @@ Item {
     readonly property real blobY: first ? -16 + (gap + 16) * fall : 0
 
     height: gap + cardHeight * clamp(p * 1.6)
-    Behavior on cardHeight { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+    Behavior on cardHeight { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
 
     Canvas {
         id: neck

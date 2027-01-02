@@ -45,7 +45,7 @@ Item {
         PauseAnimation { duration: 260 }
         NumberAnimation { target: p; property: "gap"; to: 0; duration: 300; easing.type: Easing.InBack }
         NumberAnimation { target: p; property: "ring"; from: 0; to: 1; duration: 480; easing.type: Easing.OutCubic }
-        NumberAnimation { target: p; property: "face"; to: 1; duration: 360; easing.type: Easing.OutBack }
+        NumberAnimation { target: p; property: "face"; to: 1; duration: 360; easing.type: Load.back }
     }
     SequentialAnimation {
         id: part
@@ -57,6 +57,6 @@ Item {
         NumberAnimation { target: wire; property: "rotation"; to: -10; duration: 80 }
         NumberAnimation { target: wire; property: "rotation"; to: 8; duration: 90 }
         NumberAnimation { target: wire; property: "rotation"; to: 0; duration: 70 }
-        NumberAnimation { target: p; property: "gap"; to: 1; duration: 420; easing.type: Easing.OutBack }
+        NumberAnimation { target: p; property: "gap"; to: 1; duration: 420; easing.type: Load.back }
     }
 }

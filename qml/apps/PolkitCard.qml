@@ -64,7 +64,7 @@ Rectangle {
                     color: index ? card.cfg.color1 : Theme.fade(bm.containsMouse ? 0.18 : 0.1)
                     opacity: index && !card.asking ? 0.5 : 1
                     scale: bm.pressed ? 0.94 : 1
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
                     T { anchors.centerIn: parent; text: b.modelData; font.bold: true; color: b.index ? Theme.bg : Theme.text }
                     MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: b.index ? card.send() : card.cancel() }
                 }

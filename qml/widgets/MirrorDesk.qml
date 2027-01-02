@@ -23,7 +23,7 @@ PanelWindow {
         id: board
         anchors.centerIn: parent; width: w.full.width; height: w.full.height
         scale: Math.min(w.width / Math.max(1, width), w.height / Math.max(1, height))
-        opacity: w.hush ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 260 } }
+        opacity: w.hush ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 260 * Load.k } }
         live: visible && !w.covered; cfg: w.cfg; s: w.s; h: w.h; list: WidgetKit.fit(w.cfg.widgets, w.cfg.deskSize, w.full.width, w.full.height)
         // скло показує шматок шпалери під собою: коли екран іншої форми, шматок був би не той
         frosted: WidgetKit.frosty(w.cfg, list) && Math.abs(w.width / Math.max(1, w.height) - width / Math.max(1, height)) < 0.02

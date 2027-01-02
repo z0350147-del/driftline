@@ -10,14 +10,14 @@ Rectangle {
     readonly property var sun: (cfg.sun || "07:00-20:00").split("-")
     width: 808; height: 92; radius: 24; color: Theme.fade(m.containsMouse ? 0.1 : 0.055)
     border { width: on ? 2 : 0; color: cfg.color1 }
-    Behavior on color { ColorAnimation { duration: 180 } }
+    Behavior on color { ColorAnimation { duration: 180 * Load.k } }
     MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.play(a.on ? "off" : "on"); a.switched(!a.on) } }
     Icon { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 28; name: "half"; tint: a.on ? a.cfg.color1 : Theme.text }
     T { x: 66; y: 24; text: L.t("Тема за часом доби"); font { pixelSize: 15; bold: true } }
     T { x: 66; y: 48; width: 300; font.pixelSize: 12; opacity: 0.6; text: a.on ? L.t("Клацни світлу або темну тему, щоб замінити") : L.t("Вдень світла, увечері темна") }
     Row {
         anchors { right: parent.right; rightMargin: 92; verticalCenter: parent.verticalCenter } spacing: 10
-        opacity: a.on ? 1 : 0.45; Behavior on opacity { NumberAnimation { duration: 200 } }
+        opacity: a.on ? 1 : 0.45; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } }
         Repeater {
             model: [[a.cfg.themeDay, a.sun[0], "sun"], [a.cfg.themeNight, a.sun[1], "moon"]]
             Rectangle {
@@ -37,7 +37,7 @@ Rectangle {
     }
     Rectangle {
         anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
-        width: 54; height: 32; radius: 16; color: a.on ? a.cfg.color1 : Theme.fade(0.16); Behavior on color { ColorAnimation { duration: 220 } }
-        Rectangle { y: 4; x: a.on ? 26 : 4; width: 24; height: 24; radius: 12; color: a.on ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutBack } } }
+        width: 54; height: 32; radius: 16; color: a.on ? a.cfg.color1 : Theme.fade(0.16); Behavior on color { ColorAnimation { duration: 220 * Load.k } }
+        Rectangle { y: 4; x: a.on ? 26 : 4; width: 24; height: 24; radius: 12; color: a.on ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 280 * Load.k; easing.type: Load.back } } }
     }
 }

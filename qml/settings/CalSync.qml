@@ -28,7 +28,7 @@ Item {
         property string hint
         property bool secret: false
         height: 46; radius: 16; color: Theme.fade(inp.activeFocus ? 0.12 : 0.07); border { width: inp.activeFocus ? 2 : 0; color: cs.hue }
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: inp.forceActiveFocus() }
         TextInput {
             font.family: Theme.face

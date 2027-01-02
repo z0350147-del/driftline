@@ -16,7 +16,7 @@ ShaderEffect {
     property real rad: 22
     property color accent: "#ffffff"
     property real shown: im.status === Image.Ready ? 1 : 0
-    Behavior on shown { enabled: im.status === Image.Ready; NumberAnimation { duration: 200 } }
+    Behavior on shown { enabled: im.status === Image.Ready; NumberAnimation { duration: 200 * Load.k } }
     readonly property real ratio: im.implicitHeight > 0 ? im.implicitWidth / im.implicitHeight : 1.78
     readonly property size res: Qt.size(width, height)
     property var pic: im
@@ -33,7 +33,7 @@ ShaderEffect {
         opacity: card.shown * (card.loved ? 1 : card.near); visible: opacity > 0.01
         Icon {
             anchors.centerIn: parent; width: parent.width * 0.52; height: width; name: "heart"; solid: card.loved; tint: card.loved ? card.accent : "#ffffff"
-            scale: card.loved ? 1 : 0.88; Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 4 } }
+            scale: card.loved ? 1 : 0.88; Behavior on scale { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back; easing.overshoot: 4 } }
         }
     }
     Image {

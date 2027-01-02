@@ -25,7 +25,7 @@ Row {
                 id: roll
                 NumberAnimation { target: n; property: "y"; to: -d.height; duration: 220; easing.type: Easing.InCubic }
                 ScriptAction { script: { d.seen = d.ch; n.y = d.height } }
-                NumberAnimation { target: n; property: "y"; to: 0; duration: 460; easing.type: Easing.OutBack }
+                NumberAnimation { target: n; property: "y"; to: 0; duration: 460; easing.type: Load.back }
             }
         }
     }

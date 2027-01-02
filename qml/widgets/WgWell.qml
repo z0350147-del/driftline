@@ -33,6 +33,6 @@ Item {
         T { x: 22; y: 14; text: L.t("За екраном"); opacity: 0.65 } T { anchors.right: parent.right; anchors.rightMargin: 22; y: 12; text: v.h.span(v.h.total); color: v.accent; font { pixelSize: 16; bold: true } }
         Row { x: 22; y: 44; spacing: 12; Repeater { model: v.lead
             Item { id: wc; required property var modelData; required property int index; width: 65; height: 140
-                Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: 22; width: 65; height: Math.max(10, 100 * wc.modelData[1] / Math.max(1, v.lead[0][1])); radius: 12; color: Qt.alpha(v.accent, 1 - wc.index * 0.18); Behavior on height { NumberAnimation { duration: 700; easing.type: Easing.OutBack } } transform: Appear { delay: wc.index * 80 } }
+                Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: 22; width: 65; height: Math.max(10, 100 * wc.modelData[1] / Math.max(1, v.lead[0][1])); radius: 12; color: Qt.alpha(v.accent, 1 - wc.index * 0.18); Behavior on height { NumberAnimation { duration: 700 * Load.k; easing.type: Load.back } } transform: Appear { delay: wc.index * 80 } }
                 T { anchors.bottom: parent.bottom; width: 65; horizontalAlignment: Text.AlignHCenter; text: v.h.appName(wc.modelData[0]); font.pixelSize: 11; maximumLineCount: 1 } } } } }
 }

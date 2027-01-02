@@ -25,7 +25,7 @@ Grid {
             width: 186.5; height: 154
             ClippingRectangle {
                 width: parent.width; height: 118; radius: 18; color: Theme.fade(0.08)
-                scale: tm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                scale: tm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
                 WallFx {
                     id: fx
                     anchors.fill: parent; kind: tile.modelData[1]; accent: g.cfg.color1; ms: 1100
@@ -36,7 +36,7 @@ Grid {
                 Rectangle { anchors.fill: parent; radius: 18; color: "transparent"; border { width: tile.sel ? 3 : tm.containsMouse ? 2 : 0; color: tile.sel ? g.cfg.color1 : "#80ffffff" } }
                 Rectangle {
                     x: parent.width - 34; y: 10; width: 24; height: 24; radius: 12; color: g.cfg.color1; scale: tile.sel ? 1 : 0; visible: scale > 0
-                    Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                    Behavior on scale { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
                     Icon { anchors.centerIn: parent; width: 14; height: 14; name: "check"; tint: Theme.bg }
                 }
             }

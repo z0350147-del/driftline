@@ -20,8 +20,8 @@ Item {
         width: tip ? cap.implicitWidth + 28 : 34; height: 34; radius: 17
         color: hot ? "#ff6b61" : Theme.fade(tm.containsMouse ? 0.18 : 0.09)
         scale: tm.pressed ? 0.92 : 1
-        Behavior on color { ColorAnimation { duration: 160 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+        Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
         T { id: cap; anchors.centerIn: parent; visible: tap.tip !== ""; text: tap.tip; color: tap.hot ? "#ffffff" : Theme.text }
         Icon { anchors.centerIn: parent; visible: !tap.tip; width: 16; height: 16; name: tap.icon }
         MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); tap.clicked() } }
@@ -48,7 +48,7 @@ Item {
                     readonly property bool busy: pane.vpn.busy === modelData.id
                     width: 558; height: 62; radius: 20; color: Theme.fade(rm.containsMouse ? 0.13 : 0.06)
                     border { width: on ? 1.5 : 0; color: pane.cfg.color1 }
-                    Behavior on color { ColorAnimation { duration: 180 } }
+                    Behavior on color { ColorAnimation { duration: 180 * Load.k } }
                     MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; enabled: !pane.vpn.busy; onClicked: { Sfx.play(row.on ? "off" : "on"); pane.vpn.toggle(row.modelData) } }
                     Icon { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; name: "shield"; tint: row.on ? pane.cfg.color1 : Theme.text
                         SequentialAnimation on opacity { running: row.busy && pane.shown; loops: Animation.Infinite; alwaysRunToEnd: true; NumberAnimation { to: 0.3; duration: 420 } NumberAnimation { to: 1; duration: 420 } } }
@@ -61,8 +61,8 @@ Item {
                             onClicked: if (hot) { pane.sure = ""; pane.vpn.drop(row.modelData) } else pane.sure = row.modelData.id }
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter; width: 54; height: 32; radius: 16; color: row.on ? pane.cfg.color1 : Theme.fade(0.16)
-                            Behavior on color { ColorAnimation { duration: 220 } }
-                            Rectangle { y: 4; x: row.on ? 26 : 4; width: 24; height: 24; radius: 12; color: row.on ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutBack } } }
+                            Behavior on color { ColorAnimation { duration: 220 * Load.k } }
+                            Rectangle { y: 4; x: row.on ? 26 : 4; width: 24; height: 24; radius: 12; color: row.on ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 280 * Load.k; easing.type: Load.back } } }
                         }
                     }
                 }

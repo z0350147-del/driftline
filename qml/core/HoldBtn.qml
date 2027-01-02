@@ -32,11 +32,11 @@ Item {
     SequentialAnimation {
         id: nudge
         NumberAnimation { target: sh; property: "x"; to: 5; duration: 60 } NumberAnimation { target: sh; property: "x"; to: -5; duration: 90 }
-        NumberAnimation { target: sh; property: "x"; to: 0; duration: 260; easing.type: Easing.OutBack }
+        NumberAnimation { target: sh; property: "x"; to: 0; duration: 260; easing.type: Load.back }
     }
     transform: Translate { id: sh }
     scale: m.pressed && !busy ? 0.96 : m.containsMouse && !busy ? 1.03 : 1
-    Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+    Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } }
 
     component Line: Row {
         property color ink

@@ -91,7 +91,7 @@ Item {
     Rectangle { anchors { fill: parent; margins: 1 } radius: Math.max(20, Math.min(32, v.cfg.cardRadius)) - 1; color: Theme.bg; opacity: v.cfg.widgetSkin === "glass" && v.d?.bare !== true ? 0.4 : 0 }
     readonly property bool plain: look === "rain" || look === "cava"
     Row { visible: !v.plain; x: 16; y: 14; spacing: 7
-        Repeater { model: ["#ff5f57", "#febc2e", "#28c840"]; Rectangle { required property string modelData; width: 11; height: 11; radius: 5.5; color: modelData; opacity: v.typing || !v.keys ? 1 : 0.55; Behavior on opacity { NumberAnimation { duration: 200 } } } } }
+        Repeater { model: ["#ff5f57", "#febc2e", "#28c840"]; Rectangle { required property string modelData; width: 11; height: 11; radius: 5.5; color: modelData; opacity: v.typing || !v.keys ? 1 : 0.55; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } } } }
     T { visible: !v.plain; anchors.horizontalCenter: parent.horizontalCenter; y: 11; width: parent.width - 180; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: v.title || ({ shell: L.t("Термінал"), fetch: "fastfetch", top: L.t("Монітор") })[v.look] || ""; opacity: 0.6; font { pixelSize: 12; bold: true } }
     Item {
         id: box
@@ -128,7 +128,7 @@ Item {
                     : ["OS", "Kernel", "Uptime", "Shell", "WM", "CPU", "Memory"].map((n, i) => `<font color="${v.pal[4]}"><b>${n}</b></font>: ${["Linux", "7.3", "2 h", "fish", "Hyprland", "8 × 3.5 GHz", "4 / 16 GiB"][i]}`).join("<br>") }
             Repeater { model: v.look === "cava" ? 22 : 0; Rectangle { required property int index; readonly property real a: Math.abs(Math.sin(index * 0.7) * Math.cos(index * 0.31)) * 0.85 + 0.08; x: index * (box.width / 22); width: box.width / 22 - 4; height: box.height * a; y: box.height - height; color: v.cfg.color1 } }
             Repeater { model: v.look === "rain" ? 26 : 0; Column { id: fall; required property int index; x: index * (box.width / 26); y: -((index * 53) % 90)
-                Repeater { model: 9 + fall.index % 7; Text { required property int index; text: "ЖЩФЯЮЭБДЛШΣΩΨ0123456789"[(index * 7 + fall.index * 5) % 24]; color: v.cfg.color1; opacity: (index + 1) / (9 + fall.index % 7); font { family: v.face; pixelSize: v.px } } } } } } }
+                Repeater { model: 9 + fall.index % 7; Text { required property int index; text: "ЖЩФЯЮЭБДЛШΣΩΨ0123456789"[(index * 7 + fall.index * 5) % 23]; color: v.cfg.color1; opacity: (index + 1) / (9 + fall.index % 7); font { family: v.face; pixelSize: v.px } } } } } } }
     // закінчилось або бракує програми
     T { anchors.centerIn: parent; visible: v.over && v.bare; text: L.t("Потрібна програма") + " " + v.need; opacity: 0.7 }
     Btn { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 16 } visible: v.over && !v.bare && v.enabled; cfg: v.cfg; on: true; icon: "restart"; label: L.t("Запустити ще раз"); onClicked: v.begin() }

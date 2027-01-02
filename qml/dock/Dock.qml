@@ -31,7 +31,7 @@ PanelWindow {
     onShownChanged: if (shown) settle(); else raise.restart()
     Timer { id: raise; interval: 500; onTriggered: if (!dock.shown) dock.low = 50 }
     property real floor: low
-    Behavior on floor { enabled: dock.shown; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on floor { enabled: dock.shown; NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } }
     readonly property real gap: (sunk ? floor : 0) + cfg.dockGap
     readonly property int icon: cfg.dockSize
     readonly property int slot: icon + cfg.dockSpacing
@@ -97,13 +97,13 @@ PanelWindow {
 
     // поява й зникнення всього доку
     property real appear: !wait && cfg.dockOn && count + extraSlot > 0 ? 1 : 0
-    Behavior on appear { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+    Behavior on appear { NumberAnimation { duration: 420 * Load.k; easing.type: Easing.OutCubic } }
     visible: appear > 0.001
 
     // збільшення як у macOS: сусідні значки розсуваються
     property real lastAlong: 0
     property real zoomOn: shown && mouse.hovered ? 1 : 0
-    Behavior on zoomOn { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on zoomOn { NumberAnimation { duration: 180 * Load.k; easing.type: Easing.OutCubic } }
     function nearAt(i) {
         const c = ((vertical ? height : width) - (count + extraSlot) * slot - sep) / 2 + (i + 0.5) * slot + sepBefore(i)
         const d = Math.abs(lastAlong - c) / (slot * 2)
@@ -116,7 +116,7 @@ PanelWindow {
     }
     readonly property real extra: extraBefore(count)
     property real baseLen: len
-    Behavior on baseLen { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    Behavior on baseLen { NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
 
     // розмиття фону: правило Hyprland, створюється і вмикається на льоту
     WlrLayershell.namespace: "driftline-dock"
@@ -181,8 +181,8 @@ PanelWindow {
             focus: dock.menuOpen
             Keys.onEscapePressed: dock.menuOpen = false
             // уже відкрите меню переїжджає до іншої іконки, а не стрибає
-            Behavior on x { enabled: menuBox.k > 0.9; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: menuBox.k > 0.9; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: menuBox.k > 0.9; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: menuBox.k > 0.9; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
             readonly property real along: dock.vertical ? dock.menuAt - height / 2 : dock.menuAt - width / 2
             x: dock.pos === "left" ? body.x + body.width : dock.pos === "right" ? body.x - width
                : Math.max(0, Math.min(parent.width - width, along))
@@ -319,8 +319,8 @@ PanelWindow {
                         visible: long_ > 0; radius: 2; color: dock.cfg.color1
                         x: dock.pos === "left" ? 2 : dock.pos === "right" ? parent.width - 6 : (parent.width - width) / 2
                         y: dock.vertical ? (parent.height - height) / 2 : dock.top ? 2 : parent.height - 6
-                        Behavior on width { NumberAnimation { duration: 220 } }
-                        Behavior on height { NumberAnimation { duration: 220 } }
+                        Behavior on width { NumberAnimation { duration: 220 * Load.k } }
+                        Behavior on height { NumberAnimation { duration: 220 * Load.k } }
                     }
                     Rectangle {
                         width: Math.min(160, tip.implicitWidth + 16); height: 20; radius: 10; color: dock.skin

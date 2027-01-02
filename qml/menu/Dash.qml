@@ -27,7 +27,7 @@ Column {
     property bool shots: false
     // 0 звичайні кнопки, 1 кнопки знімків: старий ряд гасне, і тільки потім виїжджає новий
     property real swap: shots ? 1 : 0
-    Behavior on swap { NumberAnimation { duration: dash.cfg.animationMs; easing.type: Easing.OutCubic } }
+    Behavior on swap { NumberAnimation { duration: dash.cfg.animationMs * Load.k; easing.type: Easing.OutCubic } }
     Timer { id: waitShut; property string what; interval: 520; onTriggered: if (what === "color") dash.s.tools.pickColor(); else if (what === "full") dash.s.tools.wholeScreen(); else dash.s.tools.capture(what === "record", what === "text" ? "text" : "") }
     readonly property var chat: aiTab         // бічне вікно говорить через цю вкладку
     function talk(called) { aiTab.mic(called) }
@@ -45,7 +45,7 @@ Column {
         transform: Translate { y: (1 - sec.k) * -16 }
         Behavior on k { SequentialAnimation {
             PauseAnimation { duration: sec.order * 50 }
-            NumberAnimation { duration: dash.cfg.animationMs; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: dash.cfg.animationMs * Load.k; easing.type: Easing.OutCubic }
         } }
     }
     component Box: Rectangle { radius: 32; color: dash.tileColor }
@@ -63,12 +63,12 @@ Column {
         SequentialAnimation {
             id: bump
             NumberAnimation { target: face; property: "scale"; to: 1.45; duration: 120 }
-            NumberAnimation { target: face; property: "scale"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 3 }
+            NumberAnimation { target: face; property: "scale"; to: 1; duration: 320; easing.type: Load.back; easing.overshoot: 3 }
         }
         color: on ? dash.cfg.color1 : h.containsMouse ? Theme.alt("#3a3a3c", Theme.fade(0.18)) : Theme.alt("#2c2c2e", Theme.fade(0.1))
         scale: h.pressed ? 0.86 : 1
-        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 3 } }
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on scale { NumberAnimation { duration: 280 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
+        Behavior on color { ColorAnimation { duration: 180 * Load.k } }
         Icon { id: face; anchors.centerIn: parent; name: key.icon; tint: key.on ? Theme.bg : Theme.text }
         MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; onPressAndHold: e => { if (key.holds) { Sfx.pick(); key.held() } else e.accepted = false }
             onClicked: e => { if (e.button === Qt.LeftButton) { Sfx.pick(); key.clicked() } else if (key.holds) { Sfx.pick(); key.held() } } }
@@ -94,16 +94,16 @@ Column {
             NumberAnimation { target: tg; property: "opacity"; to: 1; duration: 220 }
         }
         function kick() { k.kick(); tick.restart() }
-        NumberAnimation { id: tick; target: lab; property: "scale"; from: 1.5; to: 1; duration: 360; easing.type: Easing.OutBack }
+        NumberAnimation { id: tick; target: lab; property: "scale"; from: 1.5; to: 1; duration: 360; easing.type: Load.back }
         Key { id: k; width: tg.size; height: tg.size; anchors.horizontalCenter: parent.horizontalCenter; onClicked: tg.clicked(); holds: tg.menu; onHeld: tg.more() }
         // де є меню, під колом справжня кнопка зі стрілкою; решта має просто підпис
         Rectangle {
             x: 1; width: tg.wide - 2; height: 22; radius: 11
             color: !tg.menu ? "transparent" : mm.containsMouse ? Qt.alpha(dash.cfg.color1, 0.4) : Theme.fade(0.12)
-            Behavior on color { ColorAnimation { duration: 160 } }
-            scale: mm.pressed ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+            scale: mm.pressed ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
             T { id: lab; x: tg.menu ? 6 : 1; width: parent.width - (tg.menu ? 19 : 2); height: parent.height; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; text: tg.label; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; font.pixelSize: 11; opacity: tg.menu ? 0.95 : 0.7 }
-            T { visible: tg.menu; anchors { right: parent.right; rightMargin: mm.containsMouse ? 4 : 7; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 } text: "›"; font { pixelSize: 16; bold: true } Behavior on anchors.rightMargin { NumberAnimation { duration: 160 } } }
+            T { visible: tg.menu; anchors { right: parent.right; rightMargin: mm.containsMouse ? 4 : 7; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 } text: "›"; font { pixelSize: 16; bold: true } Behavior on anchors.rightMargin { NumberAnimation { duration: 160 * Load.k } } }
             MouseArea { id: mm; enabled: tg.menu; anchors { fill: parent; topMargin: -3; bottomMargin: -5 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); tg.more() } }
         }
     }
@@ -167,7 +167,7 @@ Column {
             // сховану вкладку можна відкрити з острова: тоді не підсвічуємо жодної
             visible: dash.tabs.some(t => t[1] === dash.tab)
             x: Math.max(0, dash.tabs.findIndex(t => t[1] === dash.tab)) * dash.tabW + 3; y: 3; width: dash.tabW - 6; height: 34; radius: 17; color: Theme.alt("#48484a", Theme.fade(0.16))
-            Behavior on x { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on x { NumberAnimation { duration: 350 * Load.k; easing.type: Load.back; easing.overshoot: 1.2 } }
         }
         Repeater {
             model: dash.tabs
@@ -208,7 +208,7 @@ Column {
                 ClippingRectangle {
                     x: 18; y: 18; width: 92; height: 92; radius: 22; color: Theme.alt("#2c2c2e", Theme.fade(0.1))
                     scale: music.playing ? 1 : 0.88
-                    Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 450 * Load.k; easing.type: Load.back } }
                     Icon { anchors.centerIn: parent; width: 34; height: 34; name: "play" }
                     Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: dash.s.player?.trackArtUrl ?? "" }
                 }
@@ -270,7 +270,7 @@ Column {
                     T { anchors.right: parent.right; anchors.rightMargin: 18; y: 38; text: stat.d[2]; width: Math.min(implicitWidth, stat.width - 42 - big.width); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; opacity: 0.55; font.pixelSize: 11 }
                     Rectangle { x: 18; y: 62; width: stat.width - 36; height: 4; radius: 2; color: Theme.alt("#3a3a3c", Theme.fade(0.18))
                         Rectangle { width: parent.width * Math.max(0, Math.min(1, stat.d[1])); height: 4; radius: 2; color: dash.cfg.color1
-                            Behavior on width { enabled: dash.s.open; NumberAnimation { duration: 300 } } } }
+                            Behavior on width { enabled: dash.s.open; NumberAnimation { duration: 300 * Load.k } } } }
                 }
             }
         }

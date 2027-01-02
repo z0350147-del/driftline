@@ -26,8 +26,8 @@ Rectangle {
         property bool strong: false
         signal clicked()
         height: 60; radius: strong ? 22 : 30; color: strong ? v.deep : Qt.alpha(v.deep, am.containsMouse ? 0.26 : 0.16)
-        Behavior on color { ColorAnimation { duration: 160 } }
-        scale: am.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+        scale: am.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
         Icon { anchors.centerIn: parent; width: 22; height: 22; name: a.icon; tint: a.strong ? v.color : v.deep }
         MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: a.clicked() }
     }

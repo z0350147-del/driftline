@@ -28,8 +28,8 @@ Rectangle {
         x: 12; y: 12; width: 196; height: 46; radius: 16
         readonly property bool sel: side.page === 14 && !side.finding
         color: sel ? side.cfg.color1 : prof.containsMouse ? Theme.fade(0.14) : Theme.fade(0.07)
-        Behavior on color { ColorAnimation { duration: 200 } }
-        scale: prof.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        Behavior on color { ColorAnimation { duration: 200 * Load.k } }
+        scale: prof.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
         ClippingRectangle {
             x: 6; y: 6; width: 34; height: 34; radius: 17; color: Theme.fade(0.2)
             T { anchors.centerIn: parent; text: name.text.charAt(0).toUpperCase(); font { pixelSize: 17; bold: true } color: name.color }
@@ -44,7 +44,7 @@ Rectangle {
         x: 12; y: 66; width: 196; height: 34; radius: 17
         color: Theme.fade(field.activeFocus ? 0.12 : 0.06)
         border { width: field.activeFocus ? 2 : 0; color: side.cfg.color1 }
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: 150 * Load.k } }
         Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "search"; opacity: 0.6 }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: field.forceActiveFocus() }
         TextInput {
@@ -65,9 +65,9 @@ Rectangle {
         x: 12; y: parent.height - 46; width: 196; height: 34; radius: 17
         color: sel ? side.cfg.color1 : hm.containsMouse ? Theme.fade(0.14) : "transparent"
         border { width: sel ? 0 : 1.5; color: Qt.alpha(side.cfg.color1, 0.7) }
-        Behavior on color { ColorAnimation { duration: 200 } }
-        scale: hm.pressed ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-        Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "help"; tint: help.sel ? Theme.bg : side.cfg.color1; rotation: hm.containsMouse ? 12 : 0; Behavior on rotation { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } }
+        Behavior on color { ColorAnimation { duration: 200 * Load.k } }
+        scale: hm.pressed ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
+        Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "help"; tint: help.sel ? Theme.bg : side.cfg.color1; rotation: hm.containsMouse ? 12 : 0; Behavior on rotation { NumberAnimation { duration: 260 * Load.k; easing.type: Load.back } } }
         T { x: 44; anchors.verticalCenter: parent.verticalCenter; text: L.t("Як користуватись"); font { pixelSize: 13; bold: true } color: help.sel ? Theme.bg : Theme.text }
         MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); side.go(16) } }
     }
@@ -77,8 +77,8 @@ Rectangle {
         Rectangle {
             x: 12; width: 196; radius: 12; color: side.cfg.color1
             y: side.rowY(side.page); height: side.rowH
-            Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            opacity: side.finding || side.page === 14 || side.page === 16 ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on y { NumberAnimation { duration: 220 * Load.k; easing.type: Easing.OutCubic } }
+            opacity: side.finding || side.page === 14 || side.page === 16 ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
         }
         Repeater {
             model: SettingsKit.groups
@@ -92,12 +92,12 @@ Rectangle {
                 readonly property bool sel: side.page === modelData && !side.finding
                 readonly property int hits: side.counts[modelData] ?? 0
                 property color ink: sel ? Theme.bg : Theme.text
-                Behavior on ink { ColorAnimation { duration: 160 } }
+                Behavior on ink { ColorAnimation { duration: 160 * Load.k } }
                 x: 12; y: side.rowY(modelData); width: 196; height: side.rowH; radius: 12
                 color: !sel && tm.containsMouse ? Theme.fade(0.08) : "transparent"
-                Behavior on color { ColorAnimation { duration: 150 } }
-                opacity: side.finding && !hits ? 0.3 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
-                Icon { x: 12 + (tm.containsMouse && !tab.sel ? 3 : 0); Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: SettingsKit.pages[tab.modelData][0]; tint: tab.ink; opacity: tab.sel ? 1 : 0.7 }
+                Behavior on color { ColorAnimation { duration: 150 * Load.k } }
+                opacity: side.finding && !hits ? 0.3 : 1; Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
+                Icon { x: 12 + (tm.containsMouse && !tab.sel ? 3 : 0); Behavior on x { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } } anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: SettingsKit.pages[tab.modelData][0]; tint: tab.ink; opacity: tab.sel ? 1 : 0.7 }
                 T { x: 38; width: 150; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; anchors.verticalCenter: parent.verticalCenter; text: SettingsKit.pages[tab.modelData][1]; font { pixelSize: 13; bold: tab.sel } color: tab.ink; opacity: tab.sel ? 1 : 0.75 }
                 Rectangle {
                     visible: side.finding && tab.hits > 0; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 18; radius: 9; color: side.cfg.color1
@@ -109,7 +109,7 @@ Rectangle {
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                     width: nt.implicitWidth + 16; height: 20; radius: 10; color: tab.sel ? Theme.bg : side.cfg.color1
                     T { id: nt; anchors.centerIn: parent; text: Updates.latest; color: tab.sel ? Theme.text : Theme.bg; font { pixelSize: 11; bold: true } }
-                    SequentialAnimation on scale { running: side.visible && Updates.fresh; loops: Animation.Infinite; NumberAnimation { to: 1.12; duration: 260; easing.type: Easing.OutQuad } NumberAnimation { to: 1; duration: 420; easing.type: Easing.OutBack } PauseAnimation { duration: 1800 } }
+                    SequentialAnimation on scale { running: side.visible && Updates.fresh; loops: Animation.Infinite; NumberAnimation { to: 1.12; duration: 260; easing.type: Easing.OutQuad } NumberAnimation { to: 1; duration: 420; easing.type: Load.back } PauseAnimation { duration: 1800 } }
                 }
                 MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); side.go(tab.modelData) } }
             }

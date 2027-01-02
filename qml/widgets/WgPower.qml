@@ -23,8 +23,8 @@ Item {
         readonly property bool holding: ma.pressed && ma.containsMouse
         readonly property bool deep: level > 0.55
         radius: 20; color: ma.containsMouse ? Theme.fade(0.16) : Theme.fade(0.09)
-        Behavior on color { ColorAnimation { duration: 180 } }
-        scale: holding ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+        scale: holding ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
         onHoldingChanged: {
             fill.stop(); drain.stop()
             if (holding) { fill.duration = 900 * (1 - level); fill.start() } else drain.start()

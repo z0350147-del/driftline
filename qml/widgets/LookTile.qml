@@ -17,9 +17,9 @@ Rectangle {
     signal dropped(bool done)
     radius: 20; readonly property bool ios: WidgetKit.ios(o?.type)     // їхні картки самі темні, тому тло світліше
     color: m.containsMouse ? ios ? "#48484c" : "#2c2c2e" : ios ? "#313135" : "#1c1c1e"
-    Behavior on color { ColorAnimation { duration: 160 } }
+    Behavior on color { ColorAnimation { duration: 160 * Load.k } }
     border { width: sel ? 2 : 0; color: cfg.color1 }
-    scale: m.pressed && !m.away ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+    scale: m.pressed && !m.away ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
     Item {
         width: parent.width; height: parent.height - 26
         Later {

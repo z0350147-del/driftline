@@ -6,15 +6,16 @@ Pace {
     id: g
     property real value: 0
     property real to: 0
-    property int steps: 7
-    property int left: 0
+    property int steps: 7          // по 40 мс
+    property real left: 0
     property bool soft: false      // швидко рушає й мʼяко спиняється
     rate: left > 0 ? "fine" : ""
     function go(v) { to = v; left = steps }
     function put(v) { left = 0; to = v; value = v }
-    onStep: {
-        if (left < 1) return
-        value = left === 1 ? to : value + (to - value) * (soft ? 0.45 : 1 / left)
-        left--
+    onStep: ms => {
+        if (left <= 0) return
+        const n = ms / 40
+        value = left <= n ? to : value + (to - value) * (soft ? 1 - Math.pow(0.55, n) : n / left)
+        left = Math.max(0, left - n)
     }
 }

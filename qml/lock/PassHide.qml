@@ -7,7 +7,7 @@ PassBase {
     id: w
     caret: false
     property real turn: 0
-    Behavior on turn { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+    Behavior on turn { NumberAnimation { duration: 420 * Load.k; easing.type: Load.back; easing.overshoot: 2 } }
     property real there: length > 0 || good ? 1 : 0
     Behavior on there { NumberAnimation { duration: w.there ? 320 : 420; easing.type: w.there ? Easing.OutBack : Easing.InBack } }
     onHit: more => { turn += more ? 75 : -75; echo.restart() }

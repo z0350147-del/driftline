@@ -14,7 +14,7 @@ WgScroll {
     step: scrolling && values.length > 2 ? width / (values.length - 2) : 0
     clip: step > 0
     onTop0Changed: ceiling = top0
-    Behavior on ceiling { enabled: g.live && g.visible && !Load.heavy; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+    Behavior on ceiling { enabled: g.live && g.visible && !Load.heavy; NumberAnimation { duration: 450 * Load.k; easing.type: Easing.OutCubic } }
     readonly property string line: {
         const v = values, n = v.length
         if (n < 2) return ""

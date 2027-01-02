@@ -19,7 +19,7 @@ Item {
     ParallelAnimation {
         id: appear
         NumberAnimation { target: ex; property: "opacity"; from: 0; to: 1; duration: 260 }
-        NumberAnimation { target: move; property: "x"; from: 40; to: 0; duration: ex.cfg.animationMs; easing.type: Easing.OutBack }
+        NumberAnimation { target: move; property: "x"; from: 40; to: 0; duration: ex.cfg.animationMs * Load.k; easing.type: Load.back }
     }
     transform: Translate { id: move }
 
@@ -28,8 +28,8 @@ Item {
         signal clicked()
         height: 36; radius: 18; color: m.containsMouse ? Theme.fade(0.18) : Theme.fade(0.08)
         scale: m.pressed ? 0.92 : 1
-        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on scale { NumberAnimation { duration: 150 * Load.k; easing.type: Load.back } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
         T { anchors.centerIn: parent; text: parent.label }
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: parent.clicked() }
     }
@@ -102,7 +102,7 @@ Item {
                 width: 275; height: 110; radius: 22; color: Theme.fade(0.08)
                 transform: Appear { from: 40; delay: index * 70; key: hold.visible }
                 scale: area.pressed ? 0.96 : area.containsMouse ? 1.02 : 1
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
                 onLevelChanged: wave.requestPaint()
                 onPhaseChanged: wave.requestPaint()
                 onVisibleChanged: if (!visible) { fill.stop(); drain.stop(); level = 0 }

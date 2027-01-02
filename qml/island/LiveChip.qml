@@ -10,7 +10,7 @@ Item {
     property color tint: talk ? "#30d158" : "#ff6b61"
     property real k: show ? 1 : 0
     property int sec: 0
-    Behavior on k { NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+    Behavior on k { NumberAnimation { duration: 380 * Load.k; easing.type: Load.back; easing.overshoot: 1.6 } }
     width: Math.max(0, pill.width * k); height: 24; visible: k > 0.02
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: h.show; onTriggered: h.sec = Math.max(0, Math.round((Date.now() - h.since) / 1000)) }

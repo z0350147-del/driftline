@@ -45,7 +45,7 @@ Item {
             width: grid.cellWidth; height: grid.cellHeight
             ClippingRectangle {
                 anchors.fill: parent; anchors.margins: 4; radius: 16; color: cm.containsMouse ? "#2c2c2e" : "#1c1c1e"
-                scale: cm.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                scale: cm.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
                 Loader { anchors.fill: parent; active: !c.fileIsDir; sourceComponent: Thumb { path: c.filePath } }
                 Icon { visible: c.fileIsDir; anchors.horizontalCenter: parent.horizontalCenter; y: 20; width: 28; height: 28; name: "folder"; tint: pk.cfg.color1 }
                 Text { visible: c.fileIsDir; x: 8; y: 60; width: parent.width - 16; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: c.fileName; color: "#ffffff"; font.pixelSize: 12 }

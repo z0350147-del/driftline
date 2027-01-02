@@ -26,8 +26,8 @@ PanelWindow {
         width: row.width + 40; height: 44; radius: 22
         color: Qt.alpha(w.skin, 1); border { width: 1; color: Theme.fade(0.12) }
         opacity: w.want ? 1 : 0; scale: m.pressed ? 0.95 : w.want ? 1 : 0.85
-        Behavior on opacity { NumberAnimation { duration: 260; onRunningChanged: if (!running && !w.want) w.lit = false } }
-        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+        Behavior on opacity { NumberAnimation { duration: 260 * Load.k; onRunningChanged: if (!running && !w.want) w.lit = false } }
+        Behavior on scale { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
         Row {
             id: row
             anchors.centerIn: parent; spacing: 12

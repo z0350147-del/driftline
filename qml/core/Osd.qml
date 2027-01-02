@@ -25,12 +25,12 @@ PanelWindow {
         anchors.fill: parent; radius: 24; color: osd.cfg.background
         opacity: osd.shown ? 1 : 0
         scale: osd.shown ? 1 : 0.6
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+        Behavior on opacity { NumberAnimation { duration: 200 * Load.k } }
+        Behavior on scale { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
         Icon { x: 16; y: 14; name: osd.s.muted ? "mute" : "volume" }
         Rectangle {
             x: 50; y: 21; width: 170; height: 6; radius: 3; color: Theme.fade(0.15)
-            Rectangle { width: parent.width * Math.min(1, osd.s.volume); height: 6; radius: 3; color: osd.cfg.color1; Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }
+            Rectangle { width: parent.width * Math.min(1, osd.s.volume); height: 6; radius: 3; color: osd.cfg.color1; Behavior on width { NumberAnimation { duration: 180 * Load.k; easing.type: Easing.OutCubic } } }
         }
         T { x: 232; anchors.verticalCenter: parent.verticalCenter; text: Math.round(osd.s.volume * 100) + "%" }
     }

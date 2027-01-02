@@ -34,9 +34,9 @@ Item {
     property real bh: look[3]
     property real round: look[4] ? 1 : 0
     readonly property bool smooth: up && visible && live
-    Behavior on bw { enabled: f.smooth; NumberAnimation { duration: 460; easing.type: Easing.OutCubic } }
-    Behavior on bh { enabled: f.smooth; NumberAnimation { duration: 460; easing.type: Easing.OutCubic } }
-    Behavior on round { enabled: f.smooth; NumberAnimation { duration: 460; easing.type: Easing.OutCubic } }
+    Behavior on bw { enabled: f.smooth; NumberAnimation { duration: 460 * Load.k; easing.type: Easing.OutCubic } }
+    Behavior on bh { enabled: f.smooth; NumberAnimation { duration: 460 * Load.k; easing.type: Easing.OutCubic } }
+    Behavior on round { enabled: f.smooth; NumberAnimation { duration: 460 * Load.k; easing.type: Easing.OutCubic } }
     Component.onCompleted: { seen = look; was = d?.type ?? ""; up = true }
     onKeyChanged: {
         if (!up) return
@@ -53,8 +53,8 @@ Item {
         ScriptAction { script: { f.seen = f.look; inner.slide = 70 * f.dir } }
         ParallelAnimation {
             NumberAnimation { target: inner; property: "opacity"; to: 1; duration: 260 }
-            NumberAnimation { target: inner; property: "slide"; to: 0; duration: 440; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
-            NumberAnimation { target: inner; property: "pop"; to: 1; duration: 440; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+            NumberAnimation { target: inner; property: "slide"; to: 0; duration: 440; easing.type: Load.back; easing.overshoot: 1.2 }
+            NumberAnimation { target: inner; property: "pop"; to: 1; duration: 440; easing.type: Load.back; easing.overshoot: 1.2 }
         }
     }
     width: bw * k; height: bh * k
@@ -68,7 +68,7 @@ Item {
     Rectangle {
         id: plate
         anchors.fill: parent; visible: opacity > 0; opacity: f.bare ? 0 : 1
-        Behavior on opacity { enabled: f.smooth; NumberAnimation { duration: 260 } }
+        Behavior on opacity { enabled: f.smooth; NumberAnimation { duration: 260 * Load.k } }
         readonly property real plain: f.ios ? 40 * f.k : Math.max(20, Math.min(32, f.cfg.cardRadius)) * f.k
         radius: plain + (Math.min(width, height) / 2 - plain) * f.round
         color: f.glass ? Qt.alpha(f.cfg.background, Math.min(1, (f.cfg.widgetFill ?? 0.5) + (f.frost ? 0 : 0.12))) : f.cfg.background; border { width: 1; color: Theme.fade(f.glass ? 0.2 : 0.1) }

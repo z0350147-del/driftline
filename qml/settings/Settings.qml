@@ -19,6 +19,8 @@ Scope {
     // перший кадр нового вікна найважчий: показуємо його непомітно, і лише тоді починаємо рух
     property bool up: false
     Timer { interval: 34; running: w.open && !w.up && !!w.view; onTriggered: w.up = true }
+    // з налаштувань відкрили сайт: вони лишаються поруч, не темнять екран і не забирають мишу й клавіші в інших вікон, доки їх не закриють
+    property bool beside: false
     signal picked(var theme)
     signal changed(string key, var value)
 
@@ -27,7 +29,7 @@ Scope {
     readonly property var themes: list.text().trim().split("\n").map(l => l.split("|"))
     function openPage(n) { open = true; if (view) view.page = n; else page = n }
     function openLooks(tab) { if (view) view.looksTab = tab; else looksTab = tab; openPage(12) }
-    onOpenChanged: { if (!open) { up = false; fading.restart() } else if (view) greet(); else box.active = true }
+    onOpenChanged: { if (!open) { up = false; beside = false; fading.restart() } else if (view) greet(); else box.active = true }
     onViewChanged: if (view) { view.looksTab = looksTab; view.page = page; if (open) greet() }
     function greet() { view.reset(); Qt.callLater(() => view?.forceActiveFocus()) }
 
@@ -61,12 +63,14 @@ Scope {
         exclusiveZone: Screens.over
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: w.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: !w.open ? WlrKeyboardFocus.None : w.beside ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+        mask: w.beside && w.view ? body : null
+        Region { id: body; x: w.view?.x ?? 0; y: w.view?.y ?? 0; width: w.view?.width ?? 0; height: w.view?.height ?? 0; radius: w.view?.radius ?? 0 }
 
         Rectangle {
             anchors.fill: parent; color: "#000000"
-            opacity: w.up ? 0.4 : 0
-            Behavior on opacity { NumberAnimation { duration: 250 } }
+            opacity: w.up && !w.beside ? 0.4 : 0
+            Behavior on opacity { NumberAnimation { duration: 250 * Load.k } }
         }
         MouseArea { anchors.fill: parent; onClicked: w.open = false }
 

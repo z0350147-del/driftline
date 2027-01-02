@@ -26,7 +26,7 @@ Item {
     Loader { active: v.look === "ring"; anchors.fill: parent; sourceComponent: Gauge { tint: v.tint; value: v.val; text: v.txt; label: v.name; live: v.live } }
     ClippingRectangle {
         visible: v.look === "wave"; anchors.fill: parent; radius: width / 2; color: "transparent"
-        Waves { id: tide; anchors.fill: parent; level: v.look === "wave" ? Math.max(0, Math.min(1, v.val)) : 0; tint: v.tint; running: v.live && visible && level > 0; Behavior on level { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } } }
+        Waves { id: tide; anchors.fill: parent; level: v.look === "wave" ? Math.max(0, Math.min(1, v.val)) : 0; tint: v.tint; running: v.live && visible && level > 0; Behavior on level { NumberAnimation { duration: 700 * Load.k; easing.type: Easing.OutCubic } } }
         Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border { width: 3; color: Qt.alpha(v.tint, 0.5) } }
         WgWords { text: v.txt; name: v.name; width: 170; height: 170; ink: Theme.text }
         // та сама назва темним, але лише під водою

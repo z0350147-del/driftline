@@ -189,7 +189,7 @@ Item {
                 parent: list.contentItem; z: -1; width: 206; height: 38; radius: 14; color: Qt.alpha(n.cfg.color1, 0.28)
                 readonly property int at: Ai.chats.findIndex(c => c.id === Ai.cur)
                 visible: at >= 0; y: at * 42
-                Behavior on y { enabled: n.visible; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: n.visible; NumberAnimation { duration: 240 * Load.k; easing.type: Easing.OutCubic } }
             }
             delegate: Rectangle {
                 id: row
@@ -210,8 +210,8 @@ Item {
                 color: !sel && (m.containsMouse || dm.containsMouse) ? Theme.fade(0.1) : "transparent"
                 Component.onCompleted: if (n.visible) born.start()
                 NumberAnimation { id: born; target: row; property: "opacity"; from: 0; to: 1; duration: 240 }
-                Behavior on color { ColorAnimation { duration: 160 } }
-                T { x: m.containsMouse && !row.sel ? 18 : 14; Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } width: 206 - 28 - (bin.visible ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: row.it?.title || L.t("Нова розмова"); opacity: row.it?.title ? 1 : 0.5; font.bold: row.sel }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                T { x: m.containsMouse && !row.sel ? 18 : 14; Behavior on x { NumberAnimation { duration: 160 * Load.k; easing.type: Easing.OutCubic } } width: 206 - 28 - (bin.visible ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: row.it?.title || L.t("Нова розмова"); opacity: row.it?.title ? 1 : 0.5; font.bold: row.sel }
                 MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); n.setup = false; n.shut(); Ai.cur = row.it.id; n.land() } }
                 Icon { id: bin; visible: m.containsMouse || dm.containsMouse; anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "trash"; opacity: dm.containsMouse ? 1 : 0.5
                     MouseArea { id: dm; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: { Sfx.pick(); if (!leave.running) leave.start() } } }
@@ -220,10 +220,10 @@ Item {
         // хто відповідає; клац відкриває вибір
         Rectangle {
             x: 12; y: n.height - 52; width: 206; height: 40; radius: 20; color: n.setup ? Qt.alpha(n.cfg.color1, 0.28) : wm.containsMouse ? Theme.fade(0.14) : Theme.fade(0.07)
-            Behavior on color { ColorAnimation { duration: 160 } }
-            scale: wm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+            Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+            scale: wm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } }
             Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "spark"; tint: n.cfg.color1
-                rotation: n.setup ? 180 : 0; Behavior on rotation { NumberAnimation { duration: 420; easing.type: Easing.OutBack } } }
+                rotation: n.setup ? 180 : 0; Behavior on rotation { NumberAnimation { duration: 420 * Load.k; easing.type: Load.back } } }
             T { x: 40; width: 154; anchors.verticalCenter: parent.verticalCenter; text: Ai.ready ? Ai.model : L.t("Не підключено") }
             MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (Ai.ready) n.setup = !n.setup } }
         }
@@ -231,8 +231,8 @@ Item {
 
     AiSetup { id: keys; x: 242; corner: n.corner; cfg: n.cfg
         visible: opacity > 0; enabled: n.joining; opacity: n.joining ? 1 : 0; scale: n.joining ? 1 : 0.96; transformOrigin: Item.BottomLeft
-        Behavior on opacity { enabled: n.visible; NumberAnimation { duration: 220 } }
-        Behavior on scale { enabled: n.visible; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } canLeave: Ai.ready; onLeave: n.setup = false; onOpened: url => { n.s.open = false; n.s.save("_link", url) } }
+        Behavior on opacity { enabled: n.visible; NumberAnimation { duration: 220 * Load.k } }
+        Behavior on scale { enabled: n.visible; NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } } canLeave: Ai.ready; onLeave: n.setup = false; onOpened: url => { n.s.open = false; n.s.save("_link", url) } }
 
     AiFolder { id: pick; x: 242; corner: n.corner; visible: false; opacity: n.joining ? 0 : 1; enabled: !n.joining; cfg: n.cfg; onLeave: { visible = false; n.land() } onPicked: d => { Ai.give(d); visible = false; n.land() } }
 
@@ -244,7 +244,7 @@ Item {
         readonly property bool shown: !n.joining && !pick.visible && !spot.visible
         visible: fade > 0; enabled: shown
         property real fade: shown ? 1 : 0
-        Behavior on fade { enabled: n.visible; NumberAnimation { duration: 220 } }
+        Behavior on fade { enabled: n.visible; NumberAnimation { duration: 220 * Load.k } }
         onShownChanged: if (shown && n.visible) enter.restart()
         scale: 0.97 + 0.03 * fade
         x: 242; width: 638; height: n.height; radius: 24; color: Theme.fade(0.055)
@@ -313,7 +313,7 @@ Item {
         }
         Column {
             id: blank
-            visible: opacity > 0; opacity: pane.msgs.length === 0 && !pane.here ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } }
+            visible: opacity > 0; opacity: pane.msgs.length === 0 && !pane.here ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 * Load.k } }
             anchors.horizontalCenter: parent.horizontalCenter; y: (flick.height - height) / 2 + (opacity < 1 ? 26 - 14 * opacity : 12); spacing: 10
             Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 38; height: 38; name: "spark"; tint: n.cfg.color1
                 // іскра «дихає», доки розмова порожня
@@ -333,7 +333,7 @@ Item {
         Rectangle {
             id: box
             x: 12; width: parent.width - 24; height: Math.min(168, Math.max(44, edit.contentHeight + 24) + n.traySpace); y: parent.height - height - 12; radius: 22
-            Behavior on height { enabled: n.visible; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: n.visible; NumberAnimation { duration: 180 * Load.k; easing.type: Easing.OutCubic } }
             color: Theme.fade(edit.activeFocus ? 0.12 : 0.08); border { width: edit.activeFocus ? 2 : 0; color: n.cfg.color1 }
             Item {
                 visible: n.traySpace > 0
@@ -400,7 +400,7 @@ Item {
             Row {
                 id: wave
                 readonly property bool on: n.mood !== "" && edit.text === ""
-                visible: opacity > 0; opacity: on ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } }
+                visible: opacity > 0; opacity: on ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } }
                 anchors { right: parent.right; rightMargin: 88; verticalCenter: parent.verticalCenter } spacing: 3; height: 28
                 property real t: 0
                 NumberAnimation on t { running: wave.visible && n.visible; loops: Animation.Infinite; from: 0; to: 6.2832; duration: 900 }
@@ -420,7 +420,7 @@ Item {
                 id: chip
                 anchors { left: parent.left; leftMargin: 6; bottom: parent.bottom; bottomMargin: 6 }
                 width: Ai.dir ? Math.min(170, Math.ceil(fm2.advanceWidth) + 64) : 32; height: 32; radius: 16; opacity: Ai.busy ? 0.6 : 1
-                color: Ai.dir ? Qt.alpha(n.cfg.color1, 0.28) : fm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
+                color: Ai.dir ? Qt.alpha(n.cfg.color1, 0.28) : fm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                 Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "folder"; tint: Ai.dir ? n.cfg.color1 : Theme.text }
                 TextMetrics { id: fm2; text: Ai.dir.replace(/.*\//, ""); font.pixelSize: 13 }
                 T { visible: Ai.dir !== ""; x: 30; width: chip.width - 60; anchors.verticalCenter: parent.verticalCenter; text: fm2.text }
@@ -434,8 +434,8 @@ Item {
                 visible: Wm.hypr
                 anchors { left: chip.right; leftMargin: 4; bottom: parent.bottom; bottomMargin: 6 }
                 width: !Wm.hypr ? 0 : Ai.space ? 66 : 32; height: 32; radius: 16
-                color: Ai.space ? Qt.alpha(n.cfg.color1, 0.28) : sm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
-                Behavior on width { enabled: n.visible; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                color: Ai.space ? Qt.alpha(n.cfg.color1, 0.28) : sm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                Behavior on width { enabled: n.visible; NumberAnimation { duration: 180 * Load.k; easing.type: Easing.OutCubic } }
                 Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "desk"; tint: Ai.space ? n.cfg.color1 : Theme.text }
                 T { visible: Ai.space > 0; x: 30; anchors.verticalCenter: parent.verticalCenter; text: Ai.space }
                 MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); edit.focus = false; pick.visible = false; spot.visible = true } }
@@ -445,8 +445,8 @@ Item {
             // мікрофон
             Rectangle {
                 anchors { right: parent.right; rightMargin: 44; bottom: parent.bottom; bottomMargin: 6 } width: 32; height: 32; radius: 16
-                color: n.mood === "listen" ? "#ff453a" : n.mood !== "" ? n.cfg.color1 : mm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 } }
-                scale: mm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                color: n.mood === "listen" ? "#ff453a" : n.mood !== "" ? n.cfg.color1 : mm.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08); Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                scale: mm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } }
                 Rectangle {
                     anchors.fill: parent; radius: 16; z: -1; color: n.mood === "listen" ? "#ff453a" : n.cfg.color1; visible: n.mood === "listen" || n.mood === "speak"
                     NumberAnimation on scale { running: (n.mood === "listen" || n.mood === "speak") && n.visible; loops: Animation.Infinite; from: 1; to: 1.6; duration: 900 }
@@ -459,7 +459,7 @@ Item {
                 readonly property bool hasDraft: edit.text.trim() !== "" || n.attached.length > 0 || n.reading
                 readonly property bool can: Ai.busy || hasDraft
                 anchors { right: parent.right; rightMargin: 6; bottom: parent.bottom; bottomMargin: 6 } width: 32; height: 32; radius: 16; color: can ? n.cfg.color1 : Theme.fade(0.1)
-                scale: gm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 160 } }
+                scale: gm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } } Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                 Icon { visible: !Ai.busy || parent.hasDraft; anchors.centerIn: parent; width: 17; height: 17; name: "send"; tint: parent.can ? Theme.bg : Theme.text }
                 Rectangle { visible: Ai.busy && !parent.hasDraft; anchors.centerIn: parent; width: 11; height: 11; radius: 3; color: Theme.bg }
                 MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (Ai.voiceLive && n.mood === "speak" && !parent.hasDraft) Ai.shush(); else if (Ai.busy && !parent.hasDraft) Ai.stop(); else n.go() } }

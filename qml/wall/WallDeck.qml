@@ -17,7 +17,7 @@ Item {
 
     // ---- стрічка
     property real away: web.on ? 1 : 0      // стрічка ховається, поки шукаємо
-    Behavior on away { NumberAnimation { duration: 240 } }
+    Behavior on away { NumberAnimation { duration: 240 * Load.k } }
     property string tabNow: "all"       // all, loved (улюблені), net (з інтернету)
     readonly property bool loved: tabNow === "loved"
     readonly property bool finding: web.on    // відкрито пошук в інтернеті
@@ -171,7 +171,7 @@ Item {
         onBusyChanged: if (!busy) deck.pump()
         readonly property bool ready: busy || front.status === Image.Ready
         property real come: ready ? 1 : 0
-        Behavior on come { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on come { NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
         opacity: come * (1 - deck.veil)
     }
     Rectangle {
@@ -202,7 +202,7 @@ Item {
             readonly property real t: Math.max(0, Math.min(1, deck.dealt * 1.9 - Math.min(6, Math.abs(d)) * 0.15))
             readonly property real up: { const q = t - 1; return 1 + 2.4 * q * q * q + 1.4 * q * q }
             property real lift: at === deck.hot && !deck.leaving && !main ? 1 : 0
-            Behavior on lift { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on lift { NumberAnimation { duration: 200 * Load.k; easing.type: Easing.OutCubic } }
             path: deck.pathAt(at)
             visible: path !== "" && opacity > 0 && Math.abs(mx - deck.width / 2) < deck.width / 2 + 260
             z: main ? 2 : 1
@@ -309,7 +309,7 @@ Item {
 
     // вкладки над стрічкою
     Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter; y: (web.on ? deck.height - 84 : deck.mid - 244) - 40 * deck.outro; Behavior on y { enabled: !deck.leaving; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+        anchors.horizontalCenter: parent.horizontalCenter; y: (web.on ? deck.height - 84 : deck.mid - 244) - 40 * deck.outro; Behavior on y { enabled: !deck.leaving; NumberAnimation { duration: 380 * Load.k; easing.type: Easing.OutCubic } }
         width: tabs.width + 8 + ask.parent.width + 6; height: 50; radius: 25; color: Theme.alt("#000000", Theme.bg); opacity: 1 - deck.outro
         transform: Appear { from: 60; delay: 200 }
         MouseArea { anchors.fill: parent }
@@ -317,7 +317,7 @@ Item {
         Rectangle {
             anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
             width: ask.activeFocus || ask.text || web.on ? 300 : 176; height: 38; radius: 19; color: Theme.fade(ask.activeFocus ? 0.16 : 0.09); border { width: ask.activeFocus ? 2 : 0; color: deck.cfg.color1 }
-            Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 280 * Load.k; easing.type: Easing.OutCubic } }
             Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "search"; opacity: 0.6 }
             MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: ask.forceActiveFocus() }
             TextInput {

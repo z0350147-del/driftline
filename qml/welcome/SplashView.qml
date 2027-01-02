@@ -47,7 +47,7 @@ Item {
         running: true
         ParallelAnimation {
             NumberAnimation { target: box; property: "opacity"; to: 1; duration: 500 }
-            NumberAnimation { target: box; property: "scale"; to: 1; duration: 900; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+            NumberAnimation { target: box; property: "scale"; to: 1; duration: 900; easing.type: Load.back; easing.overshoot: 1.4 }
         }
         PauseAnimation { duration: 750 }
         ScriptAction { script: if (v.kind === "beam") line.start() }
