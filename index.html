@@ -16,7 +16,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="font/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="font/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=171">
+<script src="go.js?v=171"></script>
 <script>
 // Сайт починається зверху: розділ з адреси прибираємо, крім #install. Кнопка «Назад» повертає на те саме місце
 if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward') {
@@ -59,9 +60,9 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
     <p data-i="lead">Driftline is a free shell for Hyprland, niri, Sway and driftwm: an island, a dock, widgets, a lock screen and a launcher. Everything moves smoothly, and you can change all of it.</p>
     <div class="cta">
       <a class="btn main" href="#install" data-i="install">Install Driftline</a>
-      <a class="btn" href="looks/" data-i="looksBtn">Looks from people</a>
+      <a class="btn" href="looks/" data-i="looksBtn">Community looks</a>
     </div>
-    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.7</a><span data-i="verNote">For Arch, Fedora, openSUSE, Ubuntu, Debian, NixOS, Solus and Void. MIT license</span></p>
+    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.7.1</a><span data-i="verNote">For Arch, Fedora, openSUSE, Ubuntu, Debian, NixOS, Solus and Void. MIT license</span></p>
   </div>
 </section>
 
@@ -216,7 +217,7 @@ ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre
   </div>
   <div class="faq">
     <details name="faq"><summary data-i="q1">How do updates work?</summary><p data-i="a1">A notification tells you about a new version. Hold its Update button, or the one in Settings, Updates. The shell downloads everything, restarts and shows what is new. If the new version does not start, the previous one comes back. Automatic updates are off until you turn them on.</p></details>
-    <details name="faq"><summary data-i="q2">What does it send to the internet?</summary><p data-i="a2">It asks GitHub about new versions at startup and every hour, and you can turn that off. Weather comes from Open-Meteo for the city you set. Lyrics come from LRCLIB: the title and artist are sent only while lyrics are on screen. If you use the AI chat, your messages, and the screenshots, files and command output you let it see, go straight to the service whose key you added; with Ollama they stay on your computer.</p></details>
+    <details name="faq"><summary data-i="q2">What does it send to the internet?</summary><p data-i="a2">It asks GitHub about new versions at startup and every hour, and you can turn that off. Weather comes from Open-Meteo for the city you set. Lyrics come from LRCLIB: the title and artist are sent only while lyrics are on screen. If you use the AI chat, your messages, and the screenshots, files and command output you let it see, go straight to the service whose key you added; with Ollama they stay on your computer. This website counts visits with Cloudflare Web Analytics, without cookies.</p></details>
     <details name="faq"><summary data-i="q3">Where are my settings?</summary><p data-i="a3">In settings.json and widgets.json next to the code. Git ignores both, so updates do not touch them.</p></details>
     <details name="faq"><summary data-i="q4">How do I change the language?</summary><p data-i="a4">Settings, then Language and sounds. English is first.</p></details>
     <details name="faq"><summary data-i="q5">Will it work on another distro?</summary><p data-i="a5">Maybe, but nobody has tested it. If you try, tell us on Discord how it went.</p></details>
@@ -251,10 +252,11 @@ ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre
   <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient>
   <symbol id="logo" viewBox="0 0 100 100"><g clip-path="url(#lc)"><path fill="#17233f" d="M0 0h100v100H0z"/><path class="w1" fill="var(--accent2)" opacity=".5" d="M-100 47q25-10 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/><g class="orb"><circle cx="52" cy="42" r="23" fill="var(--accent)" opacity=".2"/><circle cx="52" cy="42" r="13" fill="#fff"/></g><path class="w2" fill="url(#lg)" d="M-100 60q25 12 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/><path class="w3" fill="var(--accent2)" opacity=".9" d="M-100 76q25-9 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/></g></symbol>
 </defs></svg>
-<script src="data.js"></script>
-<script src="uk.js"></script>
-<script src="gl.js"></script>
-<script src="main.js"></script>
-<script src="menu.js"></script>
+<script src="data.js?v=171"></script>
+<script src="uk.js?v=171"></script>
+<script src="gl.js?v=171"></script>
+<script src="main.js?v=171"></script>
+<script src="menu.js?v=171"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "25f9da29894a40cbb5510013a484ba65"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -154,7 +154,7 @@ const isLight = t => lum(rgb(t[1])) > .35
 $('#chips').append(...DL.themes.map(t => { const b = el('button', { textContent: t[0], ariaPressed: 'false', onclick: e => useTheme(t, e) }); b.setAttribute('style', `--b:#${t[1]};--t:${hex(readable(rgb(t[2]), rgb(t[1]), isLight(t) ? [0, 0, 0] : [1, 1, 1], 4.6))};--a:#${t[3]}`); return b }))
 for (const b of $$('#thFilter button')) b.onclick = () => {
   $$('#thFilter button').forEach(x => x.setAttribute('aria-pressed', x === b))
-  $$('#chips button').forEach((c, i) => c.hidden = b.dataset.f !== 'all' && isLight(DL.themes[i]) !== (b.dataset.f === 'light')); $('#chips').scrollLeft = 0; play('tick')
+  Move.flip($('#chips'), () => { $$('#chips button').forEach((c, i) => c.hidden = b.dataset.f !== 'all' && isLight(DL.themes[i]) !== (b.dataset.f === 'light')); $('#chips').scrollLeft = 0 }); play('tick')
 }
 document.head.append(el('style', { textContent: '.chips button[hidden]{display:none}' }))
 $('#thRandom').onclick = e => { const rest = DL.themes.filter(t => t !== theme), t = rest[Math.floor(Math.random() * rest.length)]; useTheme(t, e); const c = $$('#chips button')[DL.themes.indexOf(t)]; if (!c.hidden) $('#chips').scrollTo({ left: c.offsetLeft - $('#chips').offsetLeft - 200, behavior: moving ? 'smooth' : 'auto' }) }
@@ -169,7 +169,7 @@ function dunes(canvas, moon, tall, intro) {
   let start = 0, shown = { ...scene }
   const l = loop(canvas, now => {
     start ||= now
-    const s = (now - start) / 1000, n = moving ? 1 - (1 - clamp(s / 2.2, 0, 1)) ** 4 : 1, box = canvas.getBoundingClientRect()
+    const s = (now - start) / 1000, n = moving && !document.documentElement.classList.contains('came') ? 1 - (1 - clamp(s / 2.2, 0, 1)) ** 4 : 1, box = canvas.getBoundingClientRect()
     mouse.x += (mouse.to - mouse.x) * .06; mouse.push += (mouse.want - mouse.push) * .05
     shown = scene
     const wide = canvas.width > canvas.height
@@ -191,7 +191,7 @@ const events = [
   ['Charger', 'Зарядка', 'M13 2 L5 14 H11 L10 22 L19 10 H13 Z', 'unplug', 'Charger disconnected', 'Від’єднано від зарядки', '64%'],
   ['Low battery', 'Мало заряду', 'M4 8 H18 V17 H4 Z M21 11 V14 M7 11 V14', 'low', 'Battery is low', 'Батарея сідає', '10%'],
   ['Volume', 'Гучність', 'M3 9 H7 L12 5 V19 L7 15 H3 Z M15.5 9 Q17.5 12 15.5 15 M18.5 6.5 Q22.5 12 18.5 17.5', 'tick', 'Volume', 'Гучність', '70%'],
-  ['Lock', 'Замок', 'M6 11 H18 V21 H6 Z M8.5 11 V7.5 A3.5 3.5 0 0 1 15.5 7.5 V11', 'lock', 'Locked', 'Заблоковано', ''],
+  ['Lock', 'Блокування', 'M6 11 H18 V21 H6 Z M8.5 11 V7.5 A3.5 3.5 0 0 1 15.5 7.5 V11', 'lock', 'Locked', 'Заблоковано', ''],
   ['Unlock', 'Розблокувати', 'M6 11 H18 V21 H6 Z M8.5 11 V7.5 A3.5 3.5 0 0 1 15 6', 'unlock', 'Welcome back', 'З поверненням', '']]
 redraw.push(() => $('#events').replaceChildren(...events.map(v => el('button', { onclick: () => { play(v[3]); tell(v[2], L(v[4], v[5]), v[6]) } }, icon(v[2]), L(v[0], v[1])))))
 
@@ -276,21 +276,21 @@ setInterval(() => { if (!document.hidden) second() }, 1000)
 
 /* ── скріни ── */
 const shots = [
-  ['desk', 'Desktop', 'Стіл', 'A huge Thursday and three small cards over a purple lake', 'Великий день тижня і три картки на тлі фіолетового озера'],
+  ['desk', 'Desktop', 'Робочий стіл', 'A huge Thursday and three small cards over a purple lake', 'Великий день тижня й три картки на тлі фіолетового озера'],
   ['shot-newyear', 'New Year', 'Новий рік', 'Golden 2027 with snow and a wreath, fireworks and confetti at midnight', 'Опівночі: золотий 2027 у снігу з вінком, салют і конфеті'],
-  ['shot-festive', 'Festive desktop', 'Святковий стіл', 'Festive desktop: snowy village, string lights and golden widgets', 'Святковий стіл: засніжене село, гірлянда й золоті віджети'],
+  ['shot-festive', 'Festive desktop', 'Святковий вигляд', 'Festive desktop: snowy village, string lights and golden widgets', 'Святковий вигляд: засніжене село, гірлянда й золоті віджети'],
   ['shot-side', 'AI on the side', 'ШІ збоку', 'The AI chat at the left edge asks to run a command', 'Чат ШІ біля лівого краю питає дозвіл на команду'],
   ['shot-board', 'Dot board', 'Табло', 'Clock, date, memory and music as black dot panels', 'Час, дата, пам’ять і музика на чорних панелях із крапок'],
   ['shot-shapes', 'Shapes', 'Фігури', 'Clock, date, weather and player as colourful shapes over a forest', 'Час, дата, погода й плеєр кольоровими фігурами на тлі лісу'],
   ['shot-menu', 'Menu', 'Меню', 'The island opened into quick settings, player and system meters', 'Острів розгорнуто: швидкі налаштування, плеєр і датчики'],
   ['shot-notes', 'Notes', 'Нотатки', 'Notes tab with a to-do list', 'Вкладка нотаток зі списком справ'],
-  ['shot-themes', 'Themes', 'Теми', 'Themes page and eight colours taken from the wallpaper', 'Сторінка тем і вісім кольорів зі шпалери'],
+  ['shot-themes', 'Themes', 'Теми', 'Themes page and eight colours taken from the wallpaper', 'Сторінка тем і вісім кольорів зі шпалер'],
   ['shot-ai', 'AI settings', 'Налаштування ШІ', 'Where the AI lives, its permissions and voice', 'Де живе ШІ, його дозволи й голос']]
 let shot = 0
 redraw.push(() => tabs($('#shTabs'), shots.map(s => L(s[1], s[2])), i => {
   const s = shots[i], im = $('#shImg'), src = `img/${s[0]}.webp`; $('#shPanel').setAttribute('aria-labelledby', 'sht' + i); im.alt = L(s[3], s[4])
   if (i === shot) return
-  shot = i; const n = new Image(); n.src = src; n.decode().catch(() => {}).then(() => { if (shot !== i) return; im.src = src; if (moving) im.animate({ opacity: [.25, 1] }, { duration: 240, easing: 'ease-out' }) })
+  const dir = i > shot ? 1 : -1; shot = i; const n = new Image(); n.src = src; n.decode().catch(() => {}).then(() => { if (shot !== i) return; Move.slide($('#shPanel'), dir, () => { im.src = src }) })
 }, shot, 'sht'))
 
 /* ── еквалайзер ── */
@@ -344,7 +344,7 @@ const eqLoop = loop($('.eq'), t => {
   }
   sel.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); if (e.shiftKey) { box.w += d[0] * .02; box.h += d[1] * .02 } else { box.x += d[0] * .02; box.y += d[1] * .02 } fit() }
   $('#snap').onclick = () => {
-    play('shot'); tell('M5 12.5 L10 17.5 L19 7', L('Screenshot copied', 'Знімок у буфері'), $('#size').textContent)
+    play('shot'); tell('M5 12.5 L10 17.5 L19 7', L('Screenshot copied', 'Скріншот скопійовано'), $('#size').textContent)
     if (!moving) return
     const W = shot.clientWidth, H = shot.clientHeight, w = box.w * W, h = box.h * H, k = Math.min(W * .24 / w, H * .34 / h), f = $('#fly')
     Object.assign(f.style, { width: w + 'px', height: h + 'px', backgroundSize: `${W}px ${H}px`, backgroundPosition: `${-box.x * W}px ${-box.y * H}px` })
@@ -368,9 +368,12 @@ $('#keyboard').append(...rows.map(r => el('div', {}, ...r.map(([id, label, f]) =
 const light = s => { const on = new Set(); for (const p of (s || '').split(/ \+ | /)) if (caps[p]) on.add(p); if (/1 … 0/.test(s)) '1234567890'.split('').forEach(c => on.add(c)); for (const k in caps) caps[k].classList.toggle('on', on.has(k)) }
 let topic = 0, line = 0
 redraw.push(() => tabs($('#keTabs'), DL.guide[lang].map(c => c.title), i => {
+  const draw = () => {
   if (i !== topic) line = 0; topic = i; const c = DL.guide[lang][i]; $('#keTip').textContent = c.tip; $('#kePanel').setAttribute('aria-labelledby', 'ket' + i)
   const items = c.rows.map((r, n) => { const pick = () => { line = n; items.forEach((x, m) => x.firstChild.setAttribute('aria-pressed', m === n)); light(r.k) }; const b = el('button', { onclick: () => { pick(); play('tick') }, onfocus: pick }, el('span', {}, el('strong', { textContent: r.t }), el('small', { textContent: r.d })), el('span', { className: 'k', textContent: [r.k?.replace(/comma/g, ',').replace(/SPACE/g, 'Space').replace('Return', 'Enter'), r.m].filter(Boolean).join(' + ') })); b.onpointerenter = e => { if (e.pointerType === 'mouse') pick() }; return el('li', {}, b) })
   $('#keList').replaceChildren(...items); items.forEach((x, m) => x.firstChild.setAttribute('aria-pressed', m === line)); light(c.rows[line].k)
+  }
+  i === topic ? draw() : Move.slide($('#kePanel'), i > topic ? 1 : -1, draw)
 }, topic, 'ket'))
 // справжня клавіатура теж засвічується
 const codeOf = e => ({ Space: 'SPACE', ShiftLeft: 'SHIFT', ControlLeft: 'CTRL', AltLeft: 'ALT', MetaLeft: 'SUPER', MetaRight: 'SUPER', Enter: 'Return', Comma: 'comma', PrintScreen: 'Print', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' })[e.code] ?? e.code.replace(/^(Key|Digit)/, '')
@@ -381,7 +384,7 @@ addEventListener('keydown', e => { if (keysVisible) caps[codeOf(e)]?.classList.a
 /* ── копіювання команд ── */
 for (const b of $$('.copy')) b.onclick = async () => {
   try { await navigator.clipboard.writeText(b.parentNode.querySelector('code').textContent) } catch { const r = document.createRange(); r.selectNodeContents(b.parentNode.querySelector('code')); getSelection().removeAllRanges(); getSelection().addRange(r); tell('M8 5 H5 V21 H19 V5 H16 M8 3 H16 V7 H8 Z', L('Selected, press Ctrl+C', 'Виділено, натисни Ctrl+C')); return }
-  b.classList.add('ok'); b.textContent = L('Copied', 'Є'); play('tick'); tell('M8 5 H5 V21 H19 V5 H16 M8 3 H16 V7 H8 Z', L('Copied', 'Скопійовано')); setTimeout(() => { b.classList.remove('ok'); b.textContent = T('copy') }, 1600)
+  b.classList.add('ok'); Move.label(b, L('Copied', 'Скопійовано')); play('tick'); tell('M8 5 H5 V21 H19 V5 H16 M8 3 H16 V7 H8 Z', L('Copied', 'Скопійовано')); setTimeout(() => { b.classList.remove('ok'); Move.label(b, T('copy')) }, 1600)
 }
 
 /* ── версії: знімок у data.js, далі свіже з GitHub ── */
@@ -402,8 +405,10 @@ new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect()
 
 
 /* ── старт ── */
-for (const b of $$('[data-lang]')) b.onclick = () => { setLang(b.dataset.lang, true); play('tick') }
+for (const b of $$('[data-lang]')) b.onclick = () => { if (b.dataset.lang === lang) return; play('tick'); Move.soft(() => setLang(b.dataset.lang, true)) }
 paint(DL.themes.find(t => t[0] === mem.get('theme')) || HOME)
 setMoving(moving); setLang(lang); islandWidth(); onScroll()
 dunes($('#scene'), [.78, .32], [.8, .145], true); dunes($('#scene2'), [.5, .6], [.5, .66], false)
 for (const n of [...$$('.float'), board, $('#keyboard')]) seen.observe(n)
+for (const b of $$('.seg')) Move.watch(b, '[aria-pressed=true]')
+for (const [b, s] of [['#shTabs', 'selected'], ['#keTabs', 'selected'], ['#fx', 'pressed'], ['#presets', 'pressed']]) Move.watch($(b), `button[aria-${s}=true]`, true)

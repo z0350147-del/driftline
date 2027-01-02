@@ -108,12 +108,39 @@
       : round('timer', 'timer', st.timer ? st.timer + L(' min', ' хв') : L('Timer', 'Таймер'), st.timer > 0) + [['shots', 'shot', 'Screenshot', 'Знімок екрана'], ['wall', 'image', 'Wallpapers', 'Шпалери'], ['apps', 'apps', 'Apps', 'Програми'], ['prefs', 'tune', 'Settings', 'Налаштування']].map(t => round(t[0], t[1], L(t[2], t[3]), null)).join('')
   }
   const wide = () => ['music', 'net', 'bt'].includes(st.page)
-  function keep(draw) { const a = box.contains(document.activeElement) && document.activeElement.dataset.a; draw(); if (a && document.activeElement === document.body) (qq('[data-a]').find(n => n.dataset.a === a) ?? qq('[data-a]').find(n => n.dataset.a.split(':')[0] === a.split(':')[0]) ?? body).focus({ preventScroll: true }) }
+  const SOFT = 'cubic-bezier(.3,.05,.1,1)', LI = 'div:not(.mgone)>ul>li,.mlist [aria-pressed]'
+  // частини меню, що можуть змінитися самі: яка, за чим це видно, куди їде
+  const text = n => n.textContent, seenAt = { page: 'home', month: 0 }
+  const PARTS = [['.mday>div', text], ['.mmonth header strong', text], ['.mday>p,.mnotes>.mnone', () => 1], ['.mbell b', text], ['.mtext', () => pad + '/' + pads.length], ['.mmsgs', () => chat + '/' + chats.length], ['.mside>:last-child', n => n.className],
+    ['.mart,.mring>span', n => n.getAttribute('style')], ['.mopen strong,.mdisc strong', text], ['.mdisc small', text], ['.mhead .mr:first-child small', text], ['.mgrid .mr:first-child .mpill span', text], ['.mtwo .mr:first-child small', text], ['.mline span', text]]
+  const signs = () => PARTS.map(([s, f]) => { const n = q(s); return n ? f(n) : null })
+  function keep(draw) {
+    if (Move.off()) { keep_(draw); body.dataset.page = st.page; for (const s of qq('.mseg')) Move.pill(s, '[aria-pressed=true]'); return }
+    const page = body.dataset.page, base = body.getBoundingClientRect(), k = base.width / body.offsetWidth || 1, old = new Map(qq(LI).map(n => { const r = n.getBoundingClientRect(); return [n.textContent, { n, x: (r.left - base.left) / k, y: (r.top - base.top) / k, w: n.offsetWidth, h: n.offsetHeight }] }))
+    const looks = new Map(qq('[data-a]').map(n => { const c = getComputedStyle(n); return [n.dataset.a, [c.backgroundColor, c.color, n.querySelector('path')?.getAttribute('d')]] })), segs = qq('.mseg').map(s => { const n = s.querySelector('[aria-pressed=true]'); return n && [n.dataset.a.split(':')[0], [n.offsetLeft, n.offsetWidth, n.offsetTop]] }), was = signs(), msgs = qq('.mmsgs>div').length
+    const months = q('.mdays') && seenAt.month; keep_(draw); body.dataset.page = st.page; seenAt.month = st.month
+    for (const s of qq('.mseg')) { const a = s.querySelector('[aria-pressed=true]')?.dataset.a.split(':')[0]; Move.pill(s, '[aria-pressed=true]', false, page === st.page ? segs.find(x => x?.[0] === a)?.[1] : undefined) }
+    if (page !== st.page) return
+    for (const n of qq('[data-a]')) {
+      if (n.closest('.mseg')) continue; const o = looks.get(n.dataset.a), c = getComputedStyle(n); if (!o) continue
+      if (n.hasAttribute('aria-pressed') && o[0] !== c.backgroundColor) n.animate([{ backgroundColor: o[0], color: o[1] }, {}], { duration: 220, easing: 'ease' })
+      const d = n.querySelector('path')?.getAttribute('d'); if (d && o[2] && d !== o[2]) n.querySelector('svg').animate([{ opacity: 0, transform: 'scale(.6)' }, {}], { duration: 200, easing: 'ease-out' })
+    }
+    const now = signs(); PARTS.forEach(([s], i) => { if (now[i] !== null && now[i] !== was[i]) Move.fade(q(s), 5) })
+    if (q('.mdays') && months !== st.month) { const d = Math.sign(st.month - months) * 30; for (const n of qq('.mdays button')) n.animate([{ opacity: 0, transform: `translateX(${d}px)` }, {}], { duration: 260, easing: SOFT }) }
+    const m = qq('.mmsgs>div'); if (now[5] === was[5]) m.slice(msgs).forEach(n => Move.fade(n, 10))
+    const at = body.getBoundingClientRect()
+    for (const n of qq(LI)) { const o = old.get(n.textContent), y = (n.getBoundingClientRect().top - at.top) / k; old.delete(n.textContent); if (!o) Move.fade(n); else if (Math.abs(o.y - y) > 1) n.animate([{ transform: `translateY(${o.y - y}px)` }, { transform: 'none' }], { duration: 300, easing: SOFT }) }
+    // прибране відлітає вбік, решта тим часом сходиться; при зміні дня чи тексту списки просто міняються
+    if (now[0] === was[0]) { let i = 0; for (const { n, x, y, w, h } of old.values()) { if (!n.matches('li')) continue; const g = document.createElement(n.closest('.mday') ? 'div' : 'ul'); g.className = 'mgone ' + n.parentNode.parentNode.className.split(' ')[0]; g.inert = true; g.setAttribute('aria-hidden', 'true'); for (const b of n.querySelectorAll('[data-a]')) b.removeAttribute('data-a'); g.append(n); g.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; body.append(g); const kill = () => g.remove(); g.animate([{}, { opacity: 0, transform: 'translateX(60px)' }], { duration: 240, delay: i++ * 45, easing: 'ease-in', fill: 'forwards' }).finished.then(kill, kill) } }
+  }
+  const turn = d => { if (!Move.off()) for (const n of qq('.mside>:not(.mtop)')) n.animate([{ opacity: 0, transform: `translateX(${d * 36}px)` }, {}], { duration: 260, easing: 'cubic-bezier(.2,.6,.2,1)' }) }
+  function keep_(draw) { const a = box.contains(document.activeElement) && document.activeElement.dataset.a; draw(); if (a && document.activeElement === document.body) (qq('[data-a]').find(n => n.dataset.a === a) ?? qq('[data-a]').find(n => n.dataset.a.split(':')[0] === a.split(':')[0]) ?? body).focus({ preventScroll: true }) }
   function show(fresh) {
     keep(() => { body.innerHTML = V[st.page](); mn.classList.toggle('mwide', wide()) })
     body.setAttribute('role', wide() ? 'group' : 'tabpanel'); const i = NAMES.findIndex(n => n[0] === st.page)
     if (i >= 0) { body.setAttribute('aria-labelledby', 'mt' + i); body.removeAttribute('aria-label') } else { body.removeAttribute('aria-labelledby'); body.setAttribute('aria-label', q('.mdisc strong').textContent) }
-    if (fresh) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in') }
+    if (fresh) { const at = p => { const k = NAMES.findIndex(n => n[0] === p); return k < 0 ? 99 : k }; body.style.setProperty('--side', at(st.page) < at(seenAt.page) ? '-26px' : '26px'); seenAt.page = st.page; body.classList.remove('in'); void body.offsetWidth; body.classList.add('in') }
     const m = q('.mmsgs'); if (m) m.scrollTop = m.scrollHeight
     live(); fit()
   }
@@ -178,8 +205,15 @@
   const flip = (k, then) => { st[k] = !st[k]; play(st[k] ? 'on' : 'off'); then?.(); show() }
   const A = {
     go, x() {}, timer() { st.timer = (st.timer + 5) % 35; keep(tools); if (st.timer) tell(I.timer, L('Timer', 'Таймер'), st.timer + L(' min', ' хв')) },
-    shots() { st.shots = !st.shots; keep(tools); if (document.activeElement === body) q('.mtools button').focus({ preventScroll: true }) },
-    wall() { st.wall = (st.wall + 1) % 3; q('.mwall').style.backgroundImage = `url(img/${SONGS[st.wall][3]}.webp)` },
+    shots() { st.shots = !st.shots; keep(tools); if (!Move.off()) qq('.mtools .mr').forEach(n => n.animate([{ opacity: 0, transform: `translateX(${st.shots ? 30 : -30}px)` }, {}], { duration: 260, easing: 'cubic-bezier(.2,.6,.2,1)' })); if (document.activeElement === body) q('.mtools button').focus({ preventScroll: true }) },
+    wall() {
+      st.wall = (st.wall + 1) % 3; const n = q('.mwall:not(.up)'), src = `img/${SONGS[st.wall][3]}.webp`, im = new Image(), at = st.wall; im.src = src
+      im.decode().catch(() => {}).then(() => {
+        if (at !== st.wall) return; if (Move.off()) { n.style.backgroundImage = `url(${src})`; return }
+        qq('.mwall.up').forEach(u => u.remove()); const up = n.cloneNode(); up.classList.add('up'); up.style.backgroundImage = `url(${src})`; n.after(up)
+        const end = () => { if (!up.isConnected) return; n.style.backgroundImage = up.style.backgroundImage; up.remove() }; up.animate([{ opacity: 0, transform: 'scale(1.04)' }, {}], { duration: 500, easing: 'ease-out' }).finished.then(end, () => {})
+      })
+    },
     apps() { tell(I.apps, L('Apps', 'Програми'), 'SUPER + D') }, prefs() { tell(I.tune, L('Settings', 'Налаштування'), 'SUPER + ,') },
     cap(k) {
       if (k === 'area') $('#shot').scrollIntoView({ behavior: moving ? 'smooth' : 'auto', block: 'center' })
@@ -191,7 +225,7 @@
     net() { st.net = st.net < 0 ? 0 : -1; play(st.net < 0 ? 'off' : 'on'); show() }, bt() { flip('bt') }, vpn() { st.vpn = st.vpn < 0 ? 0 : -1; play(st.vpn < 0 ? 'off' : 'on'); show() },
     dnd() { flip('dnd') }, night() { flip('night', () => box.classList.toggle('warm', st.night)) }, auto() { flip('auto') }, lay() { st.ukr = !st.ukr; show() },
     play() { st.on = !st.on; show() }, next() { skip(1) }, prev() { st.pos > 5 ? (st.pos = 0, live()) : skip(-1) },
-    mtab(i) { st.mtab = +i; show(); eqDraw() }, ntab(i) { st.ntab = +i; show(); if (st.ntab === 1) pulse() }, out(i) { st.out = +i; show() }, pre(i) { setPreset(+i); eqDraw() },
+    mtab(i) { const d = Math.sign(i - st.mtab); st.mtab = +i; show(); turn(d); eqDraw() }, ntab(i) { const d = Math.sign(i - st.ntab); st.ntab = +i; show(); turn(d); if (st.ntab === 1) pulse() }, out(i) { st.out = +i; show() }, pre(i) { setPreset(+i); eqDraw() },
     join(i) { st.net = +i === st.net ? -1 : +i; show(); if (st.net >= 0) tell(I.net, L(...NETS[i]), L('Connected', 'Підключено')) },
     tun(i) { st.vpn = +i === st.vpn ? -1 : +i; show(); if (st.vpn >= 0) tell(I.shield, L(...VPNS[i]), 'VPN') },
     dev(i) { const t = things[i]; t[4] = !t[4]; play(t[4] ? 'plug' : 'unplug'); show(); tell(I[t[0]], L(t[1], t[2]), t[4] ? t[3] + '%' : L('Off', 'Вимкнено')) },

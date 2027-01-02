@@ -59,3 +59,14 @@ a.me{text-decoration:none;color:#fff}
 @media (hover:hover) and (pointer:fine){.mini:hover,.tag:not([aria-pressed=true]):hover{background:var(--raised)}.card .tag:hover{color:var(--accent)}.author:hover,.say:hover{color:var(--text)}.person:hover{background:var(--raised)}}
 @media (max-width:1180px){#side{display:none}}
 @media (max-width:760px){.seg{max-width:100%;overflow-x:auto}.hues{width:100%;justify-content:space-between}}
+/* вкладки: пігулка перетікає, сторінка їде в той самий бік; картка розкривається у вікно */
+.tabs.has-pill a[aria-current]{background:none}.tabs a{transition:background-color var(--fast) ease,color .2s ease}
+::view-transition-group(bar){animation:none}::view-transition-old(bar){display:none}::view-transition-new(bar){animation:none}
+::view-transition-group(page){animation:none}::view-transition-old(page),::view-transition-new(page){height:auto;mix-blend-mode:normal;animation:.46s cubic-bezier(.3,.05,.1,1) both}
+[data-way]::view-transition-old(root){display:none}[data-way]::view-transition-new(root){animation:none}
+[data-way=next]::view-transition-old(page){animation-name:tab-out-l}[data-way=next]::view-transition-new(page){animation-name:in-r}[data-way=prev]::view-transition-old(page){animation-name:tab-out-r}[data-way=prev]::view-transition-new(page){animation-name:in-l}
+@keyframes tab-out-l{from{transform:translateY(var(--dy,0))}to{transform:translate(-100vw,var(--dy,0))}}@keyframes tab-out-r{from{transform:translateY(var(--dy,0))}to{transform:translate(100vw,var(--dy,0))}}
+dialog.grow[open]{animation:none}::view-transition-group(shot){animation-duration:.36s;animation-timing-function:cubic-bezier(.3,.05,.1,1)}::view-transition-old(shot),::view-transition-new(shot){height:100%;object-fit:cover}
+::view-transition-old(root){animation:none}::view-transition-new(root){animation:see .24s ease both;mix-blend-mode:normal;clip-path:none}@keyframes see{from{opacity:0}}
+#toast{transition:opacity .2s ease,transform .2s ease,display .2s allow-discrete,overlay .2s allow-discrete;opacity:0;transform:translateY(10px)}#toast:popover-open{opacity:1;transform:none}
+.ghost.card,.ghost.person{overflow:hidden}

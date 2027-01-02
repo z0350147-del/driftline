@@ -43,11 +43,14 @@ async function live() {
   return out
 }
 const saved = () => fetch(`https://raw.githubusercontent.com/${repo}/looks-data/looks.json`, { signal: AbortSignal.timeout(4000) }).then(r => r.ok ? r.json() : [])
+// наші присети лежать поруч, тому показуємо їх одразу, не чекаючи на GitHub
+let pre = null
+const starters = () => pre ??= fetch('starter/list.json').then(r => r.json()).then(l => Promise.all(l.map(async x => ({ ...x, r: await decode(x.code) })))).then(l => l.filter(x => x.r).map(x => ({ tags: x.tags ?? [], hue: hueOf(x.r.o.c[0]), talk: 0, id: x.wall.replace('-wall.jpg', ''), title: x.title, about: x.about, uk: x.about_uk, code: x.code, shot: 'starter/' + x.shot, wall: 'starter/' + x.wall, name: x.wall_name, likes: 0, fans: [], by: '', at: 0 }))).catch(() => [])
 async function fetchAll() {
-  const [a, b, c] = await Promise.allSettled([live(), saved(), fetch('starter/list.json').then(r => r.json())])
+  const [a, b, c] = await Promise.allSettled([live(), saved(), starters()])
   const fans = new Map((b.value ?? []).map(i => [i.number, i.fans])), raw = a.value ?? b.value ?? []
   const people = (await Promise.all(raw.map(i => read({ ...i, fans: fans.get(i.number) ?? [] }).catch(() => null)))).filter(Boolean)
-  const ours = (await Promise.all((c.value ?? []).map(async x => ({ ...x, r: await decode(x.code) })))).filter(x => x.r).map(x => ({ tags: x.tags ?? [], hue: hueOf(x.r.o.c[0]), talk: 0, id: x.wall.replace('-wall.jpg', ''), title: x.title, about: x.about, code: x.code, shot: 'starter/' + x.shot, wall: 'starter/' + x.wall, name: x.wall_name, likes: 0, fans: [], by: '', at: 0 }))
+  const ours = c.value ?? []
   if (a.status === 'rejected' && b.status === 'rejected' && !ours.length) throw a.reason
   return { list: [...people, ...ours], short: a.status === 'rejected' && !(b.value ?? []).length ? a.reason.busy ? 'busy' : 'down' : '' }
 }
@@ -70,51 +73,60 @@ const drawn = new Map()          // присет → його сердечка �
 function paintHearts(l) { for (const h of drawn.get(l.id) ?? []) heart(l, h) }
 
 // ── стрічка ──
-let tab = 'all', sort = 'hot', find = '', tag = '', hue = -1, allTags = false, shown = 0, short = ''
+let base = [], tab = 'all', sort = 'hot', find = '', tag = '', hue = -1, allTags = false, shown = 0, short = ''
 const PAGE = 24, DAY = 864e5, fresh = l => l.at && Date.now() - l.at < 4 * DAY
 const face = l => l.by ? `https://github.com/${encodeURIComponent(l.by)}.png?size=64` : '../favicon.svg'
 function heart(l, h = el('button', 'heart')) {
   if (!drawn.has(l.id)) drawn.set(l.id, new Set()); drawn.get(l.id).add(h)
-  h.type = 'button'; h.replaceChildren(svg(HEART), el('span', '', num(l.likes))); h.setAttribute('aria-pressed', liked(l)); h.setAttribute('aria-label', T('likes') + ': ' + l.likes); h.hidden = !l.by; h.onclick = () => toggle(l); return h
+  h.type = 'button'; if (!h.firstChild) h.append(svg(HEART), el('span')); const nm = h.lastChild, v = num(l.likes); if (nm.textContent !== v) { const up = l.likes > (h._n ?? l.likes) ? 1 : -1, same = h._l === l.id; nm.textContent = v; if (same) Move.fade(nm, up * 12) } h._n = l.likes; h._l = l.id; h.setAttribute('aria-pressed', liked(l)); h.setAttribute('aria-label', T('likes') + ': ' + l.likes); h.hidden = !l.by; h.onclick = () => toggle(l); return h
 }
 const img = (src, n) => { const i = el('img'); i.alt = ''; i.width = i.height = n; i.loading = 'lazy'; i.src = src; i.onerror = () => { i.onerror = null; i.src = '../favicon.svg' }; return i }
-const chip = (t, n) => { const b = el('button', 'tag', t); b.type = 'button'; if (n) b.append(el('i', '', num(n))); b.onclick = () => { tag = tag === t ? '' : t; if ($('#look').open) $('#look').close(); tab === 'all' ? load() : location.hash = '' }; return b }
+const chip = (t, n) => { const b = el('button', 'tag'); b.append(el('span', '', t)); b.type = 'button'; if (n) b.append(el('i', '', num(n))); b.onclick = () => { tag = tag === t ? '' : t; if ($('#look').open) $('#look').close(); tab === 'all' ? load() : location.hash = '' }; return b }
 function person(by, l = { by }) { const b = el('button', 'author'); b.type = 'button'; b.append(img(face(l), 28), el('span', '', by || T('ours'))); b.onclick = () => byAuthor(by); return b }
 function byAuthor(by) { find = by || 'Driftline'; $('#find').value = find; tag = ''; hue = -1; if (sort === 'who') sort = 'hot'; sorts(); tab === 'all' ? load() : location.hash = '' }
+let cards = new WeakMap(), lookOf = new WeakMap()
 function card(l) {
+  const old = cards.get(l); if (old) { const h = old.querySelector('.heart'); if (h) heart(l, h); return old }
   const c = el('article', 'card'), b = el('button', 'pic'), i = el('img'), n = el('div', 'nums'), m = el('div', 'meta'), t = el('div', 'tags')
   i.loading = 'lazy'; i.alt = l.title; i.src = l.shot; i.onerror = () => { i.onerror = null; i.src = '../favicon.svg' }; b.append(i); b.onclick = () => { location.hash = 'look=' + l.id }
   if (l.by) { const s = el('a', 'say', num(l.talk)); s.prepend(svg(TALK)); s.href = `${hub()}/issues/${l.id}`; s.target = '_blank'; s.rel = 'noopener'; s.setAttribute('aria-label', T('talk') + ': ' + l.talk); n.append(heart(l), s) }
-  m.append(person(l.by, l), n); t.append(...l.tags.map(x => chip(x))); c.append(b, el('h3', '', l.title), m, t); if (fresh(l)) c.append(el('span', 'flag', T('fresh'))); return c
+  m.append(person(l.by, l), n); t.append(...l.tags.map(x => chip(x))); c.append(b, el('h3', '', l.title), m, t); if (fresh(l)) c.append(el('span', 'flag', T('fresh'))); cards.set(l, c); lookOf.set(c, l); return c
 }
-function note(k, b, act) { const n = $('#note'); n.hidden = !k; if (!k) return; n.firstElementChild.textContent = T(k); n.lastElementChild.hidden = !b; if (b) { n.lastElementChild.textContent = T(b); n.lastElementChild.onclick = act } }
+function note(k, b, act) { const n = $('#note'), had = !n.hidden; n.hidden = !k; if (!k) return; if (!had && !sliding) Move.fade(n); n.firstElementChild.textContent = T(k); n.lastElementChild.hidden = !b; if (b) { n.lastElementChild.textContent = T(b); n.lastElementChild.onclick = act } }
+let sliding = false
+const flow = fn => sliding ? fn() : Move.flip($('#grid'), fn, { ghosts: true, real: c => !c.matches('.sk') })
 let getting = null
 const ready = () => all ? Promise.resolve() : getting ??= fetchAll().then(r => { all = r.list; short = r.short }).finally(() => { getting = null })
 async function load() {
   const grid = $('#grid'), t = tab; note(); $('#more').hidden = true; $('#side').hidden = true; shown = 0
   if (tab !== 'all' && !me) { grid.replaceChildren(); return note('needLogin', 'login', signIn) }
-  if (!all) grid.replaceChildren(...Array.from({ length: 8 }, () => el('div', 'card sk')))
-  try { await ready() } catch (e) { grid.replaceChildren(); return note(e?.busy ? 'busy' : 'down', 'again', load) }
+  if (!all && !lookOf.has(grid.firstElementChild)) grid.replaceChildren(...Array.from({ length: 8 }, () => el('div', 'card sk')))
+  const wait = all ? null : ready(); wait?.catch(() => {})
+  if (!all && t === 'all') { const o = await starters(); if (!all && t === tab && o.length) { all = o; flow(() => { grid.replaceChildren(); drawn.clear(); filters(); more() }); all = null } }
+  try { await wait } catch (e) { grid.replaceChildren(); return note(e?.busy ? 'busy' : 'down', 'again', load) }
   if (t !== tab) return
-  grid.replaceChildren(); drawn.clear(); note(); shown = 0; filters(); side(); more()
+  if (shown && all.length === shown && all.every(l => !l.by)) { if (short) note(short, 'again', () => { all = null; load() }); return }
+  flow(() => { grid.replaceChildren(); drawn.clear(); note(); shown = 0; filters(); side(); more() })
 }
 // тренд: лайки й розмови, що з часом важать менше
 const heat = l => (l.likes + l.talk * 0.5 + 1) / Math.pow((Date.now() - l.at) / DAY + 2, 0.9)
 const ORDER = { hot: (a, b) => heat(b) - heat(a), likes: (a, b) => b.likes - a.likes || b.at - a.at, new: (a, b) => b.at - a.at }
 function pickList() {
   const f = find.trim().toLowerCase(), has = x => x.toLowerCase().includes(f)
-  return all.filter(l => tab === 'mine' ? mine(l) : tab === 'liked' ? liked(l) : (!f || has(l.title) || has(l.by || 'Driftline') || l.tags.some(has)) && (!tag || l.tags.includes(tag)) && (hue < 0 || l.hue === hue)).sort(ORDER[sort] ?? ORDER.hot)
+  return (all ?? base).filter(l => tab === 'mine' ? mine(l) : tab === 'liked' ? liked(l) : (!f || has(l.title) || has(l.by || 'Driftline') || l.tags.some(has)) && (!tag || l.tags.includes(tag)) && (hue < 0 || l.hue === hue)).sort(ORDER[sort] ?? ORDER.hot)
 }
 function authors() {
   const m = new Map(); for (const l of pickList()) { const k = l.by.toLowerCase(), a = m.get(k) ?? { by: l.by, n: 0, likes: 0 }; a.n++; a.likes += l.likes; m.set(k, a) }
   return [...m.values()].sort((a, b) => b.likes - a.likes || b.n - a.n).map(a => { const b = el('button', 'person'), s = el('span'); s.append(el('b', '', a.by || T('ours')), el('span', '', T('count', { n: num(a.n) }) + (a.by ? `, ${T('likes').toLowerCase()}: ${num(a.likes)}` : ''))); b.append(img(face(a), 56), s); b.onclick = () => byAuthor(a.by); return b })
 }
 function filters() {
-  const n = new Map(); for (const l of all) for (const t of l.tags) n.set(t, (n.get(t) ?? 0) + 1)
+  base = all ?? base; const n = new Map(); for (const l of base) for (const t of l.tags) n.set(t, (n.get(t) ?? 0) + 1)
   const l = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), top = allTags ? l : l.slice(0, 10); if (tag && !top.some(x => x[0] === tag)) top.unshift([tag, n.get(tag) ?? 0])
-  $('#tags').replaceChildren(...top.map(([t, c]) => { const b = chip(t, c); b.setAttribute('aria-pressed', t === tag); return b }))
-  if (!allTags && l.length > 10) { const b = el('button', 'tag', T('allTags')); b.type = 'button'; b.onclick = () => { allTags = true; filters() }; $('#tags').append(b) }
-  $('#hues').replaceChildren(...Array.from({ length: 8 }, (_, i) => { const b = el('button', 'h' + i); b.type = 'button'; b.title = T('c' + i); b.setAttribute('aria-label', T('c' + i)); b.setAttribute('aria-pressed', i === hue); b.onclick = () => { hue = hue === i ? -1 : i; load() }; return b }))
+  for (const x of [...$('#tags').children]) if (!x.matches('.pill')) x.remove()
+  $('#tags').append(...top.map(([t, c]) => { const b = chip(t, c); b.setAttribute('aria-pressed', t === tag); return b }))
+  if (!allTags && l.length > 10) { const b = el('button', 'tag'); b.append(el('span', '', T('allTags'))); b.type = 'button'; b.onclick = () => { allTags = true; const s = $('.shelf'), y = s.getBoundingClientRect().top; Move.flip($('#tags'), filters, { real: c => !c.matches('.pill') }); if (!Move.off()) s.animate([{ transform: `translateY(${y - s.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3,.05,.1,1)' }) }; $('#tags').append(b) }
+  const hs = $('#hues'); if (!hs.children.length) hs.append(...Array.from({ length: 8 }, (_, i) => { const b = el('button', 'h' + i); b.type = 'button'; b.onclick = () => { hue = hue === i ? -1 : i; load() }; return b }))
+  ;[...hs.children].forEach((b, i) => { b.title = T('c' + i); b.setAttribute('aria-label', T('c' + i)); b.setAttribute('aria-pressed', i === hue) })
 }
 // збоку нові й ще не помічені; поки присетів мало, вони й так усі на видноті
 function side() {
@@ -134,22 +146,34 @@ function clear() { find = tag = ''; hue = -1; $('#find').value = ''; load() }
 let now = null
 const fname = n => 'Driftline_' + (n.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'wallpaper')
 async function showLook(id) {
-  try { await ready() } catch { toast('down'); return leave() }
-  const l = all.find(x => x.id === id); if (!l) { toast('gone'); return leave() }
+  let l = (all ?? await starters()).find(x => x.id === id)
+  if (!l) { try { await ready() } catch { toast('down'); return leave() } l = all.find(x => x.id === id) } if (!l) { toast('gone'); return leave() }
   if (location.hash !== '#look=' + id) return
-  now = l; $('#lShot').src = l.shot; $('#lShot').alt = l.title; $('#lTitle').textContent = l.title; $('#lAbout').textContent = l.about; $('#lTags').replaceChildren(...l.tags.map(x => chip(x))); $('#lHint').textContent = ''
+  now = l; $('#lShot').src = l.shot; $('#lShot').alt = l.title; $('#lTitle').textContent = l.title; $('#lAbout').textContent = lang === 'uk' && l.uk || l.about; $('#lTags').replaceChildren(...l.tags.map(x => chip(x))); $('#lHint').textContent = ''
   const a = $('#look .by a'); a.textContent = l.by || T('ours'); a.href = l.by ? 'https://github.com/' + encodeURIComponent(l.by) : '../'; $('#look .by img').src = l.by ? `https://github.com/${encodeURIComponent(l.by)}.png?size=48` : '../favicon.svg'
   const w = $('#lWall'); w.hidden = !l.wall; if (l.wall) { w.href = l.wall; w.title = fname(l.name); w.download = l.by ? '' : fname(l.name) + '.jpg' }
   $('#lReport').hidden = !l.by; $('#lReport').href = `${hub()}/issues/${l.id}`; heart(l, $('#lHeart'))
-  if (!$('#look').open) $('#look').showModal()
+  if ($('#look').open) return
+  try { await $('#lShot').decode() } catch {} if (now !== l || $('#look').open) return
+  morph(l, () => { if (now !== l || $('#look').open) return; $('#look').showModal(); $('#look').scrollTop = 0 }, true)
 }
-const leave = () => { location.hash = { all: '', liked: 'liked', mine: 'mine' }[tab] }
+// картка розкривається у вікно зі свого місця й туди ж повертається
+function morph(l, fn, opening) {
+  const p = cards.get(l)?.querySelector('.pic'), r = p?.isConnected && p.getBoundingClientRect(), s = $('#lShot')
+  if (!document.startViewTransition || Move.off() || !r || r.bottom < 0 || r.top > innerHeight) { const d = $('#look'); d.classList.remove('grow'); if (opening || Move.off()) return fn(); d.animate([{}, { opacity: 0, transform: 'translateY(12px) scale(.98)' }], { duration: 160, easing: 'ease-out' }).finished.then(fn, fn); return }
+  const [a, b] = opening ? [p, s] : [s, p]; a.style.viewTransitionName = 'shot'; $('#look').classList.add('grow')
+  const t = document.startViewTransition(() => { a.style.viewTransitionName = ''; fn(); b.style.viewTransitionName = 'shot' }), end = () => { p.style.viewTransitionName = s.style.viewTransitionName = '' }
+  t.ready.catch(() => {}); t.finished.then(end, end)
+}
+const shut = () => { const d = $('#look'); if (d.open) return now ? morph(now, () => d.close()) : d.close(); if (now) { now = null; if (location.hash.startsWith('#look=')) leave() } }
+// порожній # кидає сторінку нагору, тому адресу без нього міняємо тихо: після картки лишаєшся там, де був
+const leave = () => { if (tab !== 'all') return void (location.hash = tab); history.pushState(null, '', location.pathname + location.search); route() }
 async function copy(t, k = 'copied', box = $('#look')) { try { await navigator.clipboard.writeText(t) } catch { const a = el('textarea'); a.value = t; box.append(a); a.select(); document.execCommand('copy'); a.remove() } toast(k) }
 $('#lUse').onclick = () => { $('#lHint').textContent = T('useHint'); location.href = 'driftline://look/' + now.id }
 $('#lCode').onclick = () => copy(now.code)
 $('#lShare').onclick = () => copy(location.origin + location.pathname + '#look=' + now.id)
-$('#lClose').onclick = () => $('#look').close()
-$('#look').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close() }
+$('#lClose').onclick = shut; $('#look').oncancel = e => { if (e.target === e.currentTarget) { e.preventDefault(); shut() } }
+$('#look').onclick = e => { if (e.target === e.currentTarget) shut() }
 $('#look').onclose = () => { now = null; if (location.hash.startsWith('#look=')) leave() }
 
 // ── вхід через GitHub: маленький сервер міняє дозвіл на ключ, бо сторінці GitHub його не дає ──
@@ -172,7 +196,7 @@ function paintMe() { $('#login').hidden = !!me; $('#me').hidden = $('#logout').h
 
 // ── публікація: перевіряємо тут, а входить і підтверджує людина на GitHub ──
 const wallHint = () => { const v = $('#fWall').value.trim(); $('#wallHint').textContent = v ? T('savedAs', { n: fname(v) }) : '' }
-const bad = k => { $('#formBad').textContent = k ? T(k) : '' }
+const bad = k => { $('#formBad').textContent = k ? T(k) : ''; if (k) Move.fade($('#formBad')) }
 async function decode(t) {
   const m = /driftline1:([A-Za-z0-9_-]{20,19980})/.exec(t); if (!m) return null
   try {
@@ -201,10 +225,22 @@ $('#form').onsubmit = async e => {
 $('#fCode').oninput = codeHint; $('#fWall').oninput = wallHint
 
 // ── адреси й мова ──
+// розділи стоять поруч, як столи: вліво або вправо залежно від того, куди натиснули
+const ROW = ['all', 'liked', 'mine', 'new'], place = h => h.startsWith('new') ? 'new' : h === 'liked' || h === 'mine' ? h : 'all'
+let view = ''
 function route() {
+  const h = location.hash.slice(1); if (h.startsWith('look=')) { view ||= tab; return show() }
+  const k = place(h), from = view; view = k; if (!from || from === k || Move.off() || !document.startViewTransition || $('#look').open) return show()
+  const main = $('#main'), root = document.documentElement, top = main.getBoundingClientRect().top; sliding = true; root.dataset.way = ROW.indexOf(k) > ROW.indexOf(from) ? 'next' : 'prev'; main.style.viewTransitionName = 'page'; $('.hbar').style.viewTransitionName = 'bar'
+  const t = document.startViewTransition(async () => { show(); await new Promise(r => setTimeout(r)); root.style.setProperty('--dy', top - main.getBoundingClientRect().top + 'px') }); slide = t
+  const end = () => { if (slide !== t) return; sliding = false; delete root.dataset.way; main.style.viewTransitionName = $('.hbar').style.viewTransitionName = '' }; t.ready.catch(() => {}); t.finished.then(end, end)
+}
+let slide = null
+Move.watch($('.tabs'), '[aria-current]'); Move.watch($('#sort'), '[aria-pressed=true]'); Move.watch($('#tags'), '.tag[aria-pressed=true]', true)
+function show() {
   const h = location.hash.slice(1)
   if (h.startsWith('look=')) { const id = h.slice(5); if (!/^([a-z][a-z\d-]{2,40}|[1-9]\d{0,8})$/.test(id)) return leave(); $('#make').hidden = true; $('#feed').hidden = false; if (!$('#grid').children.length) load(); return showLook(id) }
-  if ($('#look').open) $('#look').close()
+  shut(); if (!h && location.href.endsWith('#')) history.replaceState(null, '', location.pathname + location.search)
   const mk = h === 'new' || h.startsWith('new='); $('#make').hidden = !mk; $('#feed').hidden = mk
   if (mk) { if (h.length > 4) { $('#fCode').value = h.slice(4); history.replaceState(null, '', '#new'); codeHint() } return marks('') }
   const t = h === 'liked' || h === 'mine' ? h : 'all', same = t === tab && shown && !h && all; tab = t; head(...{ all: ['hAll', 'pAll'], liked: ['hLiked', 'pLiked'], mine: ['hMine', 'pMine'] }[t]); $('#tools').hidden = t !== 'all'; marks(t); if (!same) load()
@@ -218,8 +254,8 @@ function words() {
 const sorts = () => { for (const b of $$('[data-sort]')) b.setAttribute('aria-pressed', b.dataset.sort === sort) }
 for (const b of $$('[data-sort]')) b.onclick = () => { sort = b.dataset.sort; sorts(); load() }
 let ft; $('#find').oninput = e => { clearTimeout(ft); ft = setTimeout(() => { find = e.target.value; load() }, 250) }
-$('#more').onclick = more; $('#login').onclick = signIn; $('#logout').onclick = () => { leaveMe(true); load() }
-$('#lang').onclick = () => { lang = lang === 'uk' ? 'en' : 'uk'; mem.set('lang', lang); words(); shown = 0; route() }
+$('#more').onclick = () => flow(more); $('#login').onclick = signIn; $('#logout').onclick = () => { Move.flip($('#logout').parentNode, () => leaveMe(true), { ghosts: false }); load() }
+$('#lang').onclick = () => Move.soft(async () => { lang = lang === 'uk' ? 'en' : 'uk'; mem.set('lang', lang); cards = new WeakMap(); words(); shown = 0; if (location.hash.startsWith('#look=')) load(); route(); await new Promise(r => setTimeout(r)) })
 addEventListener('hashchange', route)
 ;(async () => {
   words(); sorts(); head('hAll', 'pAll')
