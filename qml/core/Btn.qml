@@ -12,8 +12,8 @@ Rectangle {
     implicitWidth: line.width + (label ? 28 : 16); implicitHeight: 34; radius: height / 2
     color: on ? cfg.color1 : m.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08)
     scale: m.pressed ? 0.92 : on && m.containsMouse ? 1.04 : 1
-    Behavior on color { ColorAnimation { duration: 180 } }
-    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+    Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+    Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
     Row {
         id: line
         anchors.centerIn: parent; spacing: 7

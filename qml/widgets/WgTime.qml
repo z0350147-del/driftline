@@ -27,7 +27,7 @@ Item {
         property color tint
         anchors.centerIn: parent; width: reach * 2; height: width
         rotation: part * 360
-        Behavior on rotation { RotationAnimation { direction: RotationAnimation.Clockwise; duration: 900; easing.type: Easing.OutBack } }
+        Behavior on rotation { RotationAnimation { direction: RotationAnimation.Clockwise; duration: 900 * Load.k; easing.type: Load.back } }
         Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border { width: 1.5; color: Theme.fade(0.16) } }
         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: -height / 2; width: p.size; height: width; radius: width / 2; color: p.tint }
     }
@@ -54,7 +54,7 @@ Item {
             readonly property int n: Number(Qt.formatTime(v.s.now, "HHmm").charAt(index))
             spacing: 8
             Repeater { model: 4; Rectangle { required property int index; readonly property bool on: (bc.n >> (3 - index)) & 1; width: 22; height: 22; radius: 11; color: on ? v.accent : Theme.fade(0.1); scale: on ? 1 : 0.7
-                Behavior on color { ColorAnimation { duration: 300 } } Behavior on scale { NumberAnimation { duration: 400; easing.type: Easing.OutBack } } } }
+                Behavior on color { ColorAnimation { duration: 300 * Load.k } } Behavior on scale { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } } } }
             T { width: 22; horizontalAlignment: Text.AlignHCenter; text: bc.n; opacity: 0.6; font.bold: true }
         } }
     }

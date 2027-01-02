@@ -64,8 +64,8 @@ Item {
                             readonly property color ink: on ? Theme.bg : Theme.text
                             width: 91; height: 38; radius: 19; color: on ? p.cfg.color1 : m.containsMouse ? Theme.fade(0.16) : Theme.fade(0.08)
                             scale: m.pressed ? 0.93 : 1
-                            Behavior on color { ColorAnimation { duration: 180 } }
-                            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                            Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+                            Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
                             Row {
                                 anchors.centerIn: parent; spacing: 6
                                 Item {

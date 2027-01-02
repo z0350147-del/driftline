@@ -84,7 +84,7 @@ Scope {
             anchors.centerIn: parent; width: 180; height: 180; radius: 90; color: "#e6000000"; border { width: 4; color: cap.cfg.color1 }
             Text { id: digit; anchors.centerIn: parent; anchors.verticalCenterOffset: -8; text: count.left; color: "#ffffff"; font { pixelSize: 84; bold: true }
                 onTextChanged: beat.restart()
-                NumberAnimation { id: beat; target: digit; property: "scale"; from: 1.6; to: 1; duration: 420; easing.type: Easing.OutBack } }
+                NumberAnimation { id: beat; target: digit; property: "scale"; from: 1.6; to: 1; duration: 420; easing.type: Load.back } }
             Text { anchors.horizontalCenter: parent.horizontalCenter; y: 134; text: L.t("клац: скасувати"); color: "#99ffffff"; font.pixelSize: 11 }
             MouseArea { anchors.fill: parent; onClicked: { count.stop(); count.left = 0 } }
         }

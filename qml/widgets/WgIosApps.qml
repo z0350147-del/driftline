@@ -17,7 +17,7 @@ Ios {
             required property string modelData
             readonly property var entry: lib.entryFor(modelData)
             width: 60; height: v.wide ? 68 : 60
-            AppIcon { anchors.horizontalCenter: parent.horizontalCenter; width: v.wide ? 48 : 58; height: width; asynchronous: true; icon: a.entry?.icon ?? ""; scale: am.pressed ? 0.85 : am.containsMouse ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } }
+            AppIcon { anchors.horizontalCenter: parent.horizontalCenter; width: v.wide ? 48 : 58; height: width; asynchronous: true; icon: a.entry?.icon ?? ""; scale: am.pressed ? 0.85 : am.containsMouse ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } } }
             T { visible: v.wide; y: 51; x: -8; width: 76; horizontalAlignment: Text.AlignHCenter; color: v.ink; maximumLineCount: 1; text: a.entry?.name ?? ""; font.pixelSize: 11 }
             MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); Screens.open(a.entry) } } } } }
 }

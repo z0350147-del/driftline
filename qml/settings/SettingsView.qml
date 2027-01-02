@@ -15,6 +15,9 @@ Rectangle {
     signal picked(var theme)
     signal changed(string key, var value)
     signal closeRequested()
+    signal moved(real dx, real dy)
+    readonly property bool held: grip.pressed
+    Binding { target: SettingsKit; property: "hud"; value: view.visible && view.page === 24 && view.query === "" && SettingsKit.opened["24/gameStats"] === true }
     width: 1076; height: 760; radius: 30
     color: Theme.bg
     border { width: 1; color: Theme.fade(0.14) }
@@ -89,14 +92,21 @@ Rectangle {
             id: enter
             property int dir: 1
             NumberAnimation { target: main; property: "opacity"; from: 0; to: 1; duration: 260 }
-            NumberAnimation { target: slideIn; property: "y"; from: 34 * enter.dir; to: 0; duration: Math.max(260, view.cfg.animationMs); easing.type: Easing.OutCubic }
-            NumberAnimation { target: plate; property: "scale"; from: 0.5; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
-            NumberAnimation { target: plate; property: "rotation"; from: -35 * enter.dir; to: 0; duration: 420; easing.type: Easing.OutBack }
+            NumberAnimation { target: slideIn; property: "y"; from: 34 * enter.dir; to: 0; duration: Math.max(260, view.cfg.animationMs) * Load.k; easing.type: Easing.OutCubic }
+            NumberAnimation { target: plate; property: "scale"; from: 0.5; to: 1; duration: 420; easing.type: Load.back; easing.overshoot: 2 }
+            NumberAnimation { target: plate; property: "rotation"; from: -35 * enter.dir; to: 0; duration: 420; easing.type: Load.back }
             NumberAnimation { target: sample; property: "scale"; from: 0.95; to: 1; duration: 420; easing.type: Easing.OutCubic }
         }
         Connections { target: view; function onPageChanged() { if (view.aim >= 0 && view.aim !== view.page) { view.aim = -1; leave.stop() } const o = SettingsKit.order; enter.dir = o.indexOf(view.page) >= o.indexOf(view.was) ? 1 : -1; view.was = view.page; enter.restart() } }
 
         // ── заголовок ──
+        MouseArea {
+            id: grip
+            property point at
+            y: -20; width: parent.width; height: 68; cursorShape: pressed ? Qt.ClosedHandCursor : Qt.ArrowCursor
+            onPressed: e => { at = Qt.point(e.x, e.y); view.forceActiveFocus() }
+            onPositionChanged: e => view.moved(e.x - at.x, e.y - at.y)
+        }
         Rectangle {
             id: plate; width: 42; height: 42; radius: 14; color: view.cfg.color1
             Icon { id: badge; anchors.centerIn: parent; width: 24; height: 24; name: view.query ? "search" : SettingsKit.pages[view.page][0]; tint: Theme.bg; onNameChanged: nod.restart() }
@@ -109,13 +119,13 @@ Rectangle {
             id: corner
             anchors.right: parent.right; y: 2; spacing: 8
             Segment { tall: 30; visible: view.page === 1 && !view.query; cfg: view.cfg; value: view.wallTab; onPicked: v => view.wallTab = v; model: [[L.t("Галерея"), 0], [L.t("Переходи"), 1]] }
-            Segment { tall: 30; visible: view.page === 12 && !view.query; cfg: view.cfg; value: view.looksTab; onPicked: v => { view.looksTab = v; if (v === 3) view.changed("_link", Shared.site) } model: [[L.t("Робочий стіл"), 0], [L.t("Екран блокування"), 1], [L.t("Збережені"), 2], [L.t("Спільнота"), 3]] }
+            Segment { tall: 30; visible: view.page === 12 && !view.query; cfg: view.cfg; value: view.looksTab; onPicked: v => { view.looksTab = v; if (v === 3) view.changed("_site", false) } model: [[L.t("Робочий стіл"), 0], [L.t("Екран блокування"), 1], [L.t("Збережені"), 2], [L.t("Спільнота"), 3]] }
             Segment { tall: 30; visible: view.page === 15 && !view.query; cfg: view.cfg; value: view.dockTab; onPicked: v => view.dockTab = v; model: [[L.t("Вигляд"), 0], [L.t("Програми"), 1]] }
             Segment { tall: 30; visible: view.page === 0 && !view.query; cfg: view.cfg; value: view.filter; onPicked: v => view.filter = v; model: [[L.t("Усі"), 0], [L.t("Темні"), 1], [L.t("Світлі"), 2]] }
             Rectangle {
                 width: 38; height: 38; radius: 19; color: Theme.fade(close.containsMouse ? 0.16 : 0.08)
-                Behavior on color { ColorAnimation { duration: 160 } }
-                T { anchors.centerIn: parent; text: "✕"; font.pixelSize: 15; rotation: close.containsMouse ? 90 : 0; Behavior on rotation { NumberAnimation { duration: 300; easing.type: Easing.OutBack } } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                T { anchors.centerIn: parent; text: "✕"; font.pixelSize: 15; rotation: close.containsMouse ? 90 : 0; Behavior on rotation { NumberAnimation { duration: 300 * Load.k; easing.type: Load.back } } }
                 MouseArea { id: close; anchors.fill: parent; hoverEnabled: true; onClicked: view.closeRequested() }
             }
         }
@@ -150,6 +160,20 @@ Rectangle {
             property var book: ({})     // пункт за його uid
             function learn(l) { const b = Object.assign({}, book); for (const o of l) b[uid(o)] = o; book = b }
             Timer { id: glide; interval: 420 }
+            // розгорнули підпункти, а вони нижче за край: підʼїжджаємо
+            Connections { target: SettingsKit; function onOpenedChanged() { if (SettingsKit.latest) reach.restart() } }
+            Timer {
+                id: reach; interval: 120
+                onTriggered: {
+                    let top = -1, low = 0
+                    for (const r of col.children) { if (!r.row || r.row.p !== view.page) continue
+                        if (SettingsKit.id(r.row) === SettingsKit.latest && !r.row.of) top = r.y
+                        else if (r.row.of && r.row.p + "/" + r.row.of === SettingsKit.latest) low = Math.max(low, r.y + r.height) }
+                    const to = Math.min(top, low + 34 - list.height, list.contentHeight - list.height)
+                    if (top >= 0 && to > list.contentY) { ride.to = to; ride.restart() }
+                }
+            }
+            NumberAnimation { id: ride; target: list; property: "contentY"; duration: 320 * Load.k; easing.type: Easing.OutCubic }
             // увімкнули чи вимкнули щось, і підлеглі пункти з'являються або зникають, а решта лишається на місці
             function fold() {
                 const now = view.rows, want = now.map(uid), had = steady.map(uid)
@@ -188,6 +212,8 @@ Rectangle {
         }
 
         CursorPage { id: cursors; y: 56; width: 808; visible: view.query === "" && view.page === 20; cfg: view.cfg; onChanged: (k, v) => view.changed(k, v) }
+        // присет міг доїхати, коли людина вже на іншій сторінці
+        Connections { target: Shared; function onReady(look) { Shared.found = null; view.changed("_lookWear", look) } }
         Loader { active: view.showShared; y: view.bodyY; width: 808; height: parent.height - y; sourceComponent: SharedPage { cfg: view.cfg; desk: view.desk; onChanged: (k, v) => view.changed(k, v) } }
         LooksPage { y: view.bodyY; width: 808; height: parent.height - y; visible: view.showLooks; cfg: view.cfg; desk: view.desk; lock: view.looksTab === 1; onChanged: (k, v) => view.changed(k, v) }
         BindsView { id: binds; onLeave: view.closeRequested(); y: view.bodyY; width: 808; height: parent.height - y; cfg: view.cfg; visible: view.page === 13 && view.query === "" }
@@ -203,7 +229,7 @@ Rectangle {
             property var of
             property bool low: true
             x: 0; width: 808; height: 26; visible: opacity > 0; y: low ? of.y + of.height - height : of.y
-            opacity: of.visible && !(low ? of.atYEnd : of.atYBeginning) ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 160 } }
+            opacity: of.visible && !(low ? of.atYEnd : of.atYBeginning) ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 160 * Load.k } }
             gradient: Gradient { GradientStop { position: low ? 0 : 1; color: Qt.alpha(Theme.bg, 0) } GradientStop { position: low ? 1 : 0; color: Theme.bg } }
         }
         Edge { of: list } Edge { of: list; low: false } Edge { of: binds } Edge { of: binds; low: false }

@@ -8,7 +8,7 @@ Item {
     property color tint
     property string text
     property string label
-    Behavior on value { enabled: g.live && g.visible && !Screens.hidden; NumberAnimation { duration: 300 } }   // лінійно й довше за замір: кільце не спиняється між ними
+    Behavior on value { enabled: g.live && g.visible && !Screens.hidden; NumberAnimation { duration: 300 * Load.k } }   // лінійно й довше за замір: кільце не спиняється між ними
     ShaderEffect {
         anchors.fill: parent; fragmentShader: "../../shaders/gauge.frag.qsb"
         property real value: Math.max(0.01, Math.min(1, g.value))

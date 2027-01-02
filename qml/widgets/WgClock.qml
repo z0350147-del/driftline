@@ -102,7 +102,7 @@ Item {
             transform: Translate { id: mt }
             onTextChanged: mi.restart()
             ParallelAnimation { id: mi
-                NumberAnimation { target: mt; property: "x"; from: 40; to: 0; duration: 500; easing.type: Easing.OutBack }
+                NumberAnimation { target: mt; property: "x"; from: 40; to: 0; duration: 500; easing.type: Load.back }
                 NumberAnimation { target: mw; property: "opacity"; from: 0; to: 1; duration: 350 } }
         }
         T { topPadding: 6; width: parent.width; text: v.day; opacity: 0.65; font.pixelSize: 14 }
@@ -117,7 +117,7 @@ Item {
                 readonly property bool on: index <= v.sec
                 anchors.centerIn: parent; rotation: index * 6
                 Rectangle { x: -2; y: -98; width: 4; height: tk.index === v.sec ? 18 : 10; radius: 2; color: tk.on ? v.accent : Theme.fade(0.15)
-                    Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 300 } } }
+                    Behavior on height { NumberAnimation { duration: 300 * Load.k; easing.type: Load.back } } Behavior on color { ColorAnimation { duration: 300 * Load.k } } }
             }
         }
         WgRoll { anchors.centerIn: parent; anchors.verticalCenterOffset: -8; text: v.hm; size: 46 }

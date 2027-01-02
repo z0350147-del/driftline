@@ -46,7 +46,7 @@ Scope {
             transformOrigin: flipY ? flipX ? Item.BottomRight : Item.BottomLeft : flipX ? Item.TopRight : Item.TopLeft
             opacity: m.open ? 1 : 0; scale: m.open ? 1 : 0.86
             Behavior on opacity { NumberAnimation { duration: 130 } }
-            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1 } }
+            Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back; easing.overshoot: 1 } }
             focus: true
             Keys.onEscapePressed: m.open = false
             Keys.onDownPressed: hop(1)
@@ -75,7 +75,7 @@ Scope {
                             id: pic
                             required property string filePath
                             width: 104; height: 66; radius: 16; color: "transparent"
-                            Thumb { anchors.fill: parent; path: pic.filePath; scale: pa.containsMouse ? 1.08 : 1; Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } }
+                            Thumb { anchors.fill: parent; path: pic.filePath; scale: pa.containsMouse ? 1.08 : 1; Behavior on scale { NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } } }
                             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border { width: m.cfg.wallpaper === pic.filePath ? 3 : 0; color: m.cfg.color1 } }
                             MouseArea { id: pa; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); m.run("wall", pic.filePath) } }
                         }

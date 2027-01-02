@@ -25,7 +25,7 @@ Item {
         id: hero
         width: 808; height: 176; radius: 28; clip: true
         color: p.ask ? Qt.alpha(p.cfg.color1, 0.16) : Theme.fade(0.055)
-        Behavior on color { ColorAnimation { duration: 400 } }
+        Behavior on color { ColorAnimation { duration: 400 * Load.k } }
         transform: Appear { from: 30; key: p.visible }
         Logo {
             id: mark
@@ -44,7 +44,7 @@ Item {
                 NumberAnimation { target: halo; property: "opacity"; from: 0.7; to: 0; duration: 1600 }
             }
         }
-        T { x: 184; y: 52; width: 580 - (hold.upd ? hold.width : go.width); text: p.title; font { pixelSize: 24; bold: true } onTextChanged: hop.restart(); transform: Translate { id: th } NumberAnimation { id: hop; target: th; property: "y"; from: 14; to: 0; duration: 420; easing.type: Easing.OutBack } }
+        T { x: 184; y: 52; width: 580 - (hold.upd ? hold.width : go.width); text: p.title; font { pixelSize: 24; bold: true } onTextChanged: hop.restart(); transform: Translate { id: th } NumberAnimation { id: hop; target: th; property: "y"; from: 14; to: 0; duration: 420; easing.type: Load.back } }
         T { x: 184; y: 88; width: 580 - (hold.upd ? hold.width : go.width); text: p.sub; font.pixelSize: 14; wrapMode: Text.Wrap; maximumLineCount: 2; opacity: 0.65 }
         HoldBtn {
             id: hold
@@ -60,9 +60,9 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter
             width: 200; height: 56; radius: 28
             color: gm.containsMouse && !dead ? Theme.fade(0.18) : Theme.fade(0.1)
-            Behavior on color { ColorAnimation { duration: 260 } }
+            Behavior on color { ColorAnimation { duration: 260 * Load.k } }
             scale: gm.pressed && !dead ? 0.94 : 1
-            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } }
             Row {
                 anchors.centerIn: parent; spacing: 10
                 Icon {

@@ -24,10 +24,10 @@ PanelWindow {
     WallFx {
         id: fx
         anchors.fill: parent
-        kind: w.cfg.wallAnim; ms: w.quick ? 1 : w.cfg.wallAnimMs; accent: w.cfg.color1
+        kind: Load.low ? "fade" : w.cfg.wallAnim; ms: w.quick ? 1 : Load.low ? Math.min(450, w.cfg.wallAnimMs) : w.cfg.wallAnimMs; accent: w.cfg.color1
         onBusyChanged: if (!busy) w.shown = String(front.source)
         scale: w.wait ? 1.14 : 1
-        Behavior on scale { NumberAnimation { duration: 1700; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 1700 * Load.k; easing.type: Easing.OutCubic } }
     }
     // 1 січня: новорічна шпалера, а поверх сяйво, сніг і гірлянда. Обере людина іншу шпалеру, то лишиться її, лише святкова
     Loader {

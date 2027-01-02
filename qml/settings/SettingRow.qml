@@ -19,7 +19,7 @@ Rectangle {
     readonly property bool head: o.type === "head"
     readonly property bool sw: o.type === "toggle" || o.type === "flag" || o.type === "widget"
     readonly property bool on: o.type === "widget" ? cfg.widgets.some(w => w.type === o.key) : o.type === "flag" ? cfg[o.key] === true : o.type === "toggle" && cfg.columns.indexOf(o.key) >= 0
-    readonly property bool wide: o.type === "fx" || o.type === "lockpick" || o.type === "passpick" || o.type === "calsync" || o.type === "city" || o.type === "layouts" || o.type === "menutabs" || o.type === "voices" || o.type === "fonts" || o.type === "droppick" || o.type === "spaces"
+    readonly property bool wide: o.type === "fx" || o.type === "lockpick" || o.type === "passpick" || o.type === "calsync" || o.type === "city" || o.type === "layouts" || o.type === "menutabs" || o.type === "voices" || o.type === "fonts" || o.type === "droppick" || o.type === "spaces" || o.type === "power" || o.type === "games" || o.type === "when"
     readonly property var stock: SettingsKit.base[o.key]
     readonly property bool touched: stock !== undefined && !wide && (typeof stock === "number" ? Math.abs(cfg[o.key] - stock) > 0.001 : cfg[o.key] !== stock)
     readonly property string sub: o.type === "city" ? L.t("Зараз: ") + L.t(cfg.city) : (from ? from + (o.sub ? "  ·  " : "") : "") + (o.sub ?? "")
@@ -30,27 +30,33 @@ Rectangle {
         const a = Array.from(cfg.columns)
         changed("columns", on ? a.filter(c => c !== o.key) : a.concat(o.key))
     }
-    width: 808; height: head ? 34 : o.type === "lockpick" ? 150 : o.type === "passpick" ? 290 : o.type === "calsync" ? (sync.item?.tall ?? 200) : o.type === "city" ? (town.item?.tall ?? 118) : o.type === "layouts" ? (boards.item?.tall ?? 200) : o.type === "menutabs" ? (bar.item?.tall ?? 398) : o.type === "voices" ? (choir.item?.tall ?? 260) : o.type === "fonts" ? (type.item?.tall ?? 290) : o.type === "droppick" ? 250 : o.type === "spaces" ? (moves.item?.tall ?? 570) : o.type === "fx" ? 674 : o.type === "saved" ? 82 : 54
+    width: 808; height: head ? 34 : o.type === "lockpick" ? 150 : o.type === "passpick" ? 290 : o.type === "calsync" ? (sync.item?.tall ?? 200) : o.type === "city" ? (town.item?.tall ?? 118) : o.type === "layouts" ? (boards.item?.tall ?? 200) : o.type === "menutabs" ? (bar.item?.tall ?? 398) : o.type === "voices" ? (choir.item?.tall ?? 260) : o.type === "fonts" ? (type.item?.tall ?? 290) : o.type === "power" ? 250 : o.type === "when" ? 272 : o.type === "games" ? (played.item?.tall ?? 120) : o.type === "droppick" ? 250 : o.type === "spaces" ? (moves.item?.tall ?? 570) : o.type === "fx" ? 674 : o.type === "saved" ? 82 : 54
     topLeftRadius: first ? 18 : 4; topRightRadius: topLeftRadius
     bottomLeftRadius: last ? 18 : 4; bottomRightRadius: bottomLeftRadius
     color: head ? "transparent" : hover.hovered && !wide ? Theme.fade(0.1) : Theme.fade(0.055)
-    Behavior on color { ColorAnimation { duration: 180 } }
+    Behavior on color { ColorAnimation { duration: 180 * Load.k } }
     HoverHandler { id: hover }
 
     opacity: 0
     transform: Translate { id: shift; y: 18 }
     SequentialAnimation {
         running: true
-        PauseAnimation { duration: Math.max(0, Math.min(card.index, 12)) * 18 }
+        PauseAnimation { duration: Math.max(0, Math.min(card.index, 12)) * 18 * Load.k }
         ParallelAnimation {
-            NumberAnimation { target: card; property: "opacity"; to: 1; duration: 220 }
-            NumberAnimation { target: shift; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+            NumberAnimation { target: card; property: "opacity"; to: 1; duration: 220 * Load.k }
+            NumberAnimation { target: shift; property: "y"; to: 0; duration: 420 * Load.k; easing.type: Load.back; easing.overshoot: 1.1 }
         }
     }
-    MouseArea { anchors.fill: parent; enabled: card.sw; onClicked: card.flip() }
+    MouseArea { anchors.fill: parent; enabled: card.sw || card.more && !card.wide; onClicked: { if (card.sw) card.flip(); else { Sfx.pick(); SettingsKit.unfold(card.o) } } }
+    // підпункт: відступ і риска ліворуч, щоб було видно, чий він
+    readonly property bool kid: !!o.of && from === ""
+    readonly property bool more: from === "" && !head && SettingsKit.kids(o, cfg)
+    readonly property bool unfolded: SettingsKit.opened[SettingsKit.id(o)] === true
+    Rectangle { visible: card.kid; x: 20; y: 12; width: 3; height: parent.height - 24; radius: 1.5; color: card.cfg.color1; opacity: 0.55 }
+    More { visible: card.more && card.wide; anchors.right: parent.right; anchors.rightMargin: 14; y: 14; z: 1; accent: card.cfg.color1; open: card.unfolded; onClicked: SettingsKit.unfold(card.o) }
 
     // ── назва, пояснення, «як було» ──
-    readonly property real inset: o.type === "saved" ? 146 : 20
+    readonly property real inset: o.type === "saved" ? 146 : kid ? 38 : 20
     readonly property bool solo: !head && !wide && sub === ""
     T {
         id: title
@@ -61,7 +67,7 @@ Rectangle {
     Rectangle {
         x: title.x + title.width + 10; y: title.y - 1; width: 22; height: 22; radius: 11; color: Theme.fade(rm.containsMouse ? 0.2 : 0.09)
         scale: card.touched && hover.hovered ? 1 : 0; visible: scale > 0
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
         Icon { anchors.centerIn: parent; width: 13; height: 13; name: "restart" }
         MouseArea { id: rm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: { Sfx.pick(); card.changed(card.o.key, card.stock) } }
         Rectangle { visible: rm.containsMouse; x: 28; anchors.verticalCenter: parent.verticalCenter; width: rt.implicitWidth + 18; height: 24; radius: 12; color: Theme.text; z: 5; T { id: rt; anchors.centerIn: parent; text: L.t("Як було спочатку"); color: Theme.bg; font.pixelSize: 11 } }
@@ -72,6 +78,7 @@ Rectangle {
         id: side
         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
         visible: !card.head && !card.wide
+        More { visible: card.more; anchors.verticalCenter: parent.verticalCenter; accent: card.cfg.color1; open: card.unfolded; onClicked: SettingsKit.unfold(card.o) }
         Loader {
             active: card.o.type === "choice" || card.o.type === "preset"; visible: active
             sourceComponent: Segment {
@@ -96,7 +103,7 @@ Rectangle {
                 Rectangle {
                     width: 72; height: 28; radius: 14; color: Theme.fade(0.08); anchors.verticalCenter: parent.verticalCenter
                     property real n: Number(card.cfg[card.o.key])
-                    Behavior on n { SmoothedAnimation { velocity: -1; duration: 160 } }
+                    Behavior on n { SmoothedAnimation { velocity: -1; duration: 160 * Load.k } }
                     T { anchors.centerIn: parent; font.bold: true; text: parent.n === 0 && card.o.zero ? card.o.zero : card.o.max <= 1 ? Math.round(parent.n * 100) + "%" : parent.n.toFixed(card.o.dec) + (card.o.unit ? " " + card.o.unit : "") }
                 }
             }
@@ -104,13 +111,13 @@ Rectangle {
         Rectangle {
             visible: card.sw; anchors.verticalCenter: parent.verticalCenter
             width: 46; height: 26; radius: 13; color: card.on ? card.cfg.color1 : Theme.fade(0.16)
-            Behavior on color { ColorAnimation { duration: 220 } }
+            Behavior on color { ColorAnimation { duration: 220 * Load.k } }
             // кулька тягнеться краплею, поки їде
             Rectangle {
                 property real a: card.on ? 23 : 3
                 property real b: a
-                Behavior on a { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-                Behavior on b { NumberAnimation { duration: 340; easing.type: Easing.OutBack } }
+                Behavior on a { NumberAnimation { duration: 170 * Load.k; easing.type: Easing.OutCubic } }
+                Behavior on b { NumberAnimation { duration: 340 * Load.k; easing.type: Load.back } }
                 y: 3; x: Math.min(a, b); width: 20 + Math.abs(a - b); height: 20; radius: 10; color: card.on ? Theme.bg : Theme.text
             }
         }
@@ -141,6 +148,9 @@ Rectangle {
     Loader { id: choir; active: card.o.type === "voices"; x: 16; sourceComponent: VoicePick { cfg: card.cfg; onChanged: (k, v) => card.changed(k, v) } }
     Loader { id: type; active: card.o.type === "fonts"; x: 16; sourceComponent: FontPick { cfg: card.cfg; onPicked: k => card.changed("face", k) } }
     Loader { active: card.o.type === "droppick"; x: 16; sourceComponent: DropPick { cfg: card.cfg; onChanged: (k, v) => card.changed(k, v) } }
+    Loader { active: card.o.type === "power"; x: 16; sourceComponent: PowerPick { cfg: card.cfg; onPicked: k => card.changed("power", k) } }
+    Loader { active: card.o.type === "when"; x: 16; sourceComponent: WhenPick { cfg: card.cfg; onPicked: k => card.changed("gameWhen", k) } }
+    Loader { id: played; active: card.o.type === "games"; x: 16; sourceComponent: GamePick { cfg: card.cfg; onChanged: (k, v) => card.changed(k, v) } }
     Loader { id: bar; active: card.o.type === "menutabs"; x: 16; sourceComponent: MenuTabs { cfg: card.cfg; onChanged: (k, v) => card.changed(k, v) } }
     Loader { id: moves; active: card.o.type === "spaces"; x: 16; sourceComponent: SpacePick { cfg: card.cfg; onChanged: (k, v) => card.changed(k, v) } }
     Loader { id: town; active: card.o.type === "city"; x: 16; sourceComponent: CityPick { cfg: card.cfg; onPicked: p => card.changed("_place", p) } }
@@ -162,7 +172,7 @@ Rectangle {
                     id: lp
                     required property string filePath
                     width: 138; height: 80; radius: 16; color: "transparent"
-                    Thumb { anchors.fill: parent; path: lp.filePath; scale: lm.containsMouse ? 1.08 : 1; Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } } }
+                    Thumb { anchors.fill: parent; path: lp.filePath; scale: lm.containsMouse ? 1.08 : 1; Behavior on scale { NumberAnimation { duration: 300 * Load.k; easing.type: Easing.OutCubic } } }
                     Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border { width: card.cfg.lockWall === lp.filePath ? 3 : 0; color: card.cfg.color1 } }
                     MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); card.changed("lockWall", lp.filePath) } }
                 }

@@ -32,7 +32,7 @@ Rectangle {
         width: caption.width + 36; height: 40; radius: 20
         color: ph.containsMouse ? "#3a3a3c" : "#2c2c2e"
         scale: ph.pressed ? 0.92 : 1
-        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } }
         T { id: caption; anchors.centerIn: parent; text: pill.label; font.bold: true }
         MouseArea { id: ph; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pill.clicked() } }
     }
@@ -65,7 +65,7 @@ Rectangle {
             ClippingRectangle {
                 anchors.fill: parent; anchors.margins: 9; radius: 22; color: "#1c1c1e"
                 scale: tap.pressed ? 0.95 : cell.focused ? 1.04 : 1
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 260 * Load.k; easing.type: Load.back } }
                 Thumb { anchors.fill: parent; path: cell.filePath }
                 Rectangle {
                     anchors.fill: parent; radius: 22; color: "transparent"
@@ -75,7 +75,7 @@ Rectangle {
                     anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 10
                     width: 28; height: 28; radius: 14; color: view.cfg.color1
                     scale: cell.picked ? 1 : 0; visible: scale > 0
-                    Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                    Behavior on scale { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
                     T { anchors.centerIn: parent; text: "✓"; color: "#000000"; font.bold: true }
                 }
             }

@@ -27,7 +27,7 @@ Item {
         property real tail: 0
         anchors.centerIn: parent; rotation: turn
         // без Behavior на переході через північ стрілка не крутиться назад
-        Behavior on rotation { RotationAnimation { duration: 350; direction: RotationAnimation.Shortest; easing.type: Easing.OutBack } }
+        Behavior on rotation { RotationAnimation { duration: 350 * Load.k; direction: RotationAnimation.Shortest; easing.type: Load.back } }
         Rectangle { x: -parent.w / 2; y: -parent.len; width: parent.w; height: parent.len + parent.tail; radius: width / 2; color: parent.color; antialiasing: true }
     }
     Item {

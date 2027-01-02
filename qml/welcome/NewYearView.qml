@@ -30,14 +30,14 @@ Item {
         anchors.fill: parent
         visible: v.counts && !v.come
         opacity: v.up ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
+        Behavior on opacity { NumberAnimation { duration: 250 * Load.k } }
         ShaderEffect {
             anchors.fill: parent
             property real t: 0
             property real beat: 1
             property real togo: Math.max(0, v.rest)
             property real crack: v.count === 3 ? 0.20 : v.count === 2 ? 0.52 : v.count <= 1 ? 1.25 : 0
-            Behavior on crack { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+            Behavior on crack { NumberAnimation { duration: 180 * Load.k; easing.type: Easing.OutExpo } }
             property size res: Qt.size(width, height)
             property color accent: v.accent
             fragmentShader: "../../shaders/pulse.frag.qsb"
@@ -58,7 +58,7 @@ Item {
             id: slam
             running: true
             NumberAnimation { target: num; property: "scale"; from: 1.55; to: 1; duration: 420; easing.type: Easing.OutExpo }
-            NumberAnimation { target: num; property: "rotation"; from: v.count % 2 ? 7 : -7; to: 0; duration: 620; easing.type: Easing.OutBack }
+            NumberAnimation { target: num; property: "rotation"; from: v.count % 2 ? 7 : -7; to: 0; duration: 620; easing.type: Load.back }
             NumberAnimation { target: split; property: "x"; from: v.unit * 0.42; to: 0; duration: 520; easing.type: Easing.OutExpo }
             NumberAnimation { targets: [red, blue]; property: "opacity"; from: 0.85; to: 0; duration: 520 }
             NumberAnimation { target: ghost; property: "scale"; from: 1; to: 2.7; duration: 820; easing.type: Easing.OutCubic }
@@ -84,8 +84,8 @@ Item {
         id: words
         anchors.fill: parent
         opacity: v.calm ? 0 : 1
-        transform: Translate { y: v.calm ? -v.unit * 0.8 : 0; Behavior on y { NumberAnimation { duration: 900; easing.type: Easing.InCubic } } }
-        Behavior on opacity { NumberAnimation { duration: 800 } }
+        transform: Translate { y: v.calm ? -v.unit * 0.8 : 0; Behavior on y { NumberAnimation { duration: 900 * Load.k; easing.type: Easing.InCubic } } }
+        Behavior on opacity { NumberAnimation { duration: 800 * Load.k } }
         property real kick: 0
         scale: 1 + 0.045 * kick
         NumberAnimation { id: bump; target: words; property: "kick"; from: 1; to: 0; duration: 380; easing.type: Easing.OutCubic }
@@ -105,7 +105,7 @@ Item {
                         ParallelAnimation {
                             NumberAnimation { target: digit; property: "opacity"; to: 1; duration: 90 }
                             NumberAnimation { target: digit; property: "scale"; from: 3.2; to: 1; duration: 460; easing.type: Easing.OutExpo }
-                            NumberAnimation { target: digit; property: "rotation"; from: digit.index % 2 ? 26 : -26; to: 0; duration: 620; easing.type: Easing.OutBack }
+                            NumberAnimation { target: digit; property: "rotation"; from: digit.index % 2 ? 26 : -26; to: 0; duration: 620; easing.type: Load.back }
                         }
                     }
                 }
@@ -129,7 +129,7 @@ Item {
                         PauseAnimation { duration: 800 + letter.index * 32 }
                         ParallelAnimation {
                             NumberAnimation { target: letter; property: "opacity"; to: 1; duration: 220 }
-                            NumberAnimation { target: lift; property: "y"; to: 0; duration: 640; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                            NumberAnimation { target: lift; property: "y"; to: 0; duration: 640; easing.type: Load.back; easing.overshoot: 2.2 }
                         }
                     }
                 }

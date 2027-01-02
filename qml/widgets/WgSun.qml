@@ -22,7 +22,7 @@ Item {
     readonly property bool up: k > 0 && k < 1
     property real shown: 0
     Component.onCompleted: shown = Qt.binding(() => k)
-    Behavior on shown { NumberAnimation { duration: 1600; easing.type: Easing.InOutCubic } }
+    Behavior on shown { NumberAnimation { duration: 1600 * Load.k; easing.type: Easing.InOutCubic } }
     readonly property string rest: {
         if (!rise) return L.t("Чекаю на погоду")
         const n = s.now.getHours() * 60 + s.now.getMinutes(), m = n < mins(rise) ? mins(rise) - n : n < mins(fall) ? mins(fall) - n : 0

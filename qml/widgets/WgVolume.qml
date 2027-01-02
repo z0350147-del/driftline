@@ -22,7 +22,7 @@ Item {
     function mute() { if (s.sink?.audio) s.sink.audio.muted = !s.sink.audio.muted }
     ClippingRectangle {
         visible: v.look === "pill"; anchors.fill: parent; anchors.margins: 10; radius: 24; color: Theme.fade(0.1)
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: parent.height * v.val; color: v.accent; Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: parent.height * v.val; color: v.accent; Behavior on height { NumberAnimation { duration: 160 * Load.k; easing.type: Easing.OutCubic } } }
         T { anchors.horizontalCenter: parent.horizontalCenter; y: 14; text: v.txt; color: v.val > 0.88 ? Theme.bg : Theme.text; font.bold: true }
         Icon { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 38; width: 24; height: 24; name: v.icon; tint: v.val > 0.12 ? Theme.bg : Theme.text }
         MouseArea { anchors.fill: parent; onWheel: e => v.step(e); onPressed: e => v.s.setVolume(1 - e.y / height); onPositionChanged: e => v.s.setVolume(1 - e.y / height) }
@@ -39,7 +39,7 @@ Item {
         WgKey { x: 18; y: 24; icon: v.icon; tint: v.accent; on: !v.s.muted; onClicked: v.mute() }
         Rectangle {
             x: 76; y: 38; width: 170; height: 14; radius: 7; color: Theme.fade(0.12)
-            Rectangle { width: Math.max(14, parent.width * v.val); height: 14; radius: 7; color: v.accent; Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
+            Rectangle { width: Math.max(14, parent.width * v.val); height: 14; radius: 7; color: v.accent; Behavior on width { NumberAnimation { duration: 160 * Load.k; easing.type: Easing.OutCubic } } }
             MouseArea { anchors.fill: parent; anchors.margins: -12; onWheel: e => v.step(e); onPressed: e => v.s.setVolume((e.x - 12) / 170); onPositionChanged: e => v.s.setVolume((e.x - 12) / 170) }
         }
         T { anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; text: v.txt; font { pixelSize: 16; bold: true } }

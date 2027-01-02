@@ -83,8 +83,8 @@ Rectangle {
         property bool danger: false
         signal clicked()
         height: 42; radius: 21; color: am.containsMouse ? danger ? "#d9485f" : "#3a3a3c" : "#1c1c1e"
-        Behavior on color { ColorAnimation { duration: 160 } }
-        scale: am.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+        scale: am.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
         Row { anchors.centerIn: parent; spacing: 9
             Icon { width: 17; height: 17; anchors.verticalCenter: parent.verticalCenter; name: act.icon; tint: "#ffffff" }
             Text { anchors.verticalCenter: parent.verticalCenter; text: act.label; color: "#ffffff"; font { pixelSize: 13; bold: true } } }
@@ -138,7 +138,7 @@ Rectangle {
                     id: c
                     required property var modelData
                     readonly property bool on: !p.query && p.cat === modelData[0]
-                    width: p.rail; height: 42; radius: 21; color: on ? p.cfg.color1 : cm.containsMouse ? "#2c2c2e" : "transparent"; Behavior on color { ColorAnimation { duration: 160 } }
+                    width: p.rail; height: 42; radius: 21; color: on ? p.cfg.color1 : cm.containsMouse ? "#2c2c2e" : "transparent"; Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                     Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: c.modelData[1]; tint: c.on ? Theme.bg : "#ffffff" }
                     Text { x: 42; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: c.modelData[0] < 0 ? L.t("Усі") : WidgetKit.cats[c.modelData[0]]; color: c.on ? Theme.bg : "#ffffff"; font { pixelSize: 13; bold: true } }
                     MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); find.text = ""; p.query = ""; p.cat = c.modelData[0] } }
@@ -296,8 +296,8 @@ Rectangle {
                 visible: p.kind !== "shape" && p.kind !== "board" && !WidgetKit.ios(p.kind) && !(p.kind === "player" && p.kept?.look === "block")
                 width: parent.width; height: 48; radius: 24; color: pm.containsMouse ? "#2c2c2e" : "#1c1c1e"
                 Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: L.t("Картка під віджетом"); color: "#ffffff"; font.pixelSize: 13 }
-                Rectangle { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 28; radius: 14; color: plate.yes ? p.cfg.color1 : "#48484a"; Behavior on color { ColorAnimation { duration: 200 } }
-                    Rectangle { y: 4; x: plate.yes ? 22 : 4; width: 20; height: 20; radius: 10; color: plate.yes ? Theme.bg : "#ffffff"; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } } }
+                Rectangle { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 28; radius: 14; color: plate.yes ? p.cfg.color1 : "#48484a"; Behavior on color { ColorAnimation { duration: 200 * Load.k } }
+                    Rectangle { y: 4; x: plate.yes ? 22 : 4; width: 20; height: 20; radius: 10; color: plate.yes ? Theme.bg : "#ffffff"; Behavior on x { NumberAnimation { duration: 260 * Load.k; easing.type: Load.back } } } }
                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); p.board.patch(p.id, { bare: plate.yes }) } }
             }
             // колір один на всі віджети iOS, щоб не сперечались між собою

@@ -36,7 +36,7 @@ ClippingRectangle {
 
     Image { id: bg; anchors.fill: parent; visible: false; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900; source: Thumbs.url(p.cfg.lockWall || p.cfg.wallpaper) }
     MultiEffect { anchors.fill: parent; source: bg; autoPaddingEnabled: false; blurEnabled: true; blurMax: 40; blur: p.cfg.lockBlur ?? 0.8 }
-    Rectangle { anchors.fill: parent; color: "#07060b"; opacity: 0.12 + 0.45 * (p.cfg.lockDim ?? 1); Behavior on opacity { NumberAnimation { duration: 200 } } }
+    Rectangle { anchors.fill: parent; color: "#07060b"; opacity: 0.12 + 0.45 * (p.cfg.lockDim ?? 1); Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } }
     component W: Text { color: "#ffffff"; textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 12 }
 
     W { anchors.horizontalCenter: parent.horizontalCenter; y: 6; text: "12:45"; font { pixelSize: 34; weight: Font.Light; letterSpacing: 2 } }
@@ -48,7 +48,7 @@ ClippingRectangle {
     Rectangle {
         id: field
         anchors.horizontalCenter: parent.horizontalCenter; y: 110; width: 400; height: 54; radius: 27; color: "#b30d0b14"
-        border { width: 1.5; color: p.hand ? p.state2 === "bad" ? "#ff5a6a" : p.state2 === "good" ? "#6ee7a8" : p.a : p.over ? p.fail ? "#ff5a6a" : "#6ee7a8" : p.beat > 1 ? p.a : "#40ffffff" } Behavior on border.color { ColorAnimation { duration: 200 } }
+        border { width: 1.5; color: p.hand ? p.state2 === "bad" ? "#ff5a6a" : p.state2 === "good" ? "#6ee7a8" : p.a : p.over ? p.fail ? "#ff5a6a" : "#6ee7a8" : p.beat > 1 ? p.a : "#40ffffff" } Behavior on border.color { ColorAnimation { duration: 200 * Load.k } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: p.take() }
         TextInput {
             font.family: Theme.face
@@ -62,8 +62,8 @@ ClippingRectangle {
         }
         Rectangle { x: 7; y: 7; width: 40; height: 40; radius: 20; color: p.peek ? p.a : em.containsMouse ? "#2bffffff" : "#14ffffff"; Icon { anchors.centerIn: parent; width: 18; height: 18; name: "eye"; tint: p.peek ? "#0d0b14" : "#ffffff" }
             MouseArea { id: em; anchors.fill: parent; hoverEnabled: true; onPressed: { p.take(); p.peek = true } onReleased: p.peek = false; onCanceled: p.peek = false } }
-        Rectangle { x: parent.width - 47; y: 7; width: 40; height: 40; radius: 20; color: p.lit ? p.a : "#14ffffff"; MouseArea { anchors.fill: parent; onClicked: { p.take(); p.enter() } } Behavior on color { ColorAnimation { duration: 200 } } Icon { anchors.centerIn: parent; width: 18; height: 18; name: "arrow"; tint: p.lit ? "#0d0b14" : "#ffffff" } }
-        W { anchors.centerIn: parent; text: L.t("Пароль"); font.pixelSize: 14; opacity: (p.hand ? try_.text === "" : p.beat < 2 || p.beat > 29) ? 0.5 : 0; Behavior on opacity { NumberAnimation { duration: 160 } } }
+        Rectangle { x: parent.width - 47; y: 7; width: 40; height: 40; radius: 20; color: p.lit ? p.a : "#14ffffff"; MouseArea { anchors.fill: parent; onClicked: { p.take(); p.enter() } } Behavior on color { ColorAnimation { duration: 200 * Load.k } } Icon { anchors.centerIn: parent; width: 18; height: 18; name: "arrow"; tint: p.lit ? "#0d0b14" : "#ffffff" } }
+        W { anchors.centerIn: parent; text: L.t("Пароль"); font.pixelSize: 14; opacity: (p.hand ? try_.text === "" : p.beat < 2 || p.beat > 29) ? 0.5 : 0; Behavior on opacity { NumberAnimation { duration: 160 * Load.k } } }
         W { visible: p.peek; anchors.centerIn: parent; width: Math.min(implicitWidth, 290); text: try_.text; font { pixelSize: 16; letterSpacing: 2 } }
         LockInput {
             visible: !p.peek

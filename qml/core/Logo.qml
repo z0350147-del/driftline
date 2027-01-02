@@ -15,7 +15,7 @@ Item {
     width: 200; height: 200
     NumberAnimation on t { from: 0.12; to: 1.12; duration: 7000; loops: Animation.Infinite; running: mark.running; paused: running && Load.heavy }
     function rise() { filling.restart() }
-    NumberAnimation { id: filling; target: mark; property: "level"; from: 0; to: 1; duration: 1500; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+    NumberAnimation { id: filling; target: mark; property: "level"; from: 0; to: 1; duration: 1500; easing.type: Load.back; easing.overshoot: 1.1 }
 
     // висота передньої хвилі в точці x (0..1)
     function crest(x) { return width * (0.6 + 0.062 * Math.sin(tau * (x + t))) + (1 - level) * width * 0.5 }

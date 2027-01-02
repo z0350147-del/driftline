@@ -23,7 +23,7 @@ Item {
         }
         ScriptAction { script: { sw.seen = sw.value; sw.slide = 34 * sw.dir } }
         ParallelAnimation {
-            NumberAnimation { target: sw; property: "slide"; to: 0; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
+            NumberAnimation { target: sw; property: "slide"; to: 0; duration: 320; easing.type: Load.back; easing.overshoot: 1.3 }
             NumberAnimation { target: t; property: "opacity"; to: 1; duration: 200 }
         }
     }

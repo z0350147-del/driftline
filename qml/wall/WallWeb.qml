@@ -20,8 +20,8 @@ Rectangle {
     readonly property bool busy: seek.running
     visible: opacity > 0; enabled: on
     radius: 32; color: Theme.alt("#f2000000", Qt.alpha(Theme.bg, 0.97))
-    Behavior on opacity { NumberAnimation { duration: 220 } }
-    scale: on ? 1 : 0.97; Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
+    scale: on ? 1 : 0.97; Behavior on scale { NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
 
     function find(q) {
         q = q.trim(); if (!q || on && q === query && (busy || found.count)) return
@@ -79,17 +79,17 @@ Rectangle {
             width: grid.cellWidth; height: grid.cellHeight
             ClippingRectangle {
                 anchors { fill: parent; margins: 6 } radius: 18; color: Theme.fade(0.08)
-                scale: cm.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-                opacity: w.taking && !cell.mine ? 0.4 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
-                Image { anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 640; source: "file://" + cell.pic; scale: cm.containsMouse || cell.mine ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } } }
-                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 54; opacity: cm.containsMouse && !cell.mine ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 180 } }
+                scale: cm.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
+                opacity: w.taking && !cell.mine ? 0.4 : 1; Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
+                Image { anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 640; source: "file://" + cell.pic; scale: cm.containsMouse || cell.mine ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: 420 * Load.k; easing.type: Easing.OutCubic } } }
+                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 54; opacity: cm.containsMouse && !cell.mine ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
                     gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: "#cc000000" } }
                     T { x: 14; y: 28; text: cell.size; color: "#ffffff"; font { pixelSize: 12; bold: true } }
                     T { anchors { right: parent.right; rightMargin: 14 } y: 28; text: cell.by; color: "#ffffff"; opacity: 0.75; font.pixelSize: 12 } }
                 Rectangle { visible: cell.sharp !== ""; x: 10; y: 10; width: 32; height: 20; radius: 10; color: "#a6000000"; T { anchors.centerIn: parent; text: cell.sharp; color: "#ffffff"; font { pixelSize: 11; bold: true } } }
                 Rectangle { visible: cell.mine; anchors.fill: parent; color: "#99000000"
                     Rectangle { anchors.centerIn: parent; width: parent.width * 0.6; height: 8; radius: 4; color: "#40ffffff"
-                        Rectangle { width: Math.max(8, parent.width * w.part); height: 8; radius: 4; color: w.cfg.color1; Behavior on width { NumberAnimation { duration: 200 } } } }
+                        Rectangle { width: Math.max(8, parent.width * w.part); height: 8; radius: 4; color: w.cfg.color1; Behavior on width { NumberAnimation { duration: 200 * Load.k } } } }
                     T { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height / 2 + 12; text: L.t("Завантажую") + " " + Math.round(w.part * 100) + "%"; color: "#ffffff"; font.pixelSize: 12 } }
                 MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); w.load(cell) } }
             }

@@ -40,9 +40,9 @@ Item {
                 color: line.now ? ly.cfg.color1 : Theme.text
                 opacity: !ly.synced ? 0.85 : line.now ? 1 : 0.35
                 scale: line.now ? 1.12 : 1
-                Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-                Behavior on opacity { NumberAnimation { duration: 300 } }
-                Behavior on color { ColorAnimation { duration: 300 } }
+                Behavior on scale { NumberAnimation { duration: 300 * Load.k; easing.type: Load.back } }
+                Behavior on opacity { NumberAnimation { duration: 300 * Load.k } }
+                Behavior on color { ColorAnimation { duration: 300 * Load.k } }
             }
             MouseArea { anchors.fill: parent; enabled: ly.synced; onClicked: if (ly.p?.canSeek) ly.p.position = line.modelData.at }
         }

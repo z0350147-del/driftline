@@ -37,7 +37,7 @@ Item {
             readonly property int chance: v.x_.daily.precipitation_probability_max[index] ?? 0
             width: 41; height: 94
             Rectangle { width: 41; height: 74; radius: 12; color: Theme.fade(0.07) }
-            Rectangle { y: 74 - height; width: 41; height: Math.max(8, 74 * r.chance / 100); radius: Math.min(12, height / 2); color: Qt.alpha(v.accent, 0.35 + 0.65 * r.chance / 100); Behavior on height { NumberAnimation { duration: 700; easing.type: Easing.OutBack } } }
+            Rectangle { y: 74 - height; width: 41; height: Math.max(8, 74 * r.chance / 100); radius: Math.min(12, height / 2); color: Qt.alpha(v.accent, 0.35 + 0.65 * r.chance / 100); Behavior on height { NumberAnimation { duration: 700 * Load.k; easing.type: Load.back } } }
             T { width: 41; y: 28; horizontalAlignment: Text.AlignHCenter; text: r.chance + "%"; color: r.chance > 52 ? Theme.bg : Theme.text; font { pixelSize: 11; bold: true } }
             T { width: 41; y: 79; horizontalAlignment: Text.AlignHCenter; text: v.uk.toString(new Date(v.x_.daily.time[r.index] + "T12:00"), "ddd"); opacity: 0.55; font.pixelSize: 11 }
         } } }

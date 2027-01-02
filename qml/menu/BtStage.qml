@@ -21,7 +21,7 @@ Item {
     property int page: 0
     property real clock: 0
     property real strength: !active ? 0 : active.batteryAvailable ? active.battery * 100 : 100
-    Behavior on strength { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+    Behavior on strength { NumberAnimation { duration: 700 * Load.k; easing.type: Easing.OutCubic } }
     FrameAnimation { running: w.visible; onTriggered: w.clock += frameTime }
     readonly property var tabs: [L.t("Пристрої"), L.t("Деталі")]
     readonly property bool cable: !stage.bt   // немає адаптера
@@ -41,8 +41,8 @@ Item {
 
     ParallelAnimation {
         id: intro
-        NumberAnimation { target: left; property: "x"; from: -50; to: 0; duration: w.cfg.animationMs; easing.type: Easing.OutBack }
-        NumberAnimation { target: right; property: "x"; from: 372; to: 322; duration: w.cfg.animationMs; easing.type: Easing.OutBack }
+        NumberAnimation { target: left; property: "x"; from: -50; to: 0; duration: w.cfg.animationMs * Load.k; easing.type: Load.back }
+        NumberAnimation { target: right; property: "x"; from: 372; to: 322; duration: w.cfg.animationMs * Load.k; easing.type: Load.back }
         NumberAnimation { target: w; property: "opacity"; from: 0; to: 1; duration: 300 }
         NumberAnimation { target: w; property: "arrive"; from: 0; to: 1; duration: 750 }
     }
@@ -52,14 +52,14 @@ Item {
         property string icon
         property bool on: false
         property real turn: 0
-        Behavior on turn { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+        Behavior on turn { NumberAnimation { duration: 700 * Load.k; easing.type: Easing.OutCubic } }
         signal clicked()
         width: 40; height: 40; radius: on ? 16 : 20
         color: on ? w.cfg.color1 : h.containsMouse ? Theme.fade(0.18) : Theme.fade(0.08)
         scale: h.pressed ? 0.88 : h.containsMouse ? 1.08 : 1
-        Behavior on radius { NumberAnimation { duration: 250 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on radius { NumberAnimation { duration: 250 * Load.k } }
+        Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
+        Behavior on color { ColorAnimation { duration: 180 * Load.k } }
         Icon { anchors.centerIn: parent; rotation: rb.turn; name: rb.icon; tint: rb.on ? Theme.bg : Theme.text }
         MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); rb.clicked() } }
     }
@@ -92,7 +92,7 @@ Item {
                         : w.active && index < w.strength * 0.48 * Math.min(1, w.arrive * 1.2) ? 1 : 0
                     x: 135; y: 135; rotation: index * 7.5
                     property real level: k
-                    Behavior on level { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on level { NumberAnimation { duration: 160 * Load.k; easing.type: Easing.OutCubic } }
                     readonly property real wave: 0.74 + 0.26 * Math.sin(w.clock * 3.2 - index * Math.PI / 6)
                     readonly property real comet: Math.pow(Math.max(0, Math.cos(index * Math.PI / 24 - w.clock * 1.7)), 14)
                     Rectangle {
@@ -118,7 +118,7 @@ Item {
                 anchors.fill: parent
                 readonly property bool on: w.busy || w.seeking || !!w.active
                 opacity: on ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 500 } }
+                Behavior on opacity { NumberAnimation { duration: 500 * Load.k } }
                 Repeater {
                     model: 3
                     Rectangle {
@@ -146,9 +146,9 @@ Item {
                     NumberAnimation { target: core; property: "pop"; to: 1; duration: 520; easing.type: Easing.OutElastic }
                 }
                 color: w.wrong !== "" ? "#ff5d6c" : w.active ? w.cfg.color1 : Theme.fade(0.1)
-                Behavior on color { ColorAnimation { duration: 300 } }
+                Behavior on color { ColorAnimation { duration: 300 * Load.k } }
                 scale: celebrate.running ? 1.06 : cm.containsMouse ? 1.04 : w.active ? 1 : 0.94
-                Behavior on scale { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } }
                 Icon { anchors.centerIn: parent; width: 88; height: 88; name: "bt"; tint: w.active ? Theme.bg : Theme.text }
                 MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: { bounce.restart(); celebrate.restart() } }
             }
@@ -161,7 +161,7 @@ Item {
             ParallelAnimation {
                 id: rise
                 NumberAnimation { target: title; property: "opacity"; from: 0; to: 1; duration: 320 }
-                NumberAnimation { target: lift; property: "y"; from: 14; to: 0; duration: 420; easing.type: Easing.OutBack }
+                NumberAnimation { target: lift; property: "y"; from: 14; to: 0; duration: 420; easing.type: Load.back }
             }
             text: w.active ? w.active.name : "Bluetooth"; font { pixelSize: 17; bold: true } }
         T { x: 16; y: 328; width: 278; horizontalAlignment: Text.AlignHCenter; opacity: 0.65; color: w.wrong !== "" ? "#ff8b96" : Theme.text
@@ -185,7 +185,7 @@ Item {
             width: 266; height: 40; radius: 20; color: Theme.fade(0.06)
             Rectangle {
                 x: 3 + w.page * 130; y: 3; width: 130; height: 34; radius: 17; color: w.cfg.color1
-                Behavior on x { NumberAnimation { duration: w.cfg.animationMs; easing.type: Easing.OutBack } }
+                Behavior on x { NumberAnimation { duration: w.cfg.animationMs * Load.k; easing.type: Load.back } }
             }
             Repeater {
                 model: w.tabs
@@ -213,9 +213,9 @@ Item {
             enabled: w.page === 0
             transform: Translate {
                 x: (0 - w.page) * 40
-                Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } }
             }
-            Behavior on opacity { NumberAnimation { duration: 220 } }
+            Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
         T { anchors.centerIn: parent; visible: w.cable; opacity: 0.6; horizontalAlignment: Text.AlignHCenter; text: w.stage.late ? L.t("Адаптер з’явився. Натисни кнопку, щоб підключити його до панелі") : L.t("Bluetooth-адаптера не знайдено.") }
         ListView {
             visible: !w.cable
@@ -238,8 +238,8 @@ Item {
                 opacity: k
                 transform: Translate { x: (1 - row.k) * 60 }
                 scale: 1 - 0.025 * Math.min(1, hold * 4)
-                Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on height { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
+                Behavior on color { ColorAnimation { duration: 180 * Load.k } }
 
                 NumberAnimation on phase { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: row.hold > 0 }
                 onHoldChanged: water.requestPaint()
@@ -277,7 +277,7 @@ Item {
                     onCanceled: { fill.stop(); drain.restart() }
                 }
 
-                Icon { x: 20; y: 17; width: 24; height: 24; name: "bt"; scale: rm.containsMouse ? 1.2 : 1; Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                Icon { x: 20; y: 17; width: 24; height: 24; name: "bt"; scale: rm.containsMouse ? 1.2 : 1; Behavior on scale { NumberAnimation { duration: 250 * Load.k; easing.type: Load.back } }
                     tint: row.hold > 0.55 ? Theme.bg : row.on ? w.cfg.color1 : Theme.text }
                 T { x: 62; y: 11; width: 380; text: row.modelData.name; font { pixelSize: 14; bold: true } color: row.hold > 0.6 ? Theme.bg : Theme.text }
                 T { x: 62; y: 32; font.pixelSize: 11; color: row.hold > 0.3 ? Theme.bg : Theme.text; opacity: row.hold > 0.3 ? 1 : 0.55
@@ -295,9 +295,9 @@ Item {
             enabled: w.page === 1
             transform: Translate {
                 x: (1 - w.page) * 40
-                Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } }
             }
-            Behavior on opacity { NumberAnimation { duration: 220 } }
+            Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
             Grid {
                 columns: 2; spacing: 8
                 Repeater {
@@ -313,12 +313,12 @@ Item {
                         Behavior on opacity { NumberAnimation { duration: 200 + index * 60 } }
                         transform: Translate {
                             y: w.page === 1 ? 0 : 24
-                            Behavior on y { NumberAnimation { duration: 260 + info.index * 55; easing.type: Easing.OutBack } }
+                            Behavior on y { NumberAnimation { duration: 260 + info.index * 55; easing.type: Load.back } }
                         }
                         color: Theme.fade(im.containsMouse ? 0.12 : 0.06)
                         scale: im.pressed ? 0.95 : 1
-                        Behavior on color { ColorAnimation { duration: 180 } }
-                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                        Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+                        Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
                         T { x: 18; y: 18; text: info.modelData[0]; opacity: 0.6; font.pixelSize: 12 }
                         T { x: 18; y: 44; width: 240; text: info.modelData[1] || L.t("немає"); font { pixelSize: 19; bold: true } }
                         MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; onClicked: Quickshell.execDetached(["wl-copy", info.modelData[1]]) }

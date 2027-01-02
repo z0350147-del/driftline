@@ -22,7 +22,7 @@ Grid {
             required property int index
             readonly property bool sel: g.cfg.lockPass === modelData[0]
             width: 252; height: 104
-            scale: m.pressed ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            scale: m.pressed ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
             ClippingRectangle {
                 width: 252; height: 76; radius: 20; color: "#141019"
                 Image { anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 480; source: Thumbs.url(g.cfg.lockWall || g.cfg.wallpaper); opacity: 0.55 }

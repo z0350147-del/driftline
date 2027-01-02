@@ -199,9 +199,9 @@ Flickable {
         property bool dim: false
         width: Math.max(height, pt.implicitWidth + 22); height: 28; radius: 14; opacity: dim ? 0.4 : 1; enabled: !dim
         color: main || pm.containsMouse ? b.cfg.color1 : Theme.fade(0.1)
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on color { ColorAnimation { duration: 180 * Load.k } }
         scale: pm.pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
         T { id: pt; anchors.centerIn: parent; text: pill.label; font.pixelSize: 12; color: pill.main || pm.containsMouse ? Theme.bg : Theme.text }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); pill.clicked() } }
     }
@@ -209,8 +209,8 @@ Flickable {
     component Switch: Rectangle {
         property bool on
         width: 46; height: 26; radius: 13; color: on ? b.cfg.color1 : Theme.fade(0.16)
-        Behavior on color { ColorAnimation { duration: 220 } }
-        Rectangle { y: 3; x: parent.on ? 23 : 3; Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } width: 20; height: 20; radius: 10; color: parent.on ? Theme.bg : Theme.text }
+        Behavior on color { ColorAnimation { duration: 220 * Load.k } }
+        Rectangle { y: 3; x: parent.on ? 23 : 3; Behavior on x { NumberAnimation { duration: 260 * Load.k; easing.type: Load.back } } width: 20; height: 20; radius: 10; color: parent.on ? Theme.bg : Theme.text }
     }
     // рядок у спільній картці: заокруглені лише краї
     component Line: Rectangle {
@@ -221,7 +221,7 @@ Flickable {
         width: col.width; height: 40; color: hot ? Theme.fade(0.16) : over.hovered ? Theme.fade(0.1) : Theme.fade(0.055)
         topLeftRadius: first ? 16 : 4; topRightRadius: topLeftRadius; bottomLeftRadius: last ? 16 : 4; bottomRightRadius: bottomLeftRadius
         border { width: hot ? 2 : 0; color: b.cfg.color1 }
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
         HoverHandler { id: over }
     }
     component Lamp: Rectangle { property string keys; width: 8; height: 8; radius: 4; visible: b.ready && keys !== ""; color: b.works(keys) ? "#6ee7a8" : "#ff6b61" }
@@ -231,7 +231,7 @@ Flickable {
     Rectangle {
         z: 5; x: (b.width - width) / 2; y: b.contentY + b.height - 56 + (b.warn ? 0 : 24)
         width: Math.min(b.width - 40, wt.implicitWidth + 60); height: 40; radius: 20; color: Qt.tint(Theme.bg, "#40ff5a6a"); border { width: 1; color: "#ff5a6a" }
-        opacity: b.warn ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 180 } }
+        opacity: b.warn ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
         Icon { x: 16; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "keys"; tint: "#ff5a6a" }
         T { id: wt; property string last; x: 42; width: parent.width - 58; anchors.verticalCenter: parent.verticalCenter; text: last; font.bold: true
             Connections { target: b; function onWarnChanged() { if (b.warn) wt.last = b.warn } } }
@@ -247,7 +247,7 @@ Flickable {
             width: parent.width; height: 104; radius: 18; color: Theme.fade(0.055)
             Rectangle {
                 x: 12; y: 12; width: 290; height: 40; radius: 13; color: Theme.fade(b.rec === "new" ? 0.14 : box.containsMouse ? 0.12 : 0.07)
-                border { width: b.rec === "new" ? 2 : 0; color: b.cfg.color1 } Behavior on color { ColorAnimation { duration: 160 } }
+                border { width: b.rec === "new" ? 2 : 0; color: b.cfg.color1 } Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                 Caps { anchors.centerIn: parent; keys: b.rec === "new" ? b.held : b.combo }
                 T { anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 20); visible: b.rec === "new" ? !b.held : !b.combo
                     text: b.rec === "new" ? L.t("Натисни комбінацію… (Esc скасує)") : L.t("Клацни тут і натисни клавіші") }

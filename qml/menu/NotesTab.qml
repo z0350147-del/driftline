@@ -121,7 +121,7 @@ Item {
         Rectangle {
             x: 12; y: 12; width: 206; height: 34; radius: 17; color: Theme.fade(find.activeFocus ? 0.12 : 0.07)
             border { width: find.activeFocus ? 2 : 0; color: n.cfg.color1 }
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: 150 * Load.k } }
             Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; name: "search"; opacity: 0.55 }
             MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: find.forceActiveFocus() }
             TextInput {
@@ -141,7 +141,7 @@ Item {
         ListView {
             id: view
             x: 12; y: 56; width: 246; height: n.gone ? 188 : 232; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
-            Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 220 * Load.k; easing.type: Easing.OutCubic } }
             model: rows
             add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 } NumberAnimation { property: "x"; from: -24; to: 0; duration: 260; easing.type: Easing.OutCubic } }
             remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 140 } }
@@ -156,7 +156,7 @@ Item {
                 readonly property bool sel: nid === n.cur
                 width: 246; height: 48; radius: 15
                 color: sel ? Qt.alpha(n.cfg.color1, 0.28) : m.containsMouse ? Theme.fade(0.1) : "transparent"
-                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                 T { x: 14; y: 7; width: row.it?.pin ? 196 : 218; text: row.parts[0] ?? (row.it?.pics?.length ? L.t("Фото") : L.t("Порожня нотатка")); opacity: row.parts.length || row.it?.pics?.length ? 1 : 0.5; font.bold: true }
                 Row {
                     x: 14; y: 26; spacing: 7
@@ -174,8 +174,8 @@ Item {
         Rectangle {
             x: 12; width: 246; height: 38; radius: 19; color: Theme.fade(0.1)
             y: n.gone ? 250 : 262; opacity: n.gone ? 1 : 0; visible: opacity > 0
-            Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on y { NumberAnimation { duration: 220 * Load.k; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
             T { x: 15; width: 120; anchors.verticalCenter: parent.verticalCenter; text: L.t("Нотатку видалено"); font.pixelSize: 12; opacity: 0.75 }
             Btn { anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; implicitHeight: 30; cfg: n.cfg; on: true; label: L.t("Повернути"); onClicked: n.undo() }
         }
@@ -295,8 +295,8 @@ Item {
                             x: 1; y: job.it.y + (job.it.h - side) / 2; width: side; height: side; radius: 5
                             color: job.it.done ? n.cfg.color1 : box.containsMouse ? Theme.fade(0.15) : "transparent"
                             border { width: 1.5; color: job.it.done ? n.cfg.color1 : Theme.fade(0.5) }
-                            Behavior on color { ColorAnimation { duration: 160 } }
-                            scale: box.pressed ? 0.85 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                            Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                            scale: box.pressed ? 0.85 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
                             Icon { anchors.centerIn: parent; width: parent.width - 4; height: width; name: "check"; tint: Theme.bg; opacity: job.it.done ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
                             MouseArea { id: box; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); edit.flip(job.it.at) } }
                         }

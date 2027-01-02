@@ -53,8 +53,8 @@ Item {
             width: label.implicitWidth + 40; height: 34; radius: 17
             color: Theme.fade(m.containsMouse ? 0.16 : 0.07)
             scale: m.pressed ? 0.92 : 1
-            Behavior on color { ColorAnimation { duration: 160 } }
-            Behavior on scale { NumberAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+            Behavior on scale { NumberAnimation { duration: 150 * Load.k } }
             Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: parent.modelData.dot || tv.cfg.color1 }
             T { id: label; x: 28; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.title }
             MouseArea {
@@ -110,14 +110,14 @@ Item {
                         border { width: current ? 3 : 1; color: current ? acc : Theme.fade(0.14) }
                         scale: a.pressed ? 0.93 : a.containsMouse ? 1.035 : 1
                         z: a.containsMouse ? 1 : 0
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on scale { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
 
                         // маленький острів у кольорах теми
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter; y: 12
                             width: a.containsMouse ? 164 : 132; height: 28; radius: 14
                             color: Qt.alpha(card.fg, 0.08); border { width: 1; color: card.acc }
-                            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+                            Behavior on width { NumberAnimation { duration: 300 * Load.k; easing.type: Load.back } }
                             Row {
                                 anchors.centerIn: parent; spacing: 5
                                 Rectangle { width: 20; height: 8; radius: 4; color: card.acc }

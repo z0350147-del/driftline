@@ -70,8 +70,8 @@ Item {
                 color: cell.on ? Qt.alpha(p.cfg.color1, 0.28) : Theme.fade(area.containsMouse ? 0.14 : 0.05)
                 border { width: cell.on ? 2 : 0; color: p.cfg.color1 }
                 scale: area.pressed ? 0.92 : 1
-                Behavior on color { ColorAnimation { duration: 180 } }
-                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+                Behavior on scale { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
                 Image { anchors.horizontalCenter: parent.horizontalCenter; y: 10; width: 36; height: 36; sourceSize: Qt.size(72, 72); asynchronous: true; source: Quickshell.iconPath(cell.modelData.icon, "application-x-executable") }
                 T { x: 6; y: 56; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.name; font.pixelSize: 11 }
                 T { anchors.right: parent.right; anchors.rightMargin: 7; y: 4; visible: cell.on; text: area.containsMouse ? "✕" : "✓"; color: p.cfg.color1; font.bold: true }

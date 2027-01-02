@@ -7,7 +7,7 @@ Item {
     property string sub
     property real value: 0
     width: 96; height: 96
-    Behavior on value { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+    Behavior on value { NumberAnimation { duration: 600 * Load.k; easing.type: Easing.OutCubic } }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer

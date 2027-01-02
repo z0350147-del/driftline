@@ -16,14 +16,14 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter; y: 62; width: 304; height: 171; radius: 16; color: Theme.fade(0.07); border { width: 1; color: Theme.fade(0.14) }
         Rectangle { y: 6; anchors.horizontalCenter: parent.horizontalCenter; width: 62; height: 10; radius: 5; color: Theme.fade(0.25) }
         Rectangle { visible: p.cfg.dockOn; anchors { bottom: p.cfg.dockPos === "bottom" ? parent.bottom : undefined; bottomMargin: 6; horizontalCenter: parent.horizontalCenter } y: p.cfg.dockPos === "top" ? 20 : 0; width: 90; height: 10; radius: 4; color: Theme.fade(0.14); opacity: p.cfg.dockPos === "bottom" || p.cfg.dockPos === "top" ? 1 : 0 }
-        T { anchors.centerIn: parent; text: L.t("Потягни краплю"); opacity: m.pressed ? 0.2 : 0.45; font.pixelSize: 12; Behavior on opacity { NumberAnimation { duration: 160 } } }
+        T { anchors.centerIn: parent; text: L.t("Потягни краплю"); opacity: m.pressed ? 0.2 : 0.45; font.pixelSize: 12; Behavior on opacity { NumberAnimation { duration: 160 * Load.k } } }
         Rectangle {
             id: drop
             x: p.east ? parent.width - width + 4 : -4; y: p.spot * scr.height - height / 2
             width: m.pressed || m.containsMouse ? 20 : 15; height: 46; radius: width / 2; color: p.cfg.color1
-            Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-            Behavior on y { enabled: !m.pressed; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
+            Behavior on width { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
+            Behavior on y { enabled: !m.pressed; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
             Rectangle { anchors.centerIn: parent; width: 2.5; height: 16; radius: 1.25; color: Theme.bg }
         }
         MouseArea {

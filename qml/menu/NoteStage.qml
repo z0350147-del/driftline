@@ -43,7 +43,7 @@ Item {
                     PauseAnimation { duration: 900 - wave.index * 900 + 900 }
                 }
             } }
-        Rectangle { x: 83; y: 42; width: 84; height: 84; radius: 42; color: n.s.dnd ? Theme.fade(0.14) : n.accent; Behavior on color { ColorAnimation { duration: 300 } }
+        Rectangle { x: 83; y: 42; width: 84; height: 84; radius: 42; color: n.s.dnd ? Theme.fade(0.14) : n.accent; Behavior on color { ColorAnimation { duration: 300 * Load.k } }
             Icon {
                 id: bell
                 anchors.centerIn: parent; width: 40; height: 40; name: n.s.dnd ? "moon" : "bell"; tint: n.s.dnd ? Theme.text : Theme.bg; transformOrigin: Item.Top
@@ -62,8 +62,8 @@ Item {
                     required property int index
                     readonly property bool on: index === 0 && n.s.dnd
                     width: index ? 102 : 126; height: 44; radius: 22; color: on ? n.accent : Theme.fade(bm.containsMouse ? 0.2 : 0.1); opacity: index === 1 && !n.s.notes.length ? 0.4 : 1
-                    Behavior on color { ColorAnimation { duration: 180 } }
-                    scale: bm.pressed ? 0.9 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                    Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+                    scale: bm.pressed ? 0.9 : 1; Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
                     Row { anchors.centerIn: parent; spacing: 7
                         Icon { anchors.verticalCenter: parent.verticalCenter; width: 17; height: 17; name: bt.modelData[0]; tint: bt.on ? Theme.bg : Theme.text }
                         T { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, bt.width - 42); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9; elide: Text.ElideNone; text: bt.modelData[1]; color: bt.on ? Theme.bg : Theme.text; font.bold: true } }
@@ -75,9 +75,9 @@ Item {
     // порожньо: місяць дрімає
     Item {
         x: 260; width: 620; height: 300; opacity: n.s.notes.length ? 0 : 1; visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 350 } }
+        Behavior on opacity { NumberAnimation { duration: 350 * Load.k } }
         // стало порожньо: усе виринає зі стрибком
-        scale: n.s.notes.length ? 0.9 : 1; Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+        scale: n.s.notes.length ? 0.9 : 1; Behavior on scale { NumberAnimation { duration: 520 * Load.k; easing.type: Load.back; easing.overshoot: 2.2 } }
         Rectangle { anchors.fill: parent; radius: 24; color: Theme.fade(0.05) }
         SkyIcon { x: 270; y: 74; width: 80; height: 80; sky: L.t("Ясно"); night: true; tint: n.accent; running: n.visible && parent.visible }
         Repeater { model: 3
@@ -96,7 +96,7 @@ Item {
         Timer { id: wipe; interval: 300 + 70 * Math.max(0, Math.min(n.groups.length, 5) - 1); onTriggered: { n.s.keepNotes([]); Qt.callLater(() => n.sweeping = false) } }
         // прибрали одну групу: картка відлітає, решта під'їжджають
         remove: Transition { NumberAnimation { property: "x"; to: 660; duration: n.sweeping ? 0 : 280; easing.type: Easing.InCubic } NumberAnimation { property: "opacity"; to: 0; duration: n.sweeping ? 0 : 280 } }
-        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } NumberAnimation { property: "scale"; from: 0.85; to: 1; duration: 420; easing.type: Easing.OutBack } }
+        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } NumberAnimation { property: "scale"; from: 0.85; to: 1; duration: 420; easing.type: Load.back } }
         displaced: Transition { NumberAnimation { properties: "y"; duration: 340; easing.type: Easing.OutCubic } NumberAnimation { properties: "opacity,scale"; to: 1; duration: 200 } }
         removeDisplaced: Transition { SequentialAnimation { PauseAnimation { duration: n.sweeping ? 0 : 160 } NumberAnimation { properties: "y"; duration: 300; easing.type: Easing.OutCubic } } }
         delegate: Item {
@@ -120,12 +120,12 @@ Item {
                 }
             }
             // стос: за карткою визирають наступні
-            Rectangle { visible: grp.g.list.length > 1; x: 14; y: 8; width: 592; height: 62; radius: 20; color: Theme.fade(0.05); opacity: grp.open ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 200 } } }
+            Rectangle { visible: grp.g.list.length > 1; x: 14; y: 8; width: 592; height: 62; radius: 20; color: Theme.fade(0.05); opacity: grp.open ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } }
             Rectangle {
                 id: card
                 width: 620; height: 64; radius: 22; color: Qt.tint(Theme.alt("#141416", Theme.bg), Theme.fade(cm.containsMouse ? 0.12 : 0.07))
                 opacity: 1 - Math.abs(x) / 500
-                Behavior on x { enabled: !cm.drag.active; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on x { enabled: !cm.drag.active; NumberAnimation { duration: 260 * Load.k; easing.type: Load.back } }
                 MouseArea {
                     id: cm
                     anchors.fill: parent; hoverEnabled: true; drag { target: card; axis: Drag.XAxis; threshold: 8 }
@@ -152,7 +152,7 @@ Item {
                 id: inner
                 y: 64; width: 620; clip: true
                 height: grp.open ? kids.height + 6 : 0
-                Behavior on height { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 340 * Load.k; easing.type: Easing.OutCubic } }
                 Column {
                     id: kids
                     y: 6; spacing: 4

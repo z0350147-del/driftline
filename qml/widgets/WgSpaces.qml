@@ -30,7 +30,7 @@ Item {
             required property int index
             readonly property bool on: v.now === index + 1
             width: on ? 42 : 16; height: 16; radius: 8; color: on ? v.accent : Theme.fade(v.busy(index + 1) ? 0.5 : 0.16)
-            Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on width { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } } Behavior on color { ColorAnimation { duration: 200 * Load.k } }
             MouseArea { anchors.fill: parent; anchors.margins: -5; onClicked: v.go(parent.index + 1) }
         } }
     }
@@ -41,7 +41,7 @@ Item {
             required property int index
             readonly property bool on: v.now === index + 1
             width: (212 - 8 * (Math.ceil(v.count / 2) - 1)) / Math.ceil(v.count / 2); height: 62; radius: 14; color: on ? v.accent : Theme.fade(gm.containsMouse ? 0.2 : 0.08)
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color { ColorAnimation { duration: 200 * Load.k } }
             T { anchors.centerIn: parent; text: g.index + 1; color: g.on ? Theme.bg : Theme.text; font { pixelSize: 20; bold: true } }
             Rectangle { visible: v.busy(g.index + 1); anchors.horizontalCenter: parent.horizontalCenter; y: 48; width: 5; height: 5; radius: 2.5; color: g.on ? Theme.bg : v.accent }
             MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: v.go(g.index + 1) }

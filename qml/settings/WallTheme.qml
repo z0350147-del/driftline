@@ -38,7 +38,7 @@ ClippingRectangle {
         anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 900
         source: w.shown && w.cfg.wallpaper ? "file://" + w.cfg.wallpaper.split("/").map(encodeURIComponent).join("/") : ""
         scale: mm.containsMouse ? 1.05 : 1
-        Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 600 * Load.k; easing.type: Easing.OutCubic } }
     }
     Rectangle { anchors.fill: parent; color: "#a6000000" }
     MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); w.taken() } }
@@ -57,12 +57,12 @@ ClippingRectangle {
                 readonly property bool current: w.on && w.pick === modelData.from
                 width: 44; height: 44
                 transform: Appear { from: 12; delay: dot.index * 35 }
-                Rectangle { anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: "transparent"; border { width: 2; color: "#ffffff" } opacity: dot.current ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 180 } } }
+                Rectangle { anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: "transparent"; border { width: 2; color: "#ffffff" } opacity: dot.current ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 180 * Load.k } } }
                 Rectangle {
                     property real side: dot.current ? 34 : pm.containsMouse ? 42 : 38
                     anchors.centerIn: parent; width: side; height: side; radius: side / 2; color: "#" + dot.modelData.accent
-                    Behavior on side { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                    Behavior on color { ColorAnimation { duration: 250 } }
+                    Behavior on side { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
+                    Behavior on color { ColorAnimation { duration: 250 * Load.k } }
                 }
                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); w.pick = dot.modelData.from; w.tuned({ pick: dot.modelData.from, accent: dot.modelData.accent }) } }
             }
@@ -78,7 +78,7 @@ ClippingRectangle {
                 readonly property bool current: w.on && w.style === modelData[0]
                 width: name.implicitWidth + 28; height: 34; radius: 17
                 color: current ? "#ffffff" : sm.containsMouse ? "#4dffffff" : "#29ffffff"
-                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                 T { id: name; anchors.centerIn: parent; text: st.modelData[1]; color: st.current ? "#141414" : "#ffffff"; font { pixelSize: 13; bold: st.current } }
                 MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); w.tuned({ style: st.modelData[0] }) } }
             }
@@ -87,7 +87,7 @@ ClippingRectangle {
         Rectangle {
             visible: !w.cfg.autoTheme
             width: 34; height: 34; radius: 17; color: lm.containsMouse ? "#4dffffff" : "#29ffffff"
-            Behavior on color { ColorAnimation { duration: 160 } }
+            Behavior on color { ColorAnimation { duration: 160 * Load.k } }
             Icon { anchors.centerIn: parent; width: 18; height: 18; name: w.lit ? "sun" : "moon"; tint: "#ffffff" }
             MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); w.tuned({ mode: w.lit ? "dark" : "light" }) } }
         }

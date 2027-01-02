@@ -2,8 +2,18 @@
 # вигляди, якими діляться люди: кольори, віджети й назва шпалери з набору. Чужому не віримо: лишаємо тільки знайомі поля, числа й короткі назви
 # looks.py pack < json          код, яким можна поділитись
 # looks.py read < текст         вигляд із коду (код може стояти посеред повідомлення)
-# looks.py get <номер> <кеш>     вигляд зі спільноти (номер заявки на GitHub або назва з набору сайту); wall <номер> <тека>: його шпалера
-import base64, json, math, os, re, sys, unicodedata, urllib.error, urllib.request, zlib
+# looks.py get <номер> <кеш>     вигляд зі спільноти (номер заявки на GitHub або назва з набору сайту). Рядками: сам вигляд, далі «pic шлях», «p відсоток», «done»
+# looks.py wall <номер> <тека> <кеш> <назва файлу> [де вже лежить]   його шпалера; якщо її вже взяли наперед або вона вже на місці, інтернет не потрібен
+import base64, glob, json, math, os, re, socket, sys, threading, unicodedata, urllib.error, urllib.request, zlib
+# деякі роутери гублять одну з двох одночасних відповідей, і кожна адреса шукалась би 5 секунд. Питаємо по черзі
+os.environ.setdefault("RES_OPTIONS", "single-request")
+ask, known, gate = socket.getaddrinfo, {}, threading.Lock()
+def once(*a, **k):      # і кожну лише раз: знімок і шпалера лежать на тому самому сервері
+    with gate:
+        key = (a, tuple(sorted(k.items())))
+        if key not in known: known[key] = ask(*a, **k)
+        return known[key]
+socket.getaddrinfo = once
 SITE = os.environ.get("DRIFTLINE_LOOKS", "https://z0350147-del.github.io/driftline/looks/")
 API = os.environ.get("DRIFTLINE_ISSUES", "https://api.github.com/repos/z0350147-del/driftline/issues/")
 MARK = "driftline1:"
@@ -54,14 +64,18 @@ def unpack(text):
         return clean(json.loads(b)) if z.eof else None
     except (ValueError, zlib.error, RecursionError): return None
 # ── спільнота живе на GitHub: кожен вигляд це відкрита заявка з міткою look ──
-def get(url, most):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Driftline"}), timeout=40) as r: b = r.read(most + 1)
+def get(url, most, tell=None):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Driftline"}), timeout=40) as r:
+        size = int(r.headers.get("Content-Length") or 0) if tell else 0; b = b""; was = 0
+        while len(b) <= most and (x := r.read(65536)):
+            b += x
+            if size and (p := min(99, len(b) * 100 // size)) >= was + 4: was = p; tell(p)
     if len(b) > most: raise ValueError(url)
     return b
-FILE = r"https://github\.com/user-attachments/assets/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+FILE = r"https://(?:github\.com/user-attachments/assets/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|raw\.githubusercontent\.com/z0350147-del/driftline/[0-9a-f]{40}/(?:shot|wall)\.jpg|driftline-login\.driftline-shell\.workers\.dev/f/[0-9a-f]{32}\.jpg)"
 KINDS = ((b"\xff\xd8\xff", ".jpg"), (b"\x89PNG", ".png"), (b"RIFF", ".webp"))
-def photo(url, most):
-    b = get(url, most); k = next((e for m, e in KINDS if b.startswith(m)), None)
+def photo(url, most, tell=None):
+    b = get(url, most, tell); k = next((e for m, e in KINDS if b.startswith(m)), None)
     if not k or k == ".webp" and b[8:12] != b"WEBP": raise ValueError("picture")
     return b, k
 def parts(body):
@@ -97,17 +111,32 @@ def main(a):
             if not o: print("gone"); return
             o.update(id=a[1], name=say(r["title"], 32) or o["name"], by=say(r["by"], 39), likes=int(r["likes"]))
             if r["wall"]: o["file"] = wall_name(r["wall_name"])
-            try: os.makedirs(a[2], exist_ok=True); p = f"{a[2]}/{a[1]}.jpg"; keep(p, photo(r["shot"], 12000000)[0]); o["pic"] = p
-            except (OSError, ValueError): pass
-            print(json.dumps(o, ensure_ascii=False))
+            os.makedirs(a[2], exist_ok=True); out = lambda t: print(t, flush=True); out(json.dumps(o, ensure_ascii=False))
+            def pic():
+                try: p = f"{a[2]}/{a[1]}.jpg"; keep(p, photo(r["shot"], 12000000)[0]); out("pic " + p)
+                except (OSError, ValueError): pass
+            # шпалеру беремо в кеш, поки людина роздивляється: у її теку вона піде лише після «Застосувати». Наперед лежить щонайбільше одна
+            def wall():
+                try: b, k = photo(r["wall"], 25000000, lambda n: out(f"p {n}")); keep(f"{a[2]}/{a[1]}-wall{k}", b)
+                except (OSError, ValueError): pass
+            for f in glob.glob(glob.escape(a[2]) + "/*-wall.*"): os.remove(f)
+            l = [threading.Thread(target=f) for f in ([pic, wall] if r["wall"] else [pic])]
+            for t in l: t.start()
+            for t in l: t.join()
+            out("done")
         except (OSError, ValueError, KeyError, TypeError, AttributeError): print("off")
     elif a[:1] == ["wall"]:     # шпалеру в теку людини; своїх файлів не чіпаємо
         try:
-            r = row(a[1]); p = ""
+            if len(a) > 5 and a[5] and os.path.isfile(a[5]): print("ok" + a[5]); return
+            got = next(iter(glob.glob(f"{glob.escape(a[3])}/{a[1]}-wall.*")), None) if word(a[1], r"[a-z0-9-]{1,40}") else None
+            r = {"wall": got, "wall_name": a[4][10:]} if got else row(a[1]); p = ""
             if r["wall"]:
-                b, k = photo(r["wall"], 25000000); d = os.path.expanduser(a[2]); os.makedirs(d, exist_ok=True); n = wall_name(r["wall_name"]); i = 1; p = f"{d}/{n}{k}"
+                if got: b, k = open(got, "rb").read(), got[got.rindex("."):]
+                else: b, k = photo(r["wall"], 25000000)
+                d = os.path.expanduser(a[2]); os.makedirs(d, exist_ok=True); n = wall_name(r["wall_name"]); i = 1; p = f"{d}/{n}{k}"
                 while os.path.lexists(p) and not (os.path.isfile(p) and open(p, "rb").read(25000001) == b): i += 1; p = f"{d}/{n}_{i}{k}"
                 if not os.path.lexists(p): keep(p, b)
+                if got: os.remove(got)
             print("ok" + p)
         except (OSError, ValueError, KeyError, TypeError): sys.exit(1)
 main(sys.argv[1:])

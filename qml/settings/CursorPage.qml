@@ -11,9 +11,9 @@ Item {
     height: tall
     property bool ai: false      // твій курсор чи курсор ШІ
     onVisibleChanged: if (!visible) ai = false
-    AiCursorPick { y: 152; width: 808; cfg: p.cfg; visible: opacity > 0; opacity: p.ai ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 220 } } onChanged: (k, v) => p.changed(k, v) }
+    AiCursorPick { y: 152; width: 808; cfg: p.cfg; visible: opacity > 0; opacity: p.ai ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 220 * Load.k } } onChanged: (k, v) => p.changed(k, v) }
     Grid {
-        visible: opacity > 0; opacity: p.ai ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 220 } }
+        visible: opacity > 0; opacity: p.ai ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
         y: 152; columns: 5; spacing: 8
         Repeater {
             model: Cursors.list
@@ -26,8 +26,8 @@ Item {
                 readonly property bool own: key === "system"
                 width: 155; height: 96; radius: 20; color: Theme.fade(m.containsMouse ? 0.12 : 0.055)
                 border { width: sel ? 2 : 0; color: p.cfg.color1 }
-                Behavior on color { ColorAnimation { duration: 160 } }
-                scale: m.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                scale: m.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
                 transform: Appear { key: p.visible; delay: 20 + k.index * 22; from: 14 }
                 // половина світла, половина темна: видно, як курсор читається на обох
                 Rectangle { x: 8; y: 8; width: 139; height: 58; radius: 14; color: "#0d0c12"
@@ -35,7 +35,7 @@ Item {
                 Repeater {
                     model: k.own ? [] : ["a", "h"]
                     Image { required property string modelData; required property int index; x: 8 + index * 70 + 14; y: 17; width: 40; height: 40; sourceSize: Qt.size(80, 80); asynchronous: true; mipmap: true; source: Cursors.pic(k.key, modelData)
-                        rotation: m.containsMouse ? -8 : 0; Behavior on rotation { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } }
+                        rotation: m.containsMouse ? -8 : 0; Behavior on rotation { NumberAnimation { duration: 260 * Load.k; easing.type: Load.back } } }
                 }
                 Icon { visible: k.own; x: 28; y: 24; width: 26; height: 26; name: "back"; tint: "#14131b" }
                 Icon { visible: k.own; x: 100; y: 24; width: 26; height: 26; name: "cursor"; tint: "#f3f0fa" }
@@ -70,7 +70,7 @@ Item {
                     id: seg
                     required property var modelData
                     readonly property bool sel: p.ai === modelData[0]
-                    width: sw.implicitWidth + 28; height: 32; radius: 16; color: sel ? p.cfg.color1 : "#b3000000"; Behavior on color { ColorAnimation { duration: 160 } }
+                    width: sw.implicitWidth + 28; height: 32; radius: 16; color: sel ? p.cfg.color1 : "#b3000000"; Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                     T { id: sw; anchors.centerIn: parent; text: seg.modelData[1]; color: seg.sel ? Theme.bg : "#ffffff"; font { pixelSize: 12; bold: true } }
                     MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); p.ai = seg.modelData[0] } }
                 }
@@ -84,7 +84,7 @@ Item {
                 model: [[L.t("Кнопка"), Qt.PointingHandCursor], [L.t("Текст"), Qt.IBeamCursor], [L.t("Тягнути"), Qt.OpenHandCursor], [L.t("Чекати"), Qt.BusyCursor], [L.t("Рухати"), Qt.SizeAllCursor], [L.t("Розмір"), Qt.SizeHorCursor], [L.t("Не можна"), Qt.ForbiddenCursor]]
                 Rectangle {
                     required property var modelData
-                    width: (780 - 48) / 7; height: 52; radius: 18; color: t.containsMouse ? "#d9000000" : "#99000000"; Behavior on color { ColorAnimation { duration: 160 } }
+                    width: (780 - 48) / 7; height: 52; radius: 18; color: t.containsMouse ? "#d9000000" : "#99000000"; Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                     border { width: t.containsMouse ? 2 : 0; color: p.cfg.color1 }
                     T { anchors.centerIn: parent; text: parent.modelData[0]; color: "#ffffff"; font.pixelSize: 13 }
                     MouseArea { id: t; anchors.fill: parent; hoverEnabled: true; cursorShape: parent.modelData[1] }

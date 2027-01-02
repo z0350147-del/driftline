@@ -44,9 +44,9 @@ Item {
             width: 776; height: 37; radius: 12
             color: mine ? Qt.tint(Theme.bg, Theme.fade(0.2)) : Theme.fade(area.containsMouse ? 0.12 : 0.05)
             scale: mine ? 1.015 : 1
-            Behavior on y { enabled: !row.mine; NumberAnimation { id: slide; duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 160 } }
-            Behavior on color { ColorAnimation { duration: 160 } }
+            Behavior on y { enabled: !row.mine; NumberAnimation { id: slide; duration: 260 * Load.k; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 160 * Load.k } }
+            Behavior on color { ColorAnimation { duration: 160 * Load.k } }
             Grid { x: 16; anchors.verticalCenter: parent.verticalCenter; columns: 2; spacing: 4; opacity: 0.45; Repeater { model: 6; Rectangle { width: 3; height: 3; radius: 1.5; color: Theme.text } } }
             Icon { x: 42; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; name: MenuKit.icons[row.modelData]; tint: row.on ? p.cfg.color1 : Theme.text; opacity: row.on ? 1 : 0.4 }
             T { x: 76; anchors.verticalCenter: parent.verticalCenter; text: MenuKit.name(row.modelData); font.pixelSize: 14; opacity: row.on ? 1 : 0.5 }
@@ -68,8 +68,8 @@ Item {
             Rectangle {
                 visible: row.modelData !== 0; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                 width: 46; height: 26; radius: 13; color: row.on ? p.cfg.color1 : Theme.fade(0.16)
-                Behavior on color { ColorAnimation { duration: 220 } }
-                Rectangle { y: 3; x: row.on ? 23 : 3; width: 20; height: 20; radius: 10; color: row.on ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } }
+                Behavior on color { ColorAnimation { duration: 220 * Load.k } }
+                Rectangle { y: 3; x: row.on ? 23 : 3; width: 20; height: 20; radius: 10; color: row.on ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } } }
                 MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: p.flip(row.modelData) }
             }
         }

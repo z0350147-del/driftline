@@ -19,17 +19,17 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width; radius: height / 2; color: Theme.fade(0.12)
         height: area.containsMouse || area.pressed ? 12 : 8
-        Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+        Behavior on height { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
         Rectangle {
             width: parent.height + (parent.width - parent.height) * s.shown
             height: parent.height; radius: height / 2; color: s.cfg.color1
             opacity: s.active ? 1 : 0.4
-            Behavior on opacity { NumberAnimation { duration: 350 } }
+            Behavior on opacity { NumberAnimation { duration: 350 * Load.k } }
         }
     }
     Rectangle {
         property real d: area.pressed ? 22 : area.containsMouse ? 18 : 0
-        Behavior on d { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on d { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
         visible: d > 1; width: d; height: d; radius: d / 2; color: s.cfg.color1
         x: rail.height / 2 + (s.width - rail.height) * s.shown - d / 2; anchors.verticalCenter: parent.verticalCenter
         Rectangle { anchors.centerIn: parent; width: parent.d * 0.4; height: width; radius: width / 2; color: Theme.bg }

@@ -72,8 +72,8 @@ Item {
     }
     ParallelAnimation {
         id: intro
-        NumberAnimation { target: left; property: "x"; from: -50; to: 0; duration: m.cfg.animationMs; easing.type: Easing.OutBack }
-        NumberAnimation { target: right; property: "x"; from: 372; to: 322; duration: m.cfg.animationMs; easing.type: Easing.OutBack }
+        NumberAnimation { target: left; property: "x"; from: -50; to: 0; duration: m.cfg.animationMs * Load.k; easing.type: Load.back }
+        NumberAnimation { target: right; property: "x"; from: 372; to: 322; duration: m.cfg.animationMs * Load.k; easing.type: Load.back }
         NumberAnimation { target: m; property: "opacity"; from: 0; to: 1; duration: 300 }
     }
 
@@ -146,8 +146,8 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter; y: 40; width: 220; height: 220
             radius: m.powered ? 110 : 40
             color: m.powered ? m.cfg.color1 : Theme.fade(0.08)
-            Behavior on radius { NumberAnimation { duration: 450; easing.type: Easing.OutBack } }
-            Behavior on color { ColorAnimation { duration: 300 } }
+            Behavior on radius { NumberAnimation { duration: 450 * Load.k; easing.type: Load.back } }
+            Behavior on color { ColorAnimation { duration: 300 * Load.k } }
             Icon { anchors.centerIn: parent; width: 96; height: 96; name: m.wifi ? "net" : "bt"; tint: m.powered ? Theme.bg : Theme.text }
             MouseArea { anchors.fill: parent; onClicked: { Sfx.pick(); m.power() } }
         }
@@ -185,8 +185,8 @@ Item {
                 readonly property bool on: modelData.connected
                 width: ListView.view.width; height: 48; radius: on ? 15 : 24
                 color: on ? m.cfg.color1 : Theme.fade(rm.containsMouse ? 0.14 : 0.06)
-                Behavior on radius { NumberAnimation { duration: 250 } }
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on radius { NumberAnimation { duration: 250 * Load.k } }
+                Behavior on color { ColorAnimation { duration: 200 * Load.k } }
                 T { x: 18; width: parent.width - 180; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.name; color: row.on ? Theme.bg : Theme.text }
                 T {
                     anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter

@@ -28,8 +28,8 @@ Rectangle {
                 readonly property bool used: Hyprland.workspaces.values.some(w => w.id === n && w.toplevels.values.length > 0)
                 width: 113; height: 62; radius: 18
                 color: on ? p.cfg.color1 : cm.containsMouse ? Theme.fade(0.15) : Theme.fade(0.07)
-                Behavior on color { ColorAnimation { duration: 160 } }
-                scale: cm.pressed ? 0.93 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                scale: cm.pressed ? 0.93 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
                 T { anchors.horizontalCenter: parent.horizontalCenter; y: 9; text: cell.n; color: cell.on ? Theme.bg : Theme.text; font { pixelSize: 19; bold: true } }
                 T { anchors.horizontalCenter: parent.horizontalCenter; y: 37; font.pixelSize: 11; color: cell.on ? Theme.bg : Theme.text; opacity: cell.on ? 0.85 : 0.5
                     text: cell.on ? L.t("тут ШІ") : cell.here ? L.t("ти тут") : cell.used ? L.t("є вікна") : L.t("вільний") }

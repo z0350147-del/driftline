@@ -100,7 +100,7 @@ Item {
     }
     Rectangle {
         x: parent.width - 50; y: 14; width: 34; height: 34; radius: 17; color: v.smiles ? v.cfg.accent : Theme.fade(sb.containsMouse ? 0.16 : 0.07)
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
         Icon { anchors.centerIn: parent; width: 20; height: 20; name: "smile"; tint: v.smiles ? Theme.bg : Theme.text }
         MouseArea { id: sb; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (input.text.startsWith(":")) { input.text = ""; v.emoji = false } else v.emoji = !v.emoji; input.forceActiveFocus() } }
     }
@@ -131,7 +131,7 @@ Item {
             readonly property bool grid: list.grid
             width: list.cellWidth; height: list.cellHeight
             NumberAnimation on opacity { from: 0; to: 1; duration: v.query ? 0 : 220 + Math.min(app.index, 12) * 30 }
-            NumberAnimation on scale { from: v.query ? 1 : 0.6; to: 1; duration: 250 + Math.min(app.index, 12) * 30; easing.type: Easing.OutBack }
+            NumberAnimation on scale { from: v.query ? 1 : 0.6; to: 1; duration: 250 + Math.min(app.index, 12) * 30; easing.type: Load.back }
             IconImage {
                 visible: !app.modelData.glyph
                 x: app.grid ? (parent.width - width) / 2 : 10; y: app.grid ? 12 : 8

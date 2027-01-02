@@ -48,7 +48,7 @@ Item {
             Item { id: pt; required property int index; anchors.centerIn: parent; rotation: index * 30
                 readonly property real part: Math.max(0, Math.min(1, fl.full - index))
                 Rectangle { x: -21; y: -115; width: 42; height: 74; radius: 21; color: Qt.hsla(v.hue, Math.min(0.3, v.sat), 0.34, 1); antialiasing: true }
-                Rectangle { x: -21; y: -115; width: 42; height: 74; radius: 21; antialiasing: true; color: v.s.ram > 0.9 ? "#ff8a80" : pt.index % 2 ? v.main : v.side; opacity: pt.part; Behavior on opacity { NumberAnimation { duration: 500 } } } } }
+                Rectangle { x: -21; y: -115; width: 42; height: 74; radius: 21; antialiasing: true; color: v.s.ram > 0.9 ? "#ff8a80" : pt.index % 2 ? v.main : v.side; opacity: pt.part; Behavior on opacity { NumberAnimation { duration: 500 * Load.k } } } } }
         Rectangle { anchors.centerIn: parent; width: 122; height: 122; radius: 61; color: v.deep }
         Big { anchors.horizontalCenter: parent.horizontalCenter; y: 80; color: v.pale; text: Math.round(v.s.ram * 100) + "%"; font.pixelSize: 34 }
         T { anchors.horizontalCenter: parent.horizontalCenter; y: 126; color: v.pale; opacity: 0.75; text: v.s.ramText; font.pixelSize: 14 }
@@ -58,7 +58,7 @@ Item {
         Repeater { model: [["cpu", 9, 0.08, v.main], ["gpu", 5, 0.1, v.pale], ["temp", 16, 0.04, v.side]]
             Item { id: one; required property var modelData; width: 140; height: 160
                 readonly property real val: Math.min(1, v.h.value(modelData[0]))
-                WgBlob { anchors.centerIn: parent; width: 138; height: 138; petals: one.modelData[1]; depth: one.modelData[2]; fill: one.val > 0.9 ? "#ff8a80" : one.modelData[3]; scale: 0.74 + 0.26 * one.val; Behavior on scale { NumberAnimation { duration: 700; easing.type: Easing.OutBack } } }
+                WgBlob { anchors.centerIn: parent; width: 138; height: 138; petals: one.modelData[1]; depth: one.modelData[2]; fill: one.val > 0.9 ? "#ff8a80" : one.modelData[3]; scale: 0.74 + 0.26 * one.val; Behavior on scale { NumberAnimation { duration: 700 * Load.k; easing.type: Load.back } } }
                 Big { anchors.horizontalCenter: parent.horizontalCenter; y: 52; text: v.h.label(one.modelData[0]); font.pixelSize: 25 }
                 T { anchors.horizontalCenter: parent.horizontalCenter; y: 86; width: 88; horizontalAlignment: Text.AlignHCenter; color: v.deep; opacity: 0.75; text: one.modelData[0] === "temp" ? L.t("Нагрів") : WidgetKit.type(one.modelData[0]).name; font.pixelSize: 11 } } }
     } }

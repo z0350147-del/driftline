@@ -25,9 +25,9 @@ Item {
     Rectangle {
         id: side
         property real k: e.open && !e.away ? 1 : 0
-        Behavior on k { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+        Behavior on k { NumberAnimation { duration: 420 * Load.k; easing.type: Easing.OutCubic } }
         x: -width + (width + 16) * k; y: Math.max(16, (parent.height - height) / 2); visible: k > 0.01; opacity: e.parts.moving ? 0.12 : 1
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
         width: 250; height: col.height + 28; radius: 28; color: "#000000"; border { width: 1; color: "#26ffffff" }
         MouseArea { anchors.fill: parent; onWheel: {} }
         Column {

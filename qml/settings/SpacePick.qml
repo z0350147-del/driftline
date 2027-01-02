@@ -64,8 +64,8 @@ Item {
                 color: Theme.fade(tm.containsMouse ? 0.12 : 0.05)
                 border { width: sel ? 2 : 0; color: p.cfg.color1 }
                 scale: tm.pressed ? 0.95 : 1
-                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on scale { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                 SpaceShow { x: 8; y: 8; width: 132; height: 74; cfg: p.cfg; anim: Spaces.clean(tile.modelData); run: tm.containsMouse }
                 T { x: 6; y: 89; width: 136; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9; text: p.names[tile.modelData.preset]; font.pixelSize: 11; font.bold: tile.sel }
                 MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); p.split = false; p.set(tile.modelData) } }
@@ -187,8 +187,8 @@ Item {
             Rectangle {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 width: 46; height: 26; radius: 13; color: p.twin ? p.cfg.color1 : Theme.fade(0.16)
-                Behavior on color { ColorAnimation { duration: 220 } }
-                Rectangle { y: 3; x: p.twin ? 23 : 3; width: 20; height: 20; radius: 10; color: p.twin ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } }
+                Behavior on color { ColorAnimation { duration: 220 * Load.k } }
+                Rectangle { y: 3; x: p.twin ? 23 : 3; width: 20; height: 20; radius: 10; color: p.twin ? Theme.bg : Theme.text; Behavior on x { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } } }
                 MouseArea {
                     anchors.fill: parent; anchors.margins: -6
                     onClicked: {

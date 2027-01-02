@@ -105,8 +105,8 @@ Row {
                     color: parent.today ? cal.cfg.color1 : Theme.fade(dm.containsMouse ? 0.12 : 0)
                     border { width: parent.sel && !parent.today ? 2 : 0; color: cal.cfg.color1 }
                     scale: dm.pressed ? 0.85 : 1
-                    Behavior on color { ColorAnimation { duration: 180 } }
-                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+                    Behavior on scale { NumberAnimation { duration: 160 * Load.k; easing.type: Load.back } }
                 }
                 T { anchors.centerIn: parent; text: parent.day.getDate(); color: parent.today ? Theme.bg : cal.cfg.weekends && parent.index % 7 > 4 ? cal.cfg.color1 : Theme.text; opacity: parent.day.getMonth() === cal.first.getMonth() ? 1 : 0.3 }
                 Rectangle {

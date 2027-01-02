@@ -23,9 +23,9 @@ Item {
         height: 34; radius: on ? 11 : 17
         color: on ? ep.cfg.color1 : a.containsMouse ? Theme.fade(0.16) : Theme.fade(0.07)
         scale: a.pressed ? 0.92 : 1
-        Behavior on radius { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 200 } }
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+        Behavior on radius { NumberAnimation { duration: 250 * Load.k; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: 200 * Load.k } }
+        Behavior on scale { NumberAnimation { duration: 160 * Load.k; easing.type: Load.back } }
         T { anchors.centerIn: parent; text: btn.label; color: btn.on ? Theme.bg : Theme.text }
         MouseArea { id: a; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); btn.clicked() } }
     }
@@ -98,14 +98,14 @@ Item {
                     x: -width / 2; width: band.hot ? 20 : 13; height: width; radius: width / 2
                     y: graph.py(band.value) - height / 2
                     color: ep.cfg.color1; border { width: 3; color: Theme.bg }
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                    Behavior on y { enabled: graph.active < 0; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
+                    Behavior on y { enabled: graph.active < 0; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
                 }
                 T {
                     x: -width / 2; y: Math.max(4, graph.py(band.value) - 30)
                     text: (band.value > 0 ? "+" : "") + band.value.toFixed(1); font { pixelSize: 11; bold: true }
                     opacity: band.hot ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { NumberAnimation { duration: 150 * Load.k } }
                 }
                 T { x: -width / 2; y: graph.height - 22; text: ep.labels[band.index]; font.pixelSize: 11; opacity: band.hot ? 1 : 0.5 }
             }

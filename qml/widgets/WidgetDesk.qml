@@ -116,7 +116,7 @@ PanelWindow {
             else if (ev.key === Qt.Key_Down) editor.nudge(0, step)
             else ev.accepted = false
         }
-        Rectangle { anchors.fill: parent; color: "#000000"; opacity: w.edit ? 0.45 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 260 } } }
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: w.edit ? 0.45 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 260 * Load.k } } }
         // замок: його шпалера, а поверх справжні частини, які можна рухати
         Item {
             anchors.fill: parent; visible: w.edit && w.lock
@@ -145,7 +145,7 @@ PanelWindow {
             visible: !(w.edit && w.lock && w.scene === 1)
             onSelChanged: { if (sel) parts.sel = ""; keys.forceActiveFocus() }
         }
-        ShotMaker { cfg: w.cfg; s: w.s; h: w.h; may: !w.edit && !Load.heavy && !w.s.booting && !w.s.locked && !Screens.covered }
+        ShotMaker { cfg: w.cfg; s: w.s; h: w.h; may: !w.edit && !Load.tight && !w.s.booting && !w.s.locked && !Screens.covered }
         LockBar { id: lockBar; anchors.fill: parent; cfg: w.cfg; parts: parts; open: w.edit && w.lock && !editor.hidden; away: editor.west; onScenePicked: n => { board.sel = ""; editor.adding = false; w.scene = n } onLeave: keys.forceActiveFocus() }
         WidgetEditor {
             id: editor

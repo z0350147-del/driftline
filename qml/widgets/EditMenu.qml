@@ -9,7 +9,7 @@ Rectangle {
     property bool open: false
     signal picked(string what)
     property real k: open ? 1 : 0
-    Behavior on k { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on k { NumberAnimation { duration: 220 * Load.k; easing.type: Easing.OutCubic } }
     visible: k > 0.01; opacity: k; transform: Translate { y: -10 * (1 - m.k) }
     width: 280; height: col.height + 16; radius: 24; color: "#000000"; border { width: 1; color: "#26ffffff" }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: {} }

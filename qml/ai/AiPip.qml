@@ -177,8 +177,8 @@ PanelWindow {
                 visible: !!w.ai?.ws && !!w.mon
                 x: visible && w.mon ? (w.ai.x - w.mon.x) * view.width / w.deskW : 0
                 y: visible && w.mon ? (w.ai.y - w.mon.y) * view.height / w.deskH : 0
-                Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 280 * Load.k; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 280 * Load.k; easing.type: Easing.OutCubic } }
             }
         }
 

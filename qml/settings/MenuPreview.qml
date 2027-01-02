@@ -33,7 +33,7 @@ ClippingRectangle {
         x: 12 + (parent.width - width - 24) * at; y: 8; width: 644; clip: true
         height: 12 + 34 + (p.tabs.length > 1 ? 34 : 0) + 8 + (p.tab === 0 ? p.main : 138) + 12
         radius: Math.min(p.cfg.radius * 0.7, 30); color: Theme.skin(p.cfg.islandColor, p.cfg.color1)
-        Behavior on at { NumberAnimation { duration: 500; easing.type: Easing.OutBack } }
+        Behavior on at { NumberAnimation { duration: 500 * Load.k; easing.type: Load.back } }
         Behavior on height { Glide {} }
 
         // ── верх ──
@@ -58,7 +58,7 @@ ClippingRectangle {
                     readonly property int spot: p.tabs.indexOf(modelData)
                     readonly property bool now: p.tab === modelData
                     x: Math.max(0, spot) * p.tabW; width: p.tabW; height: 28; opacity: spot < 0 ? 0 : 1; visible: opacity > 0
-                    Behavior on x { enabled: cell.visible; Glide {} } Behavior on width { enabled: cell.visible; Glide {} } Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on x { enabled: cell.visible; Glide {} } Behavior on width { enabled: cell.visible; Glide {} } Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
                     T { x: 6; width: parent.width - 12; height: parent.height; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8
                         text: MenuKit.name(cell.modelData); font { pixelSize: 11; bold: cell.now } opacity: cell.now ? 1 : 0.6 }
                     MouseArea { anchors.fill: parent; enabled: cell.spot >= 0; cursorShape: Qt.PointingHandCursor; onClicked: { if (!cell.now) Sfx.pick(); p.tab = cell.modelData } }
@@ -70,7 +70,7 @@ ClippingRectangle {
         Item {
             id: home
             x: 12; y: p.tabs.length > 1 ? 88 : 54; width: 620; height: 138
-            opacity: p.tab === 0 ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 200 } } Behavior on y { Glide {} }
+            opacity: p.tab === 0 ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } Behavior on y { Glide {} }
             readonly property int lead: p.has("controls") ? p.has("media") ? 142 : 396 : 0
             Tile {
                 width: p.has("media") ? 134 : 388; height: 86; Behavior on width { Glide {} } opacity: p.has("controls") ? 1 : 0; Behavior on opacity { Glide {} }
@@ -108,7 +108,7 @@ ClippingRectangle {
 
         // ── решта вкладок ──
         Tile {
-            x: 12; y: home.y; width: 620; height: 138; opacity: p.tab === 0 ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 200 } }
+            x: 12; y: home.y; width: 620; height: 138; opacity: p.tab === 0 ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } }
             Column {
                 anchors.centerIn: parent; spacing: 8
                 Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 40; name: MenuKit.icons[p.tab] ?? "menu"; tint: p.cfg.color1 }

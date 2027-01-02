@@ -39,7 +39,7 @@ Rectangle {
     ParallelAnimation {
         id: hop
         NumberAnimation { target: c; property: "opacity"; from: 0; to: 1; duration: 180 }
-        NumberAnimation { target: lift; property: "y"; from: 18; to: 0; duration: 320; easing.type: Easing.OutBack }
+        NumberAnimation { target: lift; property: "y"; from: 18; to: 0; duration: 320; easing.type: Load.back }
     }
     Icon { x: 16; y: 14; width: 18; height: 18; name: c.about[0]; tint: c.cfg.color1 }
     T { id: head; x: 42; y: 14; text: c.about[1]; font.bold: true }

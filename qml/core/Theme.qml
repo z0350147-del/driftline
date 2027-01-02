@@ -8,9 +8,10 @@ Singleton {
     // світла тема: острів, меню й сповіщення світлі, бо текст темний
     readonly property bool light: bg.hslLightness > 0.5
     function alt(dark, bright) { return light ? bright : dark }
+    property real glass: 0.28       // наскільки прозорий скляний острів
     function skin(kind, accent) {
-        if (light) return kind === "theme" ? Qt.tint(bg, Qt.alpha(accent, 0.2)) : kind === "glass" ? Qt.alpha(bg, 0.72) : bg
-        return kind === "theme" ? Qt.darker(accent, 4.5) : kind === "glass" ? "#b8000000" : "#000000"
+        if (light) return kind === "theme" ? Qt.tint(bg, Qt.alpha(accent, 0.2)) : kind === "glass" ? Qt.alpha(bg, 1 - glass) : bg
+        return kind === "theme" ? Qt.darker(accent, 4.5) : kind === "glass" ? Qt.rgba(0, 0, 0, 1 - glass) : "#000000"
     }
     // спільні відступи, радіуси, тривалості (трей і док)
     // шрифт великих написів на віджетах (Unbounded, OFL)

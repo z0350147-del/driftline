@@ -24,7 +24,7 @@ Item {
             transform: Translate { y: (1 - ch.k) * w.size * 0.9 }
             SequentialAnimation on k {
                 PauseAnimation { duration: 250 + ch.index * 55 }
-                NumberAnimation { to: 1; duration: 620; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+                NumberAnimation { to: 1; duration: 620; easing.type: Load.back; easing.overshoot: 1.6 }
             }
         }
     }

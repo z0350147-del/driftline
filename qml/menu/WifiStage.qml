@@ -19,7 +19,7 @@ Item {
     property int page: 0
     property real clock: 0
     property real strength: active?.signal ?? 0
-    Behavior on strength { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+    Behavior on strength { NumberAnimation { duration: 700 * Load.k; easing.type: Easing.OutCubic } }
     FrameAnimation { running: w.visible; onTriggered: w.clock += frameTime }
     readonly property var tabs: [L.t("Мережі"), L.t("Швидкість"), L.t("Деталі"), "VPN"]
     readonly property int tabW: 390 / tabs.length
@@ -51,8 +51,8 @@ Item {
 
     ParallelAnimation {
         id: intro
-        NumberAnimation { target: left; property: "x"; from: -50; to: 0; duration: w.cfg.animationMs; easing.type: Easing.OutBack }
-        NumberAnimation { target: right; property: "x"; from: 372; to: 322; duration: w.cfg.animationMs; easing.type: Easing.OutBack }
+        NumberAnimation { target: left; property: "x"; from: -50; to: 0; duration: w.cfg.animationMs * Load.k; easing.type: Load.back }
+        NumberAnimation { target: right; property: "x"; from: 372; to: 322; duration: w.cfg.animationMs * Load.k; easing.type: Load.back }
         NumberAnimation { target: w; property: "opacity"; from: 0; to: 1; duration: 300 }
         NumberAnimation { target: w; property: "arrive"; from: 0; to: 1; duration: 750 }
     }
@@ -85,14 +85,14 @@ Item {
         property string icon
         property bool on: false
         property real turn: 0
-        Behavior on turn { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+        Behavior on turn { NumberAnimation { duration: 700 * Load.k; easing.type: Easing.OutCubic } }
         signal clicked()
         width: 40; height: 40; radius: on ? 16 : 20
         color: on ? w.cfg.color1 : h.containsMouse ? Theme.fade(0.18) : Theme.fade(0.08)
         scale: h.pressed ? 0.88 : h.containsMouse ? 1.08 : 1
-        Behavior on radius { NumberAnimation { duration: 250 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on radius { NumberAnimation { duration: 250 * Load.k } }
+        Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
+        Behavior on color { ColorAnimation { duration: 180 * Load.k } }
         Icon { anchors.centerIn: parent; rotation: rb.turn; name: rb.icon; tint: rb.on ? Theme.bg : Theme.text }
         MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); rb.clicked() } }
     }
@@ -152,7 +152,7 @@ Item {
                 anchors.fill: parent
                 readonly property bool on: w.busy || (w.cable ? w.linked : !!w.active)
                 opacity: on ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 500 } }
+                Behavior on opacity { NumberAnimation { duration: 500 * Load.k } }
                 Repeater {
                     model: 3
                     Rectangle {
@@ -180,9 +180,9 @@ Item {
                     NumberAnimation { target: core; property: "pop"; to: 1; duration: 520; easing.type: Easing.OutElastic }
                 }
                 color: w.wrong !== "" ? "#ff5d6c" : (w.cable ? w.linked : w.active) ? w.cfg.color1 : Theme.fade(0.1)
-                Behavior on color { ColorAnimation { duration: 300 } }
+                Behavior on color { ColorAnimation { duration: 300 * Load.k } }
                 scale: celebrate.running ? 1.06 : cm.containsMouse ? 1.04 : w.active || (w.cable && w.linked) ? 1 : 0.94
-                Behavior on scale { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } }
                 Arcs { live: sonar.on; visible: !w.cable; anchors.centerIn: parent; u: 3.6; level: w.active?.signal ?? 100; tint: w.active || w.wrong !== "" ? Theme.bg : Theme.text }
                 Icon { visible: w.cable; anchors.centerIn: parent; anchors.verticalCenterOffset: 4 * Math.sin(w.clock * 2); width: 88; height: 88; name: "net"; tint: w.linked ? Theme.bg : Theme.text }
                 MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: { bounce.restart(); celebrate.restart() } }
@@ -196,7 +196,7 @@ Item {
             ParallelAnimation {
                 id: rise
                 NumberAnimation { target: title; property: "opacity"; from: 0; to: 1; duration: 320 }
-                NumberAnimation { target: lift; property: "y"; from: 14; to: 0; duration: 420; easing.type: Easing.OutBack }
+                NumberAnimation { target: lift; property: "y"; from: 14; to: 0; duration: 420; easing.type: Load.back }
             }
             text: w.cable ? L.t("Кабель") : w.active ? w.active.name : "Wi-Fi"; font { pixelSize: 17; bold: true } }
         T { x: 16; y: 328; width: 278; horizontalAlignment: Text.AlignHCenter; opacity: 0.65; color: w.wrong !== "" ? "#ff8b96" : Theme.text
@@ -220,7 +220,7 @@ Item {
             width: 396; height: 40; radius: 20; color: Theme.fade(0.06)
             Rectangle {
                 x: 3 + w.page * w.tabW; y: 3; width: w.tabW; height: 34; radius: 17; color: w.cfg.color1
-                Behavior on x { NumberAnimation { duration: w.cfg.animationMs; easing.type: Easing.OutBack } }
+                Behavior on x { NumberAnimation { duration: w.cfg.animationMs * Load.k; easing.type: Load.back } }
             }
             Repeater {
                 model: w.tabs
@@ -248,9 +248,9 @@ Item {
             enabled: w.page === 0
             transform: Translate {
                 x: (0 - w.page) * 40
-                Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } }
             }
-            Behavior on opacity { NumberAnimation { duration: 220 } }
+            Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
         T { anchors.centerIn: parent; visible: w.cable; opacity: 0.6; horizontalAlignment: Text.AlignHCenter; text: L.t("На цьому ПК немає Wi-Fi адаптера.") }
         ListView {
             visible: !w.cable
@@ -273,8 +273,8 @@ Item {
                 opacity: k
                 transform: Translate { x: (1 - row.k) * 60 }
                 scale: 1 - 0.025 * Math.min(1, hold * 4)
-                Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on height { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
+                Behavior on color { ColorAnimation { duration: 180 * Load.k } }
 
                 NumberAnimation on phase { from: 0; to: 6.2832; duration: 900; loops: Animation.Infinite; running: row.hold > 0 }
                 onHoldChanged: water.requestPaint()
@@ -312,12 +312,12 @@ Item {
                     onCanceled: { fill.stop(); drain.restart() }
                 }
 
-                Arcs { x: 18; y: 15; live: row.on || rm.containsMouse; scale: rm.containsMouse ? 1.18 : 1; Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                Arcs { x: 18; y: 15; live: row.on || rm.containsMouse; scale: rm.containsMouse ? 1.18 : 1; Behavior on scale { NumberAnimation { duration: 250 * Load.k; easing.type: Load.back } }
                     level: row.modelData.signal; tint: row.hold > 0.55 ? Theme.bg : row.on ? w.cfg.color1 : Theme.text }
                 T { x: 62; y: 11; width: 380; text: row.modelData.name; font { pixelSize: 14; bold: true } color: row.hold > 0.6 ? Theme.bg : Theme.text }
                 T { x: 62; y: 32; font.pixelSize: 11; color: row.hold > 0.3 ? Theme.bg : Theme.text; opacity: row.hold > 0.3 ? 1 : 0.55
                     text: row.hold > 0 ? L.t("Тримай…") : row.on ? L.t("Під’єднано · затисни, щоб відключити") : row.modelData.secure ? L.t("З паролем") : L.t("Відкрита") }
-                Icon { anchors.right: parent.right; anchors.rightMargin: 18; y: 19; visible: row.modelData.secure; rotation: rm.containsMouse ? -12 : 0; Behavior on rotation { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+                Icon { anchors.right: parent.right; anchors.rightMargin: 18; y: 19; visible: row.modelData.secure; rotation: rm.containsMouse ? -12 : 0; Behavior on rotation { NumberAnimation { duration: 300 * Load.k; easing.type: Load.back } }
                     name: "lock"; tint: row.hold > 0.55 ? Theme.bg : row.on ? w.cfg.color1 : Theme.fade(0.6) }
 
                 Rectangle {
@@ -344,8 +344,8 @@ Item {
             y: 52; width: 558; height: 388
             cfg: w.cfg; vpn: w.stage.vpn; shown: w.visible && w.page === 3
             opacity: w.page === 3 ? 1 : 0; visible: opacity > 0; enabled: w.page === 3
-            transform: Translate { x: (3 - w.page) * 40; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } }
-            Behavior on opacity { NumberAnimation { duration: 220 } }
+            transform: Translate { x: (3 - w.page) * 40; Behavior on x { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } } }
+            Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
         }
         Item {
             y: 52; width: 558; height: 388; clip: true
@@ -354,9 +354,9 @@ Item {
             enabled: w.page === 1
             transform: Translate {
                 x: (1 - w.page) * 40
-                Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } }
             }
-            Behavior on opacity { NumberAnimation { duration: 220 } }
+            Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
             Row {
                 spacing: 8
                 Repeater {
@@ -368,7 +368,7 @@ Item {
                         T { x: 18; y: 16; text: big.modelData[0]; opacity: 0.6 }
                         T { x: 18; y: 42
                             property real v: w.stage[big.modelData[1]]
-                            Behavior on v { NumberAnimation { duration: 800; easing.type: Easing.OutCubic } }
+                            Behavior on v { NumberAnimation { duration: 800 * Load.k; easing.type: Easing.OutCubic } }
                             text: w.stage.rate(v); font { pixelSize: 34; bold: true } color: w.cfg.color1 }
                     }
                 }
@@ -388,7 +388,7 @@ Item {
                         height: 5 + 195 * w.stage.hist[index] / w.peak * grow + 3 * Math.max(0, Math.sin(w.clock * 4 - index * 0.25))
                         y: 252 - height
                         color: w.cfg.color1; opacity: 0.35 + 0.65 * index / 59
-                        Behavior on height { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: 600 * Load.k; easing.type: Easing.OutCubic } }
                     }
                 }
             }
@@ -401,9 +401,9 @@ Item {
             enabled: w.page === 2
             transform: Translate {
                 x: (2 - w.page) * 40
-                Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } }
             }
-            Behavior on opacity { NumberAnimation { duration: 220 } }
+            Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
             Grid {
                 columns: 2; spacing: 8
                 Repeater {
@@ -419,12 +419,12 @@ Item {
                         Behavior on opacity { NumberAnimation { duration: 200 + index * 60 } }
                         transform: Translate {
                             y: w.page === 2 ? 0 : 24
-                            Behavior on y { NumberAnimation { duration: 260 + info.index * 55; easing.type: Easing.OutBack } }
+                            Behavior on y { NumberAnimation { duration: 260 + info.index * 55; easing.type: Load.back } }
                         }
                         color: Theme.fade(im.containsMouse ? 0.12 : 0.06)
                         scale: im.pressed ? 0.95 : 1
-                        Behavior on color { ColorAnimation { duration: 180 } }
-                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                        Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+                        Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
                         T { x: 18; y: 18; text: info.modelData[0]; opacity: 0.6; font.pixelSize: 12 }
                         T { x: 18; y: 44; width: 240; text: info.modelData[1] || L.t("немає"); font { pixelSize: 19; bold: true } }
                         MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; onClicked: Quickshell.execDetached(["wl-copy", info.modelData[1]]) }

@@ -13,7 +13,7 @@ Rectangle {
     signal act(string what)
     readonly property size pic: Qt.size(284, Math.max(70, Math.min(190, (d?.h ?? 100) * 284 / Math.max(1, d?.w ?? 100))))
     width: 300; height: pic.height + 68; radius: 26; color: "#f2000000"; border { width: 1; color: "#26ffffff" }
-    transform: Translate { x: c.open ? 0 : 340; Behavior on x { NumberAnimation { duration: 420; easing.type: c.open ? Easing.OutBack : Easing.InCubic } } }
+    transform: Translate { x: c.open ? 0 : 340; Behavior on x { NumberAnimation { duration: 420 * Load.k; easing.type: c.open ? Easing.OutBack : Easing.InCubic } } }
     HoverHandler { id: hh }
     property real rest: 1
     onDChanged: rest = 1
@@ -21,7 +21,7 @@ Rectangle {
     function again() { rest = 1; life.restart() }
     ClippingRectangle {
         x: 8; y: 8; width: c.pic.width; height: c.pic.height; radius: 18; color: "#1c1c1e"
-        Image { anchors.fill: parent; cache: false; asynchronous: false; fillMode: Image.PreserveAspectCrop; sourceSize.width: 600; source: c.d?.thumb ? "file://" + c.d.thumb + "?" + c.d.at : ""; scale: pm.containsMouse ? 1.05 : 1; Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } }
+        Image { anchors.fill: parent; cache: false; asynchronous: false; fillMode: Image.PreserveAspectCrop; sourceSize.width: 600; source: c.d?.thumb ? "file://" + c.d.thumb + "?" + c.d.at : ""; scale: pm.containsMouse ? 1.05 : 1; Behavior on scale { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } } }
         Rectangle { visible: !!c.d?.video; anchors.centerIn: parent; width: 54; height: 54; radius: 27; color: "#b3000000"; Icon { anchors.centerIn: parent; width: 26; height: 26; name: "play"; tint: "#ffffff" } }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; enabled: c.saved; cursorShape: Qt.PointingHandCursor; onClicked: c.act("open") }
     }

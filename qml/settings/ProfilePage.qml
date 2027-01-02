@@ -64,7 +64,7 @@ Item {
                 required property var modelData
                 width: 400; height: 52; radius: 18; color: Theme.fade(field.activeFocus ? 0.12 : 0.06)
                 border { width: field.activeFocus ? 2 : 0; color: pg.cfg.color1 }
-                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
                 T { x: 18; anchors.verticalCenter: parent.verticalCenter; text: line.modelData[1]; opacity: 0.55 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: field.forceActiveFocus() }
                 TextInput {
@@ -115,7 +115,7 @@ Item {
             ClippingRectangle {
                 anchors.centerIn: parent; width: 88; height: 88; radius: 44; color: "transparent"
                 scale: am.pressed ? 0.9 : am.containsMouse || ava.chosen ? 1.06 : 1
-                Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 250 * Load.k; easing.type: Load.back } }
                 Thumb { visible: !ava.fileIsDir; anchors.fill: parent; path: ava.fileIsDir ? "" : ava.filePath }
                 Rectangle { visible: ava.fileIsDir; anchors.fill: parent; color: Qt.alpha(pg.cfg.color1, 0.18)
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 20; width: 26; height: 26; name: "folder"; tint: pg.cfg.color1 }

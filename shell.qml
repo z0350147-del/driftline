@@ -124,6 +124,7 @@ ShellRoot {
 
     property string net: "…"
     property string layout: "?"
+    readonly property bool siteThere: Shared.there     // стежимо від запуску: сайт могли відкрити й не з налаштувань
     property real cpu: 0
     property real gpu: 0
     property bool gpuOn: true        // false: карта не каже, наскільки зайнята
@@ -157,8 +158,11 @@ ShellRoot {
     Lyrics { id: lyricsKit; p: root.player }
     property var levels: []
     Process {
-        running: !!root.player?.isPlaying && !root.covered && (!Load.heavy || root.open)
-        command: ["cava", "-p", Quickshell.shellPath("assets/cava.conf")]
+        id: viz
+        running: !!root.player?.isPlaying && !root.covered && (!Load.busy && !Game.mute || root.open) && rate === Load.level
+        command: ["cava", "-p", Quickshell.shellPath("assets/cava" + ({ low: "-low", high: "-high" }[rate] ?? "") + ".conf")]
+        property string rate: Load.level
+        property Timer swap: Timer { interval: 200; running: viz.rate !== Load.level; onTriggered: viz.rate = Load.level }
         stdout: SplitParser { onRead: line => root.levels = line.split(";").map(Number) }
         onRunningChanged: if (!running) root.levels = []
     }
@@ -216,8 +220,13 @@ ShellRoot {
         else if (key === "_run") { prefs.open = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call"].concat(value.split(" "))) }
         else if (key === "_away") prefs.open = false
         else if (key === "_nyStop") Party.stop()
+        else if (key === "_game") Game.hand = !Game.hand
         else if (key === "_aiMay") { Ai.forgetMay(); Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("ШІ знову питатиме"), L.t("Дозволи в усіх розмовах скинуто")]) }
-        else if (key === "_link") { prefs.open = false; aiSide = ""; Screens.run(["xdg-open", value]) }
+        else if (key === "_site") {     // true: людина натиснула кнопку, false: лише зайшла на вкладку
+            if (Shared.tab) { if (value) { prefs.beside = true; aiSide = ""; Wm.focus(Shared.tab) } }
+            else if (value || !Shared.there) { Shared.visit(); save("_link", Shared.site) }
+        }
+        else if (key === "_link") { if (prefs.open) prefs.beside = true; aiSide = ""; Screens.run(["xdg-open", value]) }
         else if (key === "_testNote") Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Тестове сповіщення"), L.t("Усе працює: ось так це виглядає")])
         else if (key === "_lockNow") { prefs.open = false; locker.lock() }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
@@ -282,6 +291,8 @@ ShellRoot {
     }
     Binding { target: Theme; property: "text"; value: cfg.textColor }
     Binding { target: Theme; property: "pick"; value: cfg.face }
+    Binding { target: Theme; property: "glass"; value: cfg.islandFade }
+    Binding { target: Load; property: "at"; value: cfg.loadAt / 100 }
     // віконце стола ШІ: вимикають і хрестиком, і кнопкою у вікні ШІ, тож настройка йде в обидва боки
     Binding { target: Ai; property: "pip"; value: cfg.aiPip }
     Connections { target: Ai; function onPipChanged() { if (cfg.aiPip !== Ai.pip) root.save("aiPip", Ai.pip) } }
@@ -409,8 +420,29 @@ ShellRoot {
             property bool weekNumbers: false
             property bool weekends: true
             property bool weatherAnim: true
+            property string power: "mid"    // скільки рухів: low, mid, high
             property bool calmLoad: true
             property bool gameMode: true
+            property string gameWhen: "game"    // коли вмикається: game, full, any, hand
+            property var gameApps: []       // програми, які людина сама назвала іграми
+            property bool gameStill: true
+            property bool gameWins: true
+            property bool gameDesk: true
+            property bool gameWave: true
+            property bool gameBlur: false
+            property bool gameSpaces: true  // переходи між столами без анімації
+            property bool gameLayers: true  // меню й вікна панелі без анімації
+            property bool gameSounds: false // мовчать звуки панелі
+            property bool gameWalls: true   // шпалера сама не міняється
+            property bool gameCalls: false
+            property bool gameSum: true
+            property real gameFade: 0.3
+            property string gameSpot: "tl"
+            property int gameSize: 12
+            property string gameShow: "all"
+            property bool gameClock: false
+            property int loadAt: 75
+            property real islandFade: 0.28
             property bool gameQuiet: true
             property bool gameStats: false
             property var lookBefore: null   // свій вигляд до вигляду спільноти
@@ -617,7 +649,8 @@ ShellRoot {
     readonly property int statsInterval: root.booting ? 1000 : Game.on && cfg.gameStats ? 2000 : root.covered ? 8000 : root.locked ? 1000
         : Load.heavy && !root.open ? 1500 : root.open ? 250 : root.metricWidgets && !Screens.hidden ? 1000 : 2500
     Timer { interval: root.statsInterval; running: true; repeat: true; triggeredOnStart: true; onTriggered: stats.running = true }
-    Binding { target: Load; property: "on"; value: cfg.calmLoad }
+    Binding { target: Load; property: "on"; value: cfg.calmLoad && cfg.power === "mid" }
+    Binding { target: Load; property: "level"; value: ["low", "high"].indexOf(cfg.power) >= 0 ? cfg.power : "mid" }
     Binding { target: Game; property: "cfg"; value: root.theme }
     Binding { target: Calls; property: "cfg"; value: root.theme }
     Binding { target: Screens; property: "cfg"; value: root.theme }
@@ -626,6 +659,12 @@ ShellRoot {
     // після оновлення update.sh ще має побачити, що панель жива
     Binding { target: Screens; property: "may"; value: file.loaded && once.seen && !root.locked && !toolsKit.recording && !Updates.busy && !writer.running && !desk.edit }
     IpcHandler { target: "load"; function heavy(): bool { return Load.heavy } }
+    // вручну з клавіші: ігровий режим і скільки рухів
+    IpcHandler {
+        target: "game"
+        function toggle(): void { if (!cfg.gameMode) root.save("gameMode", true); Game.hand = !Game.hand; capsule.flash("tune", L.t("Ігровий режим"), L.t(Game.hand ? "увімкнено" : "вимкнено")) }
+        function on(): bool { return Game.on }
+    }
     Api { s: root; cfg: root.theme }
     Timer { interval: 1000; repeat: true; running: root.open && !!root.player?.isPlaying; onTriggered: root.player.positionChanged() }
 
@@ -692,7 +731,7 @@ ShellRoot {
         }
         // за краєм екрана чекає ще до сповіщення, щоб не блимнути на старому місці
         Timer { id: sunk; interval: 500; onTriggered: bar.lift = -110 }
-        SequentialAnimation { id: emerge; PauseAnimation { duration: bar.lift < 0 ? 60 : 0 } NumberAnimation { target: bar; property: "lift"; to: 0; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+        SequentialAnimation { id: emerge; PauseAnimation { duration: bar.lift < 0 ? 60 : 0 } NumberAnimation { target: bar; property: "lift"; to: 0; duration: 520; easing.type: Load.back; easing.overshoot: 1.2 } }
         SequentialAnimation {
             id: tuck
             PauseAnimation { duration: 700 }
@@ -706,7 +745,7 @@ ShellRoot {
             property real k: capsule.act && !root.open ? 1 : 0
             // чекає, поки острів стиснеться, і лише тоді м'яко виїжджає
             Behavior on k { SequentialAnimation {
-                PauseAnimation { duration: root.open ? 0 : cfg.animationMs * 0.75 }
+                PauseAnimation { duration: root.open ? 0 : cfg.animationMs * 0.75 * Load.k }
                 NumberAnimation { duration: root.open ? 140 : 620; easing.type: root.open ? Easing.OutCubic : Easing.OutBack; easing.overshoot: 1.3 }
             } }
             x: cfg.islandPos === "left" ? island.x + island.width - width - 12 + (width + 20) * k : island.x + 12 - (width + 20) * k
@@ -714,7 +753,7 @@ ShellRoot {
             width: stamp.width + 32
             opacity: Math.max(0, Math.min(1, k)); visible: opacity > 0
             scale: (0.6 + 0.4 * k) * (bubbleArea.pressed ? 0.92 : bubbleArea.containsMouse ? 1.07 : 1)
-            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
             MouseArea { id: bubbleArea; anchors.fill: parent; hoverEnabled: true; onClicked: { dash.tab = 1; root.open = true } }
             Column {
                 id: stamp
@@ -730,14 +769,14 @@ ShellRoot {
             readonly property bool aiWorking: Ai.busy && !Ai.asking && !root.open
             property real aiK: aiWorking ? 1 : 0
             readonly property int aiDeskRoom: Ai.space > 0 ? 36 : 0      // місце під значок стола ШІ
-            Behavior on aiK { NumberAnimation { duration: 360; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on aiK { NumberAnimation { duration: 360 * Load.k; easing.type: Load.back; easing.overshoot: 1.2 } }
             // "ковток", коли крапля повертається
             transform: [
                 Scale { id: belly; origin.x: island.width / 2; origin.y: 0 },
                 Translate { y: bar.lift },
                 Translate {
                     y: root.booting ? -110 : 0
-                    Behavior on y { SequentialAnimation { NumberAnimation { duration: root.booting ? 1 : 850; easing.type: Easing.OutBack; easing.overshoot: 1.5 } ScriptAction { script: if (!root.booting) gulp.restart() } } }
+                    Behavior on y { SequentialAnimation { NumberAnimation { duration: root.booting ? 1 : 850; easing.type: Load.back; easing.overshoot: 1.5 } ScriptAction { script: if (!root.booting) gulp.restart() } } }
                 }
             ]
             SequentialAnimation {
@@ -756,19 +795,19 @@ ShellRoot {
             Connections { target: dash; function onTabChanged() { island.forceActiveFocus(); if (dash.tab === 3) root.unread = 0 } }
             // 0 зліва, 0.5 центр, 1 справа; переїжджає плавно
             property real at: cfg.islandPos === "left" ? 0 : cfg.islandPos === "right" ? 1 : 0.5
-            Behavior on at { NumberAnimation { duration: 600; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
+            Behavior on at { NumberAnimation { duration: 600 * Load.k; easing.type: Load.back; easing.overshoot: 0.8 } }
             x: 12 + (parent.width - width - 24) * at
             y: 6
             width: root.open ? dash.implicitWidth + 28 : capsule.implicitWidth + 32 + (58 + aiDeskRoom) * aiK
             height: root.open ? dash.implicitHeight + 28 : capsule.height + 4
             radius: root.open ? 46 : Math.min(28, (capsule.height + 4) / 2)
-            Behavior on width { NumberAnimation { duration: cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: cfg.overshoot * 0.4 } }
-            Behavior on height { NumberAnimation { duration: cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: cfg.overshoot * 0.4 } }
-            Behavior on radius { NumberAnimation { duration: cfg.animationMs } }
+            Behavior on width { NumberAnimation { duration: cfg.animationMs * Load.k; easing.type: Load.back; easing.overshoot: cfg.overshoot * 0.4 } }
+            Behavior on height { NumberAnimation { duration: cfg.animationMs * Load.k; easing.type: Load.back; easing.overshoot: cfg.overshoot * 0.4 } }
+            Behavior on radius { NumberAnimation { duration: cfg.animationMs * Load.k } }
             color: root.skin
-            Behavior on color { ColorAnimation { duration: 300 } }
+            Behavior on color { ColorAnimation { duration: 300 * Load.k } }
             scale: !root.open && hover.hovered && !capsule.peek ? 1.04 : 1
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 260 * Load.k; easing.type: Load.back } }
 
             HoverHandler { id: hover; onHoveredChanged: { if (hovered) { closer.stop(); if (!Ai.hand) root.aiOpened = false } else closer.restart() } }
             Timer { id: closer; interval: 900; onTriggered: if (!dash.typing && !root.aiOpened && !root.aiOver) root.open = false }
@@ -826,7 +865,7 @@ ShellRoot {
                     opacity: root.open ? 0 : 1
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: root.open ? 60 : 220 } }
-                    Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+                    Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 360 * Load.k; easing.type: Easing.OutCubic } }
                 }
 
                 Item {
@@ -878,7 +917,7 @@ ShellRoot {
                     x: 14; y: 14
                     opacity: root.open ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 280 } }
+                    Behavior on opacity { NumberAnimation { duration: 280 * Load.k } }
                 }
             }
         }
@@ -912,7 +951,7 @@ ShellRoot {
     Settings { id: prefs; cfg: root.theme; onPicked: t => root.applyTheme(t); onChanged: (k, v) => root.save(k, v) }
     Wallpaper { id: wall; place: Screens.home; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme; wait: root.booting }
     Variants { model: Screens.others; Wallpaper { required property var modelData; place: modelData; quick: picker.landing; source: cfg.wallpaper; cfg: root.theme } }
-    Timer { interval: Math.max(1, cfg.wallEvery) * 60000; repeat: true; running: cfg.wallEvery > 0 && !root.locked && !cfg.nyBefore?.now; onTriggered: root.save("_wallRandom", true) }
+    Timer { interval: Math.max(1, cfg.wallEvery) * 60000; repeat: true; running: cfg.wallEvery > 0 && !root.locked && !(Game.on && cfg.gameWalls) && !cfg.nyBefore?.now; onTriggered: root.save("_wallRandom", true) }
     // мініатюри шпалер готуються заздалегідь, після запуску
     Timer { interval: 5000; running: true; onTriggered: Thumbs.warm(cfg.wallpaperDir || Thumbs.walls) }
     Picker { id: picker; cfg: root.theme; desk: wall.shown; onChanged: (k, v) => root.save(k, v) }
@@ -962,7 +1001,7 @@ ShellRoot {
             else desk.start(what === "lock", what === "edit" ? widget.id : "")
         }
     }
-    Notifications { id: toasts; solo: root.open; onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y + bar.lift, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || Game.quiet; onReceived: n => { if (Game.on) Game.missed++; root.received(n) } }
-    LazyLoader { active: Game.on && cfg.gameStats && !root.locked; GameHud { s: root } }
-    Connections { target: Game; function onLeft(n) { if (cfg.gameQuiet && !root.dnd) capsule.flash("bell", L.t("Поки тривала гра"), "+" + n) } }
+    Notifications { id: toasts; solo: root.open; onAbsorbed: gulp.restart(); cfg: root.settings; opts: root.theme; island: Qt.rect(island.x, island.y + bar.lift, island.width, island.height); islandRadius: island.radius; skin: root.skin; layout: root.layout; dnd: root.dnd || Game.quiet; calls: !root.dnd && (!Game.quiet || cfg.gameCalls); onReceived: n => { if (Game.on) Game.missed++; root.received(n) } }
+    LazyLoader { active: cfg.gameStats && (Game.on || SettingsKit.hud) && !root.locked; GameHud { s: root; cfg: root.theme } }
+    Connections { target: Game; function onLeft(n) { if (cfg.gameQuiet && cfg.gameSum && !root.dnd) capsule.flash("bell", L.t("Поки тривала гра"), "+" + n) } }
 }

@@ -26,14 +26,14 @@ ClippingRectangle {
 
         Rectangle {
             x: 10 + (parent.width - width - 20) * notif.at; y: 8; width: 110; height: 24; radius: 12; color: "#000000"
-            Behavior on x { NumberAnimation { duration: 500; easing.type: Easing.OutBack } }
+            Behavior on x { NumberAnimation { duration: 500 * Load.k; easing.type: Load.back } }
             W { anchors.centerIn: parent; text: "12:45"; font.bold: true }
         }
         // на острові: та сама "вода", що й у справжніх сповіщень
         readonly property real ix: 10 + (width - 130) * at
         property real flow: docked && shown && !quiet ? 1 : 0
         readonly property bool quiet: p.cfg.dnd === true
-        Behavior on flow { NumberAnimation { duration: 850; easing.type: Easing.InOutSine } }
+        Behavior on flow { NumberAnimation { duration: 850 * Load.k; easing.type: Easing.InOutSine } }
         readonly property real spread: { const q = Math.max(0, Math.min(1, (notif.flow - 0.3) / 0.7)) - 1; return 1 + 2.4 * q * q * q + 1.4 * q * q }
         readonly property rect dropRect: Qt.rect(ix + 55 - (70 + 200 * spread) / 2, 12 + 36 * notif.flow, 70 + 200 * spread, 20 + 36 * spread)
         Goo {
@@ -51,7 +51,7 @@ ClippingRectangle {
             x: notif.docked ? notif.dropRect.x : notif.pos === "left" ? (notif.shown ? 10 : -width - 10) : (notif.shown ? parent.width - width - 10 : parent.width + 10)
             y: notif.docked ? notif.dropRect.y : 8
             opacity: notif.quiet ? 0 : notif.docked ? Math.max(0, (notif.flow - 0.7) / 0.3) : 1
-            Behavior on x { enabled: !notif.docked; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: !notif.docked; NumberAnimation { duration: 420 * Load.k; easing.type: Easing.OutCubic } }
             Rectangle { x: 10; y: 10; width: 36; height: 36; radius: 18; color: p.cfg.color1; W { anchors.centerIn: parent; text: "D"; color: "#141019"; font.bold: true } }
             W { x: 56; y: 11; text: "Driftline"; font.bold: true }
             W { x: 56; y: 29; text: L.t("Ось так буде виглядати"); opacity: 0.7 }

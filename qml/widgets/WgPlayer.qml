@@ -36,7 +36,7 @@ Item {
     Item {
         visible: v.look === "card"; anchors.fill: parent
         Art { x: 14; y: 14; width: 122; height: 122; radius: v.on ? 26 : 16; scale: v.on ? 1 : 0.93
-            Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.OutBack } } Behavior on radius { NumberAnimation { duration: 450 } } }
+            Behavior on scale { NumberAnimation { duration: 450 * Load.k; easing.type: Load.back } } Behavior on radius { NumberAnimation { duration: 450 * Load.k } } }
         T { x: 154; y: 18; width: 208; text: v.title; maximumLineCount: 1; font { pixelSize: 17; bold: true } }
         T { x: 154; y: 44; width: 208; text: v.who; maximumLineCount: 1; opacity: 0.65 }
         WgBar { x: 154; y: 72; width: 208; height: 6; tint: v.accent; value: v.k; live: v.on && v.live }
@@ -45,7 +45,7 @@ Item {
     Item {
         visible: v.look === "wide"; anchors.fill: parent
         Art { x: 16; y: 16; width: 140; height: 140; radius: v.on ? 30 : 20; scale: v.on ? 1 : 0.93
-            Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.OutBack } } Behavior on radius { NumberAnimation { duration: 450 } } }
+            Behavior on scale { NumberAnimation { duration: 450 * Load.k; easing.type: Load.back } } Behavior on radius { NumberAnimation { duration: 450 * Load.k } } }
         T { x: 180; y: 24; width: 436; text: v.title; maximumLineCount: 1; font { family: Theme.display; pixelSize: 24; weight: 700 } }
         T { x: 180; y: 60; width: 436; text: v.who; maximumLineCount: 1; opacity: 0.7; font.pixelSize: 16 }
         Keys_ { x: 180; y: 104 }
@@ -61,7 +61,7 @@ Item {
             RotationAnimation on rotation { from: 0; to: 360; duration: 5000; loops: Animation.Infinite; running: v.live && v.visible; paused: running && (!v.on || Load.heavy) }
         }
         // голка опускається, коли грає
-        Rectangle { x: 184; y: 18; width: 5; height: 76; radius: 3; color: Theme.fade(0.7); transformOrigin: Item.Top; rotation: v.on ? 24 : 0; antialiasing: true; Behavior on rotation { NumberAnimation { duration: 700; easing.type: Easing.OutBack } } }
+        Rectangle { x: 184; y: 18; width: 5; height: 76; radius: 3; color: Theme.fade(0.7); transformOrigin: Item.Top; rotation: v.on ? 24 : 0; antialiasing: true; Behavior on rotation { NumberAnimation { duration: 700 * Load.k; easing.type: Load.back } } }
         T { x: 16; y: 176; width: 198; horizontalAlignment: Text.AlignHCenter; text: v.title; maximumLineCount: 1; font { pixelSize: 15; bold: true } }
         T { x: 16; y: 196; width: 198; horizontalAlignment: Text.AlignHCenter; text: v.who; maximumLineCount: 1; opacity: 0.65; font.pixelSize: 12 }
         Keys_ { anchors.horizontalCenter: parent.horizontalCenter; y: 224 }

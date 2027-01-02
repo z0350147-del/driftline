@@ -72,7 +72,7 @@ Item {
                 width: list.width; text: modelData.text; textFormat: Text.PlainText; wrapMode: Text.Wrap; font { pixelSize: 19; bold: true }
                 color: sure ? v.accent : Theme.text; opacity: now ? 1 : Math.max(0.12, 0.5 - 0.1 * Math.abs(index - v.row))
                 scale: now ? 1 : 0.92; transformOrigin: Item.Left
-                Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutBack } } Behavior on opacity { NumberAnimation { duration: 380 } } Behavior on color { ColorAnimation { duration: 380 } }
+                Behavior on scale { NumberAnimation { duration: 380 * Load.k; easing.type: Load.back } } Behavior on opacity { NumberAnimation { duration: 380 * Load.k } } Behavior on color { ColorAnimation { duration: 380 * Load.k } }
             }
         }
         Empty { anchors.centerIn: parent; width: 320 }

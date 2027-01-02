@@ -22,7 +22,7 @@ Ios {
         property string icon
         signal clicked()
         width: 44; height: 40
-        Icon { anchors.centerIn: parent; width: 24; height: 24; solid: true; name: k.icon; tint: v.pen; scale: km.pressed ? 0.8 : km.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } } }
+        Icon { anchors.centerIn: parent; width: 24; height: 24; solid: true; name: k.icon; tint: v.pen; scale: km.pressed ? 0.8 : km.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } } }
         MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: k.clicked() } }
     Item { visible: v.look === "small"; anchors.fill: parent; anchors.margins: 16
         Art { width: 74; height: 74; radius: 12 }

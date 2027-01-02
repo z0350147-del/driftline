@@ -46,8 +46,8 @@ ClippingRectangle {
         scale: Math.min(1, (p.vertical ? p.height - 16 : p.width - 24) / p.len)
         x: p.pos === "left" ? gap - width * (1 - scale) / 2 : p.pos === "right" ? p.width - width - gap + width * (1 - scale) / 2 : (p.width - width) / 2
         y: p.vertical ? (p.height - height) / 2 : p.pos === "top" ? 32 + gap - height * (1 - scale) / 2 : p.height - height - gap + height * (1 - scale) / 2
-        Behavior on x { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
-        Behavior on y { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
+        Behavior on x { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } }
+        Behavior on y { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } }
         radius: p.cfg.dockRadius
         color: Qt.rgba(0, 0, 0, p.cfg.dockOpacity)
         opacity: p.cfg.dockOn ? 1 : 0.4
@@ -67,15 +67,15 @@ ClippingRectangle {
                 x: held ? at.x - width / 2 : p.vertical ? 0 : 8 + index * p.slot
                 y: held ? at.y - height / 2 : p.vertical ? 8 + index * p.slot : 0
                 z: held ? 1 : 0
-                Behavior on x { enabled: !app.held; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                Behavior on y { enabled: !app.held; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                Behavior on x { enabled: !app.held; NumberAnimation { duration: 240 * Load.k; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: !app.held; NumberAnimation { duration: 240 * Load.k; easing.type: Easing.OutCubic } }
 
                 Image {
                     anchors.centerIn: parent; width: p.cfg.dockSize; height: width; sourceSize: Qt.size(128, 128)
                     source: Quickshell.iconPath(app.entry?.icon ?? app.key, "application-x-executable")
                     opacity: app.removing ? 0.35 : 1
                     scale: app.held ? 1.25 : area.containsMouse ? 1 + p.cfg.dockZoom : 1
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 180 * Load.k; easing.type: Load.back } }
                 }
                 Text {
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: 4 }

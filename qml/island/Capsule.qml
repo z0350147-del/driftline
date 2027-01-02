@@ -22,7 +22,7 @@ Item {
         last = act
         // кожне перемикання мови анімується заново
         // якщо острів ще згорнутий, чекаємо, поки розгорнеться, інакше анімацію не видно
-        if (act.icon === "keys") { popWait.duration = live.opacity < 0.5 ? Math.round(cfg.animationMs * 0.5) : 0; pop.restart() }
+        if (act.icon === "keys") { popWait.duration = live.opacity < 0.5 ? Math.round(cfg.animationMs * 0.5 * Load.k) : 0; pop.restart() }
     }
     implicitWidth: act?.ring ? 430 : act ? 360 : peek ? 500 : row.implicitWidth
     height: act?.ring ? 66 : act ? 48 : peek ? (hasTrack ? 196 : 134) + (shelfOpen ? 72 : 0) + (s.privacy.any ? 30 : 0) : 36
@@ -84,7 +84,7 @@ Item {
             id: roll
             NumberAnimation { target: n; property: "y"; to: -22; duration: 180; easing.type: Easing.InCubic }
             ScriptAction { script: { d.seen = d.ch; n.y = 22 } }
-            NumberAnimation { target: n; property: "y"; to: 0; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
+            NumberAnimation { target: n; property: "y"; to: 0; duration: 340; easing.type: Load.back; easing.overshoot: 2.5 }
         }
     }
 
@@ -96,7 +96,7 @@ Item {
         property string label
         property color tint: c.cfg.color1
         property real k: show ? 1 : 0
-        Behavior on k { NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+        Behavior on k { NumberAnimation { duration: 380 * Load.k; easing.type: Load.back; easing.overshoot: 2.5 } }
         width: Math.max(0, inner.implicitWidth * k); height: 26; visible: k > 0.02
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         function ring() { swing.restart() }
@@ -120,7 +120,7 @@ Item {
         id: row
         anchors.horizontalCenter: parent.horizontalCenter; height: 36; spacing: 14
         opacity: c.act ? 0 : 1; visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: 160 * Load.k } }
         move: Transition { NumberAnimation { property: "x"; duration: 320; easing.type: Easing.OutCubic } }
 
         // платівка з кільцем прогресу
@@ -156,14 +156,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             // ширина стала, тому острів не "дихає" під час перемикання
             width: c.peek ? cells.implicitWidth : (count - 1) * 13 + 24; height: c.peek ? 24 : 16
-            Behavior on width { enabled: !c.peek && ws.ready; NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: !c.peek && ws.ready; NumberAnimation { duration: 340 * Load.k; easing.type: Easing.OutCubic } }
             // стіл понад звичайні виростає з нуля, а зайвий спершу стискається і лише потім зникає
             property bool ready: false
             property int drawn: count
             onCountChanged: if (count > drawn) drawn = count; else trim.restart()
             Timer { id: trim; interval: 420; onTriggered: ws.drawn = ws.count }
             Timer { running: true; interval: 600; onTriggered: ws.ready = true }
-            Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
             Connections { target: c; function onPeekChanged() { if (c.peek) Wm.refreshToplevels() } }
 
             function go(n) { Screens.go(n, Screens.seat) }
@@ -202,16 +202,16 @@ Item {
                         property bool born: !ws.ready
                         Component.onCompleted: born = true
                         property real grow: born && index < ws.count ? 1 : 0
-                        Behavior on grow { enabled: ws.ready; NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+                        Behavior on grow { enabled: ws.ready; NumberAnimation { duration: 340 * Load.k; easing.type: Easing.OutCubic } }
                         width: ((dot.width + 6) * (1 - m) + 26 * m) * grow; height: ws.height; opacity: grow
                         // підсвітка активного столу
                         Rectangle {
                             anchors.centerIn: parent; width: 24; height: 24; radius: 8
                             color: cell.active ? Qt.alpha(c.cfg.color1, 0.35) : Theme.fade(cm.containsMouse ? 0.18 : 0)
-                            Behavior on color { ColorAnimation { duration: 280 } }
+                            Behavior on color { ColorAnimation { duration: 280 * Load.k } }
                             opacity: Math.max(0, Math.min(1, cell.m)); visible: opacity > 0
                             scale: (0.5 + 0.5 * cell.m) * (cm.pressed ? 0.85 : cm.containsMouse ? 1.1 : cell.active ? 1.05 : 1)
-                            Behavior on scale { enabled: cell.m === 1; NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                            Behavior on scale { enabled: cell.m === 1; NumberAnimation { duration: 240 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
                         }
                         Image {
                             id: appIcon
@@ -237,9 +237,9 @@ Item {
                             color: cell.active ? c.cfg.color1 : Theme.fade(cm.containsMouse ? 0.9 : cell.busy ? 0.65 : 0.22)
                             // порожні столи менші; scale не зсуває сусідів
                             scale: cell.active || cell.busy || cm.containsMouse ? 1 : 0.72
-                            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                            Behavior on color { ColorAnimation { duration: 250 } }
-                            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                            Behavior on width { NumberAnimation { duration: 300 * Load.k; easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { duration: 250 * Load.k } }
+                            Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
                         }
                         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: ws.go(cell.index + 1) }
                     }
@@ -319,20 +319,20 @@ Item {
         property string sub
         property real value: -1      // 0..1 малює кільце
         property color tint: c.cfg.color1
-        Behavior on tint { ColorAnimation { duration: 300 } }
+        Behavior on tint { ColorAnimation { duration: 300 * Load.k } }
         property bool percent: false   // підпис рахує відсотки разом із кільцем
         property real num: -1          // окреме число для підпису (гучність)
         property real rolling: num
-        Behavior on rolling { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+        Behavior on rolling { NumberAnimation { duration: 350 * Load.k; easing.type: Easing.OutCubic } }
         signal clicked()
         property real shown: Math.max(0, Math.min(1, value))
         // сховане не анімуємо: заміри йдуть весь час
-        Behavior on shown { enabled: c.peek; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+        Behavior on shown { enabled: c.peek; NumberAnimation { duration: 700 * Load.k; easing.type: Easing.OutCubic } }
         width: (476 - 24) / 5; height: 46; radius: 16
         color: Theme.fade(cm.containsMouse ? 0.16 : 0.08)
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: 150 * Load.k } }
         scale: cm.pressed ? 0.9 : cm.containsMouse ? 1.05 : 1
-        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
         Item {
             x: 7; width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter
             Shape {
@@ -368,7 +368,7 @@ Item {
             order: 1; height: 46
             Row {
                 spacing: 6
-                Chip { icon: "bolt"; value: c.s.cpu; percent: true; sub: "CPU " + Math.round(cpuDeg) + "°"; property real cpuDeg: c.s.cpuTemp; Behavior on cpuDeg { enabled: c.peek; NumberAnimation { duration: 700 } }
+                Chip { icon: "bolt"; value: c.s.cpu; percent: true; sub: "CPU " + Math.round(cpuDeg) + "°"; property real cpuDeg: c.s.cpuTemp; Behavior on cpuDeg { enabled: c.peek; NumberAnimation { duration: 700 * Load.k } }
                     tint: c.s.cpuTemp >= 80 ? "#ff9f43" : c.cfg.color1 }
                 Chip { icon: "apps"; value: c.s.ram; percent: true; sub: L.t("Пам’ять") }
                 Chip { icon: c.s.muted ? "mute" : "volume"; value: c.s.muted ? 0 : c.s.volume; num: c.s.volume; sub: c.s.muted ? L.t("Вимкнено") : L.t("Гучність"); tint: c.s.muted ? "#ff6b61" : c.cfg.color1
@@ -396,9 +396,9 @@ Item {
             order: 2; height: 52; visible: c.hasTrack && k > 0.01
             ClippingRectangle {
                 width: 52; height: 52; radius: c.playing ? 26 : 14; color: Theme.fade(0.12)
-                Behavior on radius { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
+                Behavior on radius { NumberAnimation { duration: 400 * Load.k; easing.type: Load.back } }
                 Icon { anchors.centerIn: parent; name: "note"; tint: c.cfg.color1 }
-                Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: c.s.player?.trackArtUrl ?? ""; sourceSize.width: 120; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 450 } } }
+                Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: c.s.player?.trackArtUrl ?? ""; sourceSize.width: 120; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 450 * Load.k } } }
                 MouseArea { anchors.fill: parent; onClicked: c.s.openMusic() }
             }
             Smooth { x: 64; y: 4; width: 290; value: Song.title(c.s.player); font { pixelSize: 14; bold: true } }
@@ -408,7 +408,7 @@ Item {
                 Rectangle {
                     height: 4; radius: 2; color: c.cfg.color1
                     width: c.s.player?.length > 0 ? parent.width * Math.min(1, c.s.player.position / c.s.player.length) : 0
-                    Behavior on width { NumberAnimation { duration: 900 } }
+                    Behavior on width { NumberAnimation { duration: 900 * Load.k } }
                 }
             }
             Row {
@@ -421,7 +421,7 @@ Item {
                         width: 36; height: 36; radius: 18
                         color: modelData === "play" ? c.cfg.color1 : Theme.fade(pm.containsMouse ? 0.18 : 0.08)
                         scale: pm.pressed ? 0.82 : pm.containsMouse ? 1.1 : 1
-                        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                        Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back; easing.overshoot: 3 } }
                         SwapIcon { anchors.centerIn: parent; width: 16; height: 16; want: btn.modelData === "play" && c.playing ? "pause" : btn.modelData; tint: btn.modelData === "play" ? Theme.bg : Theme.text }
                         MouseArea {
                             id: pm; anchors.fill: parent; hoverEnabled: true
@@ -437,7 +437,7 @@ Item {
                 anchors.fill: parent; radius: 16
                 color: dropZone.containsDrag ? Qt.alpha(c.cfg.color1, 0.22) : Theme.fade(0.06)
                 border.width: dropZone.containsDrag ? 2 : 0; border.color: c.cfg.color1
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: 150 * Load.k } }
             }
             T { anchors.centerIn: parent; visible: c.shelf.length === 0; text: L.t("Відпусти, щоб покласти на полицю"); opacity: 0.7 }
             ListView {
@@ -486,7 +486,7 @@ Item {
     Column {
         x: c.width + 5; y: 18 - height / 2 + (c.act ? 6 : 0); spacing: 3
         // у відкритому меню острів широкий, і крапки опинялись би аж біля краю
-        opacity: c.s.open ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 160 } }
+        opacity: c.s.open ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 160 * Load.k } }
         Repeater {
             model: c.s.privacy.dots
             Rectangle {
@@ -502,7 +502,7 @@ Item {
         id: live
         anchors.fill: parent
         opacity: c.act && !c.act.ring ? 1 : 0; visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
         readonly property var d: c.last ?? ({ icon: "volume", text: "", right: "", progress: -1 })
         readonly property bool busy: d.progress > 1
         readonly property bool ring: c.cfg.progressStyle === "ring" && d.progress >= 0
@@ -514,8 +514,8 @@ Item {
             ScriptAction { script: { badge.rotation = -90; slide.y = 16; rt.opacity = 0 } }
             PauseAnimation { id: popWait }
             ParallelAnimation {
-            NumberAnimation { target: badge; property: "rotation"; from: -90; to: 0; duration: 320; easing.type: Easing.OutBack }
-            NumberAnimation { target: slide; property: "y"; from: 16; to: 0; duration: 280; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+            NumberAnimation { target: badge; property: "rotation"; from: -90; to: 0; duration: 320; easing.type: Load.back }
+            NumberAnimation { target: slide; property: "y"; from: 16; to: 0; duration: 280; easing.type: Load.back; easing.overshoot: 2.2 }
             NumberAnimation { target: rt; property: "opacity"; from: 0; to: 1; duration: 180 }
             }
         }
@@ -538,13 +538,13 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             color: Qt.alpha(live.tint, 0.22)
             scale: c.act ? 1 : 0.4
-            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+            Behavior on scale { NumberAnimation { duration: 420 * Load.k; easing.type: Load.back; easing.overshoot: 2 } }
             Canvas {
                 id: arc
                 anchors.fill: parent; visible: live.ring
                 property real value: live.busy ? 0.28 : Math.max(0, live.d.progress)
                 property color tint: c.cfg.color1
-                Behavior on value { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+                Behavior on value { NumberAnimation { duration: 500 * Load.k; easing.type: Easing.OutCubic } }
                 onValueChanged: requestPaint()
                 onTintChanged: requestPaint()
                 onPaint: {
@@ -565,7 +565,7 @@ Item {
                     running: live.d.icon === "down" && live.busy && live.visible
                     loops: Animation.Infinite
                     onStopped: ai.y = 9
-                    NumberAnimation { from: -18; to: 9; duration: 420; easing.type: Easing.OutBack }
+                    NumberAnimation { from: -18; to: 9; duration: 420; easing.type: Load.back }
                     PauseAnimation { duration: 500 }
                     NumberAnimation { to: 36; duration: 260; easing.type: Easing.InQuad }
                 }
@@ -584,7 +584,7 @@ Item {
             anchors { right: parent.right; rightMargin: -8; verticalCenter: parent.verticalCenter }
             width: 36; height: 36; radius: 18; color: Qt.alpha("#ff453a", sm.containsMouse ? 0.45 : 0.25)
             scale: sm.pressed ? 0.85 : 1
-            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
             Rectangle { anchors.centerIn: parent; width: 12; height: 12; radius: 3; color: "#ff453a" }
             MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: c.s.tools.stop() }
         }
@@ -600,7 +600,7 @@ Item {
             Rectangle {
                 id: fill
                 width: track.width * (live.busy ? 0.35 : Math.min(1, live.d.progress)); height: 6; radius: 3; color: live.tint
-                Behavior on width { enabled: !live.busy; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on width { enabled: !live.busy; NumberAnimation { duration: 280 * Load.k; easing.type: Easing.OutCubic } }
                 SequentialAnimation on x {
                     running: live.busy && live.visible
                     loops: Animation.Infinite

@@ -27,7 +27,7 @@ Item {
         T { visible: !v.today.length; anchors.centerIn: parent; text: L.t("Справ немає, відпочивай"); opacity: 0.55 }
         Column { x: 14; y: 50; spacing: 4; Repeater { model: v.today.slice(0, 4)
             Rectangle { id: al; required property var modelData; required property int index; width: 262; height: 38; radius: 13; color: Theme.fade(am.containsMouse ? 0.14 : 0.07); transform: Appear { side: true; from: 30; delay: al.index * 60 }
-                Rectangle { x: 10; y: 10; width: 18; height: 18; radius: 9; color: al.modelData.done ? v.accent : "transparent"; border { width: 2; color: v.accent } Behavior on color { ColorAnimation { duration: 200 } } }
+                Rectangle { x: 10; y: 10; width: 18; height: 18; radius: 9; color: al.modelData.done ? v.accent : "transparent"; border { width: 2; color: v.accent } Behavior on color { ColorAnimation { duration: 200 * Load.k } } }
                 T { x: 38; width: 214; anchors.verticalCenter: parent.verticalCenter; maximumLineCount: 1; text: (al.modelData.time ? al.modelData.time + "  " : "") + al.modelData.text; opacity: al.modelData.done ? 0.45 : 1; font.strikeout: al.modelData.done }
                 MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: v.s.agenda.toggle(al.modelData.id) } } } } }
     Item { visible: v.look === "next"; anchors.fill: parent

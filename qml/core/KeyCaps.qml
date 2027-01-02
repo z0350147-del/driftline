@@ -31,7 +31,7 @@ Row {
         }
     }
     Rectangle {
-        visible: r.mouse !== ""; width: mt.implicitWidth + 40; height: r.size * 2.4; radius: height / 2; color: Qt.alpha(r.cfg.color1, r.hot ? 0.34 : 0.18); Behavior on color { ColorAnimation { duration: 160 } }
+        visible: r.mouse !== ""; width: mt.implicitWidth + 40; height: r.size * 2.4; radius: height / 2; color: Qt.alpha(r.cfg.color1, r.hot ? 0.34 : 0.18); Behavior on color { ColorAnimation { duration: 160 * Load.k } }
         Rectangle { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 11; height: 16; radius: 5.5; color: "transparent"; border { width: 1.6; color: r.cfg.color1 }
             Rectangle { x: 4.5; y: 3; width: 2; height: 4; radius: 1; color: r.cfg.color1 } }
         T { id: mt; x: 29; anchors.verticalCenter: parent.verticalCenter; text: r.mouse; font { pixelSize: r.size; bold: true } }

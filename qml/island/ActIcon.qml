@@ -58,10 +58,10 @@ Item {
             NumberAnimation { target: speaker; property: "x"; to: -2; duration: 70 }
             NumberAnimation { target: speaker; property: "x"; to: 2; duration: 90 }
             NumberAnimation { target: speaker; property: "x"; to: 0; duration: 90 }
-            NumberAnimation { target: cross1; property: "k"; to: 1; duration: 180; easing.type: Easing.OutBack }
-            NumberAnimation { target: cross2; property: "k"; to: 1; duration: 180; easing.type: Easing.OutBack }
+            NumberAnimation { target: cross1; property: "k"; to: 1; duration: 180; easing.type: Load.back }
+            NumberAnimation { target: cross2; property: "k"; to: 1; duration: 180; easing.type: Load.back }
         }
-        NumberAnimation { id: loud; target: speaker; property: "scale"; from: 0.7; to: 1; duration: 320; easing.type: Easing.OutBack }
+        NumberAnimation { id: loud; target: speaker; property: "scale"; from: 0.7; to: 1; duration: 320; easing.type: Load.back }
 
         // зарядка: батарея наповнюється, поверх блимає блискавка
         Item {

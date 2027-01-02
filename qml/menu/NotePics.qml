@@ -42,7 +42,7 @@ Item {
             required property string modelData
             required property int index
             width: 114; height: p.pics.length > 1 ? 110 : 148; radius: 16; color: Theme.fade(0.08)
-            Image { anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(342, 444); mipmap: true; source: "file://" + p.dir + "/" + th.modelData; scale: tm.containsMouse ? 1.07 : 1; Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } }
+            Image { anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(342, 444); mipmap: true; source: "file://" + p.dir + "/" + th.modelData; scale: tm.containsMouse ? 1.07 : 1; Behavior on scale { NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } } }
             MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.pick(); p.shown = th.index } }
             Rectangle {
                 anchors { right: parent.right; top: parent.top; margins: 5 } width: 20; height: 20; radius: 10; color: xm.containsMouse ? "#ff453a" : "#b3000000"
@@ -58,7 +58,7 @@ Item {
     Rectangle {
         id: pick; Keys.onEscapePressed: p.picking = false
         anchors.fill: parent; radius: 24; color: "#141416"; opacity: p.picking ? 1 : 0; visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
         MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: w => w.accepted = true }
         PhotoPick { x: 16; y: 14; width: parent.width - 32; height: parent.height - 22; cfg: p.cfg; open: p.picking; onPicked: path => { p.put([path]); p.picking = false } }
         Btn { anchors { right: parent.right; rightMargin: 14 } y: 14; cfg: p.cfg; on: true; icon: "x"; onClicked: p.picking = false }
@@ -68,7 +68,7 @@ Item {
     Rectangle {
         id: full
         x: -282; width: 880; height: 300; radius: 24; color: "#0c0c0e"; opacity: p.shown >= 0 ? 1 : 0; visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
         readonly property string name: p.pics[p.shown] ?? ""
         function step(d) { p.shown = (p.shown + d + p.pics.length) % p.pics.length }
         Keys.onEscapePressed: p.shown = -1

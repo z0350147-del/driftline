@@ -15,8 +15,8 @@ Item {
     onVisibleChanged: if (visible) intro.restart()
     ParallelAnimation {
         id: intro
-        NumberAnimation { target: left; property: "x"; from: -50; to: 0; duration: m.cfg.animationMs; easing.type: Easing.OutBack }
-        NumberAnimation { target: right; property: "x"; from: 372; to: 322; duration: m.cfg.animationMs; easing.type: Easing.OutBack }
+        NumberAnimation { target: left; property: "x"; from: -50; to: 0; duration: m.cfg.animationMs * Load.k; easing.type: Load.back }
+        NumberAnimation { target: right; property: "x"; from: 372; to: 322; duration: m.cfg.animationMs * Load.k; easing.type: Load.back }
         NumberAnimation { target: m; property: "opacity"; from: 0; to: 1; duration: 300 }
     }
 
@@ -28,9 +28,9 @@ Item {
         width: 40; height: 40; radius: on ? 16 : 20
         color: on ? m.cfg.color1 : h.containsMouse ? Theme.fade(0.18) : Theme.fade(0.08)
         scale: h.pressed ? 0.88 : h.containsMouse ? 1.08 : 1
-        Behavior on radius { NumberAnimation { duration: 250 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on radius { NumberAnimation { duration: 250 * Load.k } }
+        Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
+        Behavior on color { ColorAnimation { duration: 180 * Load.k } }
         Icon { anchors.centerIn: parent; name: rb.icon; tint: rb.on ? Theme.bg : Theme.text }
         MouseArea { id: h; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); rb.clicked() } }
     }
@@ -43,9 +43,9 @@ Item {
         enabled: m.tabIndex === number
         transform: Translate {
             x: (pg.number - m.tabIndex) * 40
-            Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
     }
 
     // ── ліва картка: обкладинка, кільце часу і спектр ──
@@ -119,7 +119,7 @@ Item {
         ClippingRectangle {
             x: 71; y: 75; width: 168; height: 168; radius: 84; color: Theme.fade(0.1)
             scale: m.playing ? 1 : 0.94
-            Behavior on scale { NumberAnimation { duration: 500; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 500 * Load.k; easing.type: Load.back } }
             Image {
                 anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: m.p?.trackArtUrl ?? ""
                 RotationAnimation on rotation { from: 0; to: 360; duration: 16000; loops: Animation.Infinite; running: m.visible; paused: running && !m.playing }
@@ -147,7 +147,7 @@ Item {
             width: 396; height: 40; radius: 20; color: Theme.fade(0.06)
             Rectangle {
                 x: 3 + m.tabIndex * 130; y: 3; width: 130; height: 34; radius: 17; color: m.cfg.color1
-                Behavior on x { NumberAnimation { duration: m.cfg.animationMs; easing.type: Easing.OutBack } }
+                Behavior on x { NumberAnimation { duration: m.cfg.animationMs * Load.k; easing.type: Load.back } }
             }
             Repeater {
                 model: m.tabs

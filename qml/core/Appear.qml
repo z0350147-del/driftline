@@ -8,9 +8,9 @@ Translate {
     property bool side: false
     property var key: true
     property var anim: SequentialAnimation {
-        PropertyAction { target: t; property: t.side ? "x" : "y"; value: t.from }
-        PauseAnimation { duration: Math.max(0, t.delay) }
-        NumberAnimation { target: t; property: t.side ? "x" : "y"; to: 0; duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+        PropertyAction { target: t; property: t.side ? "x" : "y"; value: Load.low ? t.from * 0.4 : t.from }
+        PauseAnimation { duration: Math.max(0, t.delay * Load.k) }
+        NumberAnimation { target: t; property: t.side ? "x" : "y"; to: 0; duration: 460 * Load.k; easing.type: Load.back; easing.overshoot: 1.6 }
     }
     onKeyChanged: if (key !== false) anim.restart()
     Component.onCompleted: anim.restart()

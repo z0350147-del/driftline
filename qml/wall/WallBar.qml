@@ -43,7 +43,7 @@ Rectangle {
         property bool prev: false
         signal clicked()
         width: 34; height: 40; anchors.verticalCenter: parent.verticalCenter
-        Icon { anchors.centerIn: parent; width: 16; height: 16; name: ar.prev ? "back" : "arrow"; tint: am.containsMouse ? bar.cfg.color1 : Theme.fade(0.7); scale: am.pressed ? 0.8 : 1; Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } } }
+        Icon { anchors.centerIn: parent; width: 16; height: 16; name: ar.prev ? "back" : "arrow"; tint: am.containsMouse ? bar.cfg.color1 : Theme.fade(0.7); scale: am.pressed ? 0.8 : 1; Behavior on scale { NumberAnimation { duration: 160 * Load.k; easing.type: Load.back } } }
         MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); ar.clicked() } }
     }
     component Line: Rectangle { width: 1; height: 24; anchors.verticalCenter: parent.verticalCenter; color: Theme.fade(0.16) }

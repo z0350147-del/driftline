@@ -25,5 +25,5 @@ ClippingRectangle {
             }
         }
     }
-    Image { id: pic; anchors.fill: parent; asynchronous: true; mipmap: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 640; source: m.look?.pic ? "file://" + encodeURI(m.look.pic) : ""; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
+    Image { id: pic; anchors.fill: parent; asynchronous: true; mipmap: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 640; source: m.look?.pic ? "file://" + encodeURI(m.look.pic) : ""; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } }
 }

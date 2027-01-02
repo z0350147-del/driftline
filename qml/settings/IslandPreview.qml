@@ -25,13 +25,13 @@ ClippingRectangle {
     Rectangle {
         x: 12 + (parent.width - width - 24) * at; y: 12; clip: true
         property real at: p.cfg.islandPos === "left" ? 0 : p.cfg.islandPos === "right" ? 1 : 0.5
-        Behavior on at { NumberAnimation { duration: 500; easing.type: Easing.OutBack } }
+        Behavior on at { NumberAnimation { duration: 500 * Load.k; easing.type: Load.back } }
         width: p.big ? 470 : line.width + 34; height: p.big ? 136 : 38
         radius: p.big ? Math.min(p.cfg.radius, height / 2) : 19; color: p.skin
-        Behavior on color { ColorAnimation { duration: 250 } }
-        Behavior on width { NumberAnimation { duration: p.cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: p.cfg.overshoot } }
-        Behavior on height { NumberAnimation { duration: p.cfg.animationMs; easing.type: Easing.OutBack; easing.overshoot: p.cfg.overshoot } }
-        Behavior on radius { NumberAnimation { duration: p.cfg.animationMs } }
+        Behavior on color { ColorAnimation { duration: 250 * Load.k } }
+        Behavior on width { NumberAnimation { duration: p.cfg.animationMs * Load.k; easing.type: Load.back; easing.overshoot: p.cfg.overshoot } }
+        Behavior on height { NumberAnimation { duration: p.cfg.animationMs * Load.k; easing.type: Load.back; easing.overshoot: p.cfg.overshoot } }
+        Behavior on radius { NumberAnimation { duration: p.cfg.animationMs * Load.k } }
         Row {
             id: line
             anchors.horizontalCenter: parent.horizontalCenter; y: 11; height: 16; spacing: 12
@@ -45,7 +45,7 @@ ClippingRectangle {
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; y: 48; spacing: 10; opacity: p.big ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Behavior on opacity { NumberAnimation { duration: 250 * Load.k } }
             Repeater {
                 model: [["media", "play"], ["controls", "tune"], ["system", "bolt"], ["status", "bell"]].filter(b => p.cfg.columns.indexOf(b[0]) >= 0)
                 Rectangle {

@@ -16,8 +16,8 @@ Item {
         signal picked()
         width: word.implicitWidth + 30; height: 34; radius: 17
         color: sel ? Qt.alpha(p.cfg.color1, 0.3) : cm.containsMouse ? Theme.fade(0.13) : Theme.fade(0.07); border { width: sel ? 2 : 0; color: p.cfg.color1 }
-        Behavior on color { ColorAnimation { duration: 160 } }
-        scale: cm.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+        scale: cm.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
         T { id: word; anchors.centerIn: parent; text: chip.label; font.pixelSize: 13 }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); chip.picked() } }
     }
@@ -33,10 +33,10 @@ Item {
                 required property int index
                 readonly property bool sel: (p.cfg.aiCursorShape ?? "arrow") === modelData[0]
                 width: 196; height: 96; radius: 20; color: Theme.fade(m.containsMouse ? 0.12 : 0.055); border { width: sel ? 2 : 0; color: p.cfg.color1 }
-                Behavior on color { ColorAnimation { duration: 160 } }
-                scale: m.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                scale: m.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
                 transform: Appear { key: p.visible; delay: 20 + card.index * 40; from: 14 }
-                AiArrow { x: 86; y: m.containsMouse ? 16 : 22; Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } cfg: p.cfg; shape: card.modelData[0]; named: false; size: 1.15 }
+                AiArrow { x: 86; y: m.containsMouse ? 16 : 22; Behavior on y { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } } cfg: p.cfg; shape: card.modelData[0]; named: false; size: 1.15 }
                 T { y: 72; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: card.modelData[1]; font { pixelSize: 12; bold: card.sel } }
                 MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); p.changed("aiCursorShape", card.modelData[0]) } }
             }
@@ -54,7 +54,7 @@ Item {
                 required property string modelData
                 readonly property bool sel: p.cfg.aiCursorColor === modelData
                 width: 34; height: 34; radius: 17; color: modelData; border { width: sel ? 3 : 0; color: Theme.text }
-                scale: sel ? 1.12 : dm.containsMouse ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                scale: sel ? 1.12 : dm.containsMouse ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } }
                 MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); p.changed("aiCursorColor", dot.modelData) } }
             }
         }

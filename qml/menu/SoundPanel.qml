@@ -34,7 +34,7 @@ Flickable {
             anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
             width: 40; height: 40; radius: 20
             color: lv.node?.audio?.muted ? sp.cfg.color1 : Theme.fade(mm.containsMouse ? 0.18 : 0.08)
-            Behavior on color { ColorAnimation { duration: 180 } }
+            Behavior on color { ColorAnimation { duration: 180 * Load.k } }
             Icon { anchors.centerIn: parent; name: lv.node?.audio?.muted ? "mute" : "volume"; tint: lv.node?.audio?.muted ? Theme.bg : Theme.text }
             MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); if (lv.node?.audio) lv.node.audio.muted = !lv.node.audio.muted } }
         }
@@ -53,8 +53,8 @@ Flickable {
                 readonly property bool on: sp.s.eq.device === modelData.name
                 width: sp.width; height: 40; radius: on ? 13 : 20
                 color: on ? sp.cfg.color1 : Theme.fade(om.containsMouse ? 0.14 : 0.06)
-                Behavior on radius { NumberAnimation { duration: 250 } }
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on radius { NumberAnimation { duration: 250 * Load.k } }
+                Behavior on color { ColorAnimation { duration: 200 * Load.k } }
                 T { x: 16; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; text: out.modelData.description || out.modelData.name; color: out.on ? Theme.bg : Theme.text }
                 MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; onClicked: { Sfx.pick(); sp.s.eq.useDevice(out.modelData) } }
             }

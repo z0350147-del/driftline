@@ -21,7 +21,7 @@ Item {
         source: th.path && (Thumbs.map[th.path] || th.late) ? Thumbs.url(th.path) : ""
         onStatusChanged: if (status === Image.Error) { const p = th.path; Qt.callLater(() => Thumbs.miss(p)) }
         opacity: th.ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        Behavior on opacity { NumberAnimation { duration: 220 * Load.k } }
     }
     Timer { interval: 4000; running: th.visible && th.path !== "" && !Thumbs.map[th.path]; onTriggered: th.late = true }
 }

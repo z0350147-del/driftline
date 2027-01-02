@@ -67,7 +67,7 @@ Item {
     // порожній стіл: підказуємо, з чого почати
     Column {
         anchors.centerIn: parent; spacing: 16; visible: opacity > 0
-        opacity: e.open && !e.lock && !e.adding && !e.hidden && !e.ghost && !e.board.items.length ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 260 } }
+        opacity: e.open && !e.lock && !e.adding && !e.hidden && !e.ghost && !e.board.items.length ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 260 * Load.k } }
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: L.t("Тут поки порожньо"); color: "#ffffff"; font { family: Theme.display; pixelSize: 34; weight: 700 } }
         Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
             EditKnob { cfg: e.cfg; on: true; label: "+  " + L.t("Додати віджет"); onClicked: e.adding = true }
@@ -84,8 +84,8 @@ Item {
         onLowChanged: if (!e.board.held) sunk = low
         Connections { target: e.board; function onHeldChanged() { if (!e.board.held) bar.sunk = bar.low } }
         property real k: e.open && !e.hidden ? 1 : 0
-        Behavior on k { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-        visible: k > 0.01; opacity: (e.board.moving || e.calm || e.ghost ? 0 : 1) * k; Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on k { NumberAnimation { duration: 360 * Load.k; easing.type: Easing.OutCubic } }
+        visible: k > 0.01; opacity: (e.board.moving || e.calm || e.ghost ? 0 : 1) * k; Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
         readonly property real fit: Math.min(1, (e.width - 24) / width)
         scale: fit; transformOrigin: sunk ? Item.Bottom : Item.Top
         anchors.horizontalCenter: parent.horizontalCenter
@@ -143,11 +143,11 @@ Item {
         readonly property bool on: e.open && e.board.moving
         readonly property bool hot: on && e.board.binned
         property real k: on ? 1 : 0
-        Behavior on k { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on k { NumberAnimation { duration: 240 * Load.k; easing.type: Easing.OutCubic } }
         visible: k > 0.01; opacity: k; anchors.horizontalCenter: parent.horizontalCenter; y: e.height - (height + 18) * k
         width: bt.implicitWidth + 74; height: 52; radius: 26; color: hot ? "#d9485f" : "#e6000000"; border { width: 1; color: hot ? "#ffffff" : "#40ffffff" }
         Behavior on color { ColorAnimation { duration: 140 } }
-        scale: hot ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        scale: hot ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: 200 * Load.k; easing.type: Load.back } }
         onXChanged: e.board.bin = Qt.rect(x, e.height - height - 18, width, height)
         onWidthChanged: e.board.bin = Qt.rect(x, e.height - height - 18, width, height)
         Icon { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 19; height: 19; name: "trash"; tint: "#ffffff" }
@@ -159,7 +159,7 @@ Item {
         id: panel
         property bool west: false
         property real k: on && !e.board.moving && !e.ghost && !e.calm ? 1 : 0
-        Behavior on k { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+        Behavior on k { NumberAnimation { duration: 340 * Load.k; easing.type: Easing.OutCubic } }
         function covers(o) { return !west && o.x + WidgetKit.size(o)[0] > e.width - width - 16 }
         function side() {
             if (!e.d || e.adding) return false
@@ -203,7 +203,7 @@ Item {
         id: hint
         readonly property bool on: e.open && !e.lock && !e.board.moving && e.board.items.length > 0
         anchors.horizontalCenter: parent.horizontalCenter; y: e.height - height - 18; width: ht.implicitWidth + 36; height: 38; radius: 19; color: "#e6000000"; border { width: 1; color: "#26ffffff" }
-        opacity: on && !e.d && !e.adding && !e.hidden ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 300 } }
+        opacity: on && !e.d && !e.adding && !e.hidden ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 300 * Load.k } }
         Text { id: ht; anchors.centerIn: parent; color: "#ccffffff"; font.pixelSize: 13; text: L.t("Клацни віджет, щоб змінити його. Потягни, щоб пересунути. Коліщатко міняє розмір") }
     }
     Rectangle {

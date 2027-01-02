@@ -74,7 +74,7 @@ Item {
 
         // ── затемнення навколо ──
         property real dim: v.shown ? 0.52 : 0
-        Behavior on dim { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on dim { NumberAnimation { duration: 240 * Load.k; easing.type: Easing.OutCubic } }
         Rectangle { color: "#000000"; opacity: plane.dim; width: parent.width; height: Math.max(0, box.y) }
         Rectangle { color: "#000000"; opacity: plane.dim; y: box.y + box.height; width: parent.width; height: Math.max(0, parent.height - y) }
         Rectangle { color: "#000000"; opacity: plane.dim; y: box.y; width: Math.max(0, box.x); height: box.height }
@@ -114,10 +114,10 @@ Item {
             id: box
             property bool soft: false
             x: v.sel.x; y: v.sel.y; width: v.sel.width; height: v.sel.height
-            Behavior on x { enabled: box.soft; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: box.soft; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on width { enabled: box.soft; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on height { enabled: box.soft; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: box.soft; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: box.soft; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: box.soft; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: box.soft; NumberAnimation { duration: 260 * Load.k; easing.type: Easing.OutCubic } }
             visible: v.shown && width > 1 && height > 1
             Rectangle { anchors.fill: parent; anchors.margins: v.kind === "screen" ? 0 : -2; color: "transparent"; radius: v.kind === "screen" ? 0 : 4; border { width: v.kind === "screen" ? 4 : 2; color: v.hue } }
             // пересунути готове виділення
@@ -140,7 +140,7 @@ Item {
                     width: 14; height: 14; radius: 7; color: "#ffffff"; border { width: 3; color: v.hue }
                     x: (m[0] ? 0 : m[2] ? box.width : box.width / 2) - 7; y: (m[1] ? 0 : m[3] ? box.height : box.height / 2) - 7
                     scale: v.picked && v.kind === "area" ? hm.containsMouse || hm.pressed ? 1.35 : 1 : 0; visible: scale > 0
-                    Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 240 * Load.k; easing.type: Load.back } }
                     MouseArea {
                         id: hm
                         anchors.fill: parent; anchors.margins: -9; hoverEnabled: true; preventStealing: true
@@ -170,7 +170,7 @@ Item {
             x: cx + 150 > v.width ? cx - 144 : cx + 24; y: cy + 150 > v.height ? cy - 144 : cy + 24
             width: 120; height: 120; radius: 60; color: "#000000"; border { width: 3; color: v.hue }
             scale: v.dragging && !v.video ? 1 : 0.4; opacity: v.dragging && !v.video ? 1 : 0; visible: opacity > 0
-            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } } Behavior on opacity { NumberAnimation { duration: 160 * Load.k } }
             Image { cache: false; source: v.dragging && !v.video ? v.shot : ""; asynchronous: false; smooth: false; width: v.width * 5; height: v.height * 5; x: 60 - parent.cx * 5; y: 60 - parent.cy * 5 }
             Rectangle { x: 59; y: 46; width: 2; height: 28; color: v.hue } Rectangle { x: 46; y: 59; width: 28; height: 2; color: v.hue }
         }
@@ -178,7 +178,7 @@ Item {
         // ── підказка ──
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter; y: v.shown && !v.picked && !v.dragging && !(v.kind === "window" && v.sel.width > 0) ? 70 : 40
-            opacity: y > 69 ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+            opacity: y > 69 ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 * Load.k } } Behavior on y { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
             width: ht.implicitWidth + 44; height: 46; radius: 23; color: "#e6000000"
             Text { id: ht; anchors.centerIn: parent; color: "#ffffff"; font { pixelSize: 15; bold: true }
                 text: v.quick === "text" ? L.t("Обведи текст, який скопіювати") : v.kind === "window" ? L.t("Наведи на вікно й клацни") : L.t("Потягни, щоб виділити, або клацни вікно") }
@@ -192,7 +192,7 @@ Item {
             x: Math.max(12, Math.min(v.width - width - 12, v.sel.x + v.sel.width / 2 - width / 2))
             y: v.kind === "screen" ? bar.y - 66 : below ? v.sel.y + v.sel.height + 14 : v.sel.y > 80 ? v.sel.y - 66 : Math.min(bar.y - 66, v.sel.y + v.sel.height - 66)
             opacity: can ? 1 : 0; visible: opacity > 0; scale: can ? 1 : 0.8
-            Behavior on opacity { NumberAnimation { duration: 180 } } Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+            Behavior on opacity { NumberAnimation { duration: 180 * Load.k } } Behavior on scale { NumberAnimation { duration: 320 * Load.k; easing.type: Load.back } }
             MouseArea { anchors.fill: parent }
             Row {
                 id: row
@@ -209,10 +209,10 @@ Item {
             id: bar
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height - (v.shown && !v.quick ? 96 : -20)
-            Behavior on y { NumberAnimation { duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
-            opacity: v.dragging ? 0.25 : 1; Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on y { NumberAnimation { duration: 460 * Load.k; easing.type: Load.back; easing.overshoot: 1.1 } }
+            opacity: v.dragging ? 0.25 : 1; Behavior on opacity { NumberAnimation { duration: 180 * Load.k } }
             width: tools.width + 20; height: 64; radius: 32; color: "#f2000000"; border { width: 1; color: "#26ffffff" }
-            Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 320 * Load.k; easing.type: Easing.OutCubic } }
             clip: true
             MouseArea { anchors.fill: parent }
             Row {
@@ -221,7 +221,7 @@ Item {
                 // фото або відео: плашка перетікає
                 Rectangle {
                     width: 196; height: 44; radius: 22; color: "#1c1c1e"
-                    Rectangle { x: v.video ? 98 : 4; y: 4; width: 94; height: 36; radius: 18; color: v.video ? "#ff453a" : v.hue; Behavior on x { NumberAnimation { duration: 340; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 240 } } }
+                    Rectangle { x: v.video ? 98 : 4; y: 4; width: 94; height: 36; radius: 18; color: v.video ? "#ff453a" : v.hue; Behavior on x { NumberAnimation { duration: 340 * Load.k; easing.type: Load.back } } Behavior on color { ColorAnimation { duration: 240 * Load.k } } }
                     Repeater {
                         model: [L.t("Фото"), L.t("Відео")]
                         Item {
@@ -250,8 +250,8 @@ Item {
                 // спуск
                 Rectangle {
                     width: 44; height: 44; radius: 22; color: "transparent"; border { width: 3; color: "#ffffff" }
-                    scale: sm.pressed ? 0.88 : sm.containsMouse ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-                    Rectangle { anchors.centerIn: parent; width: sm.pressed ? 26 : 32; height: width; radius: v.video && sm.containsMouse ? 9 : 16; color: v.video ? "#ff453a" : v.hue; Behavior on radius { NumberAnimation { duration: 200 } } Behavior on width { NumberAnimation { duration: 140 } } Behavior on color { ColorAnimation { duration: 240 } } }
+                    scale: sm.pressed ? 0.88 : sm.containsMouse ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
+                    Rectangle { anchors.centerIn: parent; width: sm.pressed ? 26 : 32; height: width; radius: v.video && sm.containsMouse ? 9 : 16; color: v.video ? "#ff453a" : v.hue; Behavior on radius { NumberAnimation { duration: 200 * Load.k } } Behavior on width { NumberAnimation { duration: 140 } } Behavior on color { ColorAnimation { duration: 240 * Load.k } } }
                     MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: v.go(v.video ? "record" : "save") }
                 }
                 CapKey { big: true; cfg: v.cfg; label: "✕"; onClicked: v.cancelled() }

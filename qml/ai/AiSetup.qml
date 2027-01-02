@@ -41,8 +41,8 @@ Rectangle {
                 readonly property bool on: p.sel === modelData[0]
                 opacity: p.step(index); transform: Translate { y: 14 * (1 - p.step(card.index)) }
                 width: 142; height: 66; radius: 20; color: on ? Qt.alpha(p.cfg.color1, 0.26) : cm.containsMouse ? Theme.fade(0.12) : Theme.fade(0.07); border { width: on ? 2 : 0; color: p.cfg.color1 }
-                Behavior on color { ColorAnimation { duration: 160 } }
-                scale: cm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
+                scale: cm.pressed ? 0.95 : 1; Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
                 T { x: 14; y: 13; text: Ai.who[card.modelData[0]].name; font { pixelSize: 16; bold: true } }
                 T { x: 14; y: 37; width: 118; text: card.modelData[1]; font.pixelSize: 11; opacity: 0.6 }
                 Icon { visible: Ai.has.indexOf(card.modelData[0]) >= 0; x: 116; y: 13; width: 16; height: 16; name: "check"; tint: p.cfg.color1 }
@@ -89,7 +89,7 @@ Rectangle {
                 width: 598; spacing: 6
                 // перемкнув того, хто відповідає: список в'їжджає заново
                 move: Transition { NumberAnimation { properties: "x,y"; duration: 240; easing.type: Easing.OutCubic } }
-                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240 } NumberAnimation { property: "scale"; from: 0.7; to: 1; duration: 320; easing.type: Easing.OutBack } }
+                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240 } NumberAnimation { property: "scale"; from: 0.7; to: 1; duration: 320; easing.type: Load.back } }
                 Repeater { model: Ai.known[p.sel] ?? []; Btn { required property string modelData; cfg: p.cfg; label: modelData; on: Ai.by === p.sel && Ai.model === modelData; onClicked: { Ai.use(p.sel); Ai.choose(modelData); p.leave() } } }
             }
         }

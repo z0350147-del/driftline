@@ -8,11 +8,11 @@ Rectangle {
     height: 34; radius: 17
     color: cfg.cardColor
     scale: m.pressed ? 0.92 : m.containsMouse ? 1.04 : 1
-    Behavior on scale { NumberAnimation { duration: 150 } }
+    Behavior on scale { NumberAnimation { duration: 150 * Load.k } }
     Rectangle {
         anchors.fill: parent; radius: parent.radius
         opacity: chip.on ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
+        Behavior on opacity { NumberAnimation { duration: 250 * Load.k } }
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: chip.cfg.color1 }

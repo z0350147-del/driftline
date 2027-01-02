@@ -226,9 +226,9 @@ Scope {
                 width: zone.near ? 6 : 4; height: grip.pressed ? 90 : zone.near ? 76 : 54; radius: width / 2
                 color: zone.near ? d.cfg.color1 : Theme.fade(0.22)
                 opacity: Math.max(0, Math.min(1, d.k * 4 - 3))
-                Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 180 * Load.k; easing.type: Easing.OutCubic } }
                 Behavior on width { NumberAnimation { duration: 140 } }
-                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on color { ColorAnimation { duration: 160 * Load.k } }
             }
 
             // один хват на все: закрите — біля краю екрана, відкрите — на правому боці вікна

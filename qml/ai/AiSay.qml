@@ -21,7 +21,7 @@ Item {
     ParallelAnimation {
         id: hop
         NumberAnimation { target: r; property: "opacity"; from: 0; to: 1; duration: 180 }
-        NumberAnimation { target: lift; property: "y"; from: 22; to: 0; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+        NumberAnimation { target: lift; property: "y"; from: 22; to: 0; duration: 380; easing.type: Load.back; easing.overshoot: 1.4 }
     }
     signal again()
     signal undo()
@@ -106,7 +106,7 @@ Item {
     Row {
         id: foot
         visible: !r.mine && r.last; y: (body.visible ? body.height : 0) + (sent.visible ? sent.height + 6 : 0) + 4 + (files.visible ? files.height + 6 : 0); spacing: 4
-        opacity: visible ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 260 } }
+        opacity: visible ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 260 * Load.k } }
         Btn { visible: !!r.msg.content; height: 26; cfg: r.cfg; icon: copied.running ? "check" : "copy"; onClicked: { Quickshell.clipboardText = r.msg.content; copied.restart() } Timer { id: copied; interval: 1400 } }
         Btn { visible: !r.done.length; height: 26; cfg: r.cfg; icon: "restart"; onClicked: r.again() }
     }

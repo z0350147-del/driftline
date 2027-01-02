@@ -18,8 +18,8 @@ Item {
                 readonly property bool on: (p.cfg.face || "") === modelData[0]
                 width: 188; height: 66; radius: 18; color: on ? p.cfg.color1 : m.containsMouse ? Theme.fade(0.14) : Theme.fade(0.07)
                 scale: m.pressed ? 0.95 : 1
-                Behavior on color { ColorAnimation { duration: 180 } }
-                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                Behavior on color { ColorAnimation { duration: 180 * Load.k } }
+                Behavior on scale { NumberAnimation { duration: 220 * Load.k; easing.type: Load.back } }
                 FontLoader { id: own; source: Theme.cut(f.modelData[0], false) }
                 FontLoader { source: Theme.cut(f.modelData[0], true) }
                 readonly property string fam: modelData[0] ? own.name : Qt.application.font.family
