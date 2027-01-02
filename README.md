@@ -183,7 +183,7 @@ Automatic updates are off by default. When on, they wait until the screen is unl
 
 New versions: the shell asks GitHub at startup and every hour. You can turn this off in Settings, under Updates.
 
-Community looks: the shell contacts the website only when you press “Put on my desktop” there. It fetches that look and its wallpaper from GitHub, and nothing about you is sent. “Publish mine” opens the website with your look as a code: colours, widget places and the lock screen. Note texts, photos and file paths are left out. Every look is a public issue in this repository, so your GitHub name is shown next to it, and you can edit or close it at any time.
+Community looks: the shell contacts the website only when you press “Put on my desktop” there. It fetches that look and its wallpaper from GitHub, and nothing about you is sent. “Publish my look” opens the website with your look as a code: colours, widget places and the lock screen. Note texts, photos and file paths are left out. Every look is a public issue in this repository, so your GitHub name is shown next to it, and you can edit or close it at any time.
 
 Community page: signing in is optional. It goes through a small Cloudflare worker that passes GitHub’s key to your browser and stores nothing; the key can only work with issues in the Driftline repository, and “Sign out” revokes it.
 

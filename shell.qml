@@ -217,7 +217,7 @@ ShellRoot {
         else if (key === "_away") prefs.open = false
         else if (key === "_nyStop") Party.stop()
         else if (key === "_aiMay") { Ai.forgetMay(); Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("ШІ знову питатиме"), L.t("Дозволи в усіх розмовах скинуто")]) }
-        else if (key === "_link") { prefs.open = false; aiSide = ""; if (value.startsWith(Shared.site)) Shared.visit(value); else Screens.run(["xdg-open", value]) }
+        else if (key === "_link") { prefs.open = false; aiSide = ""; Screens.run(["xdg-open", value]) }
         else if (key === "_testNote") Quickshell.execDetached(["notify-send", "-a", "Driftline", L.t("Тестове сповіщення"), L.t("Усе працює: ось так це виглядає")])
         else if (key === "_lockNow") { prefs.open = false; locker.lock() }
         else if (key === "_capture") { prefs.open = false; shutter.start() }
@@ -670,7 +670,8 @@ ShellRoot {
         id: bar
         onVisibleChanged: if (!visible) revive.restart()
         color: "transparent"
-        mask: Region { item: island; Region { item: timeBubble } }
+        // саме місце острова, а не Region { item }: той рахує й зсув під час заставки, і потім острів не бачив би мишу, доки не змінить розмір
+        mask: Region { x: island.x; y: island.y; width: island.width; height: island.height; Region { item: timeBubble } }
 
         // повноекранне вікно закриває острів. Прийшло сповіщення: острів виїжджає поверх нього, а коли крапля повернулась, ховається.
         // Просто розгорнуте вікно (maximized) острова не закриває, тож там усе як завжди

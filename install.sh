@@ -623,9 +623,11 @@ run() {
 }
 
 started() { [ -n "$(here)" ]; }
+# запускаємо лише всередині цього самого столу; після оновлення системи спершу перезавантаження
+can_start() { [ $dry = 0 ] && [ $upgrade = 0 ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ "$(running)" = $WM ] && ! started; }
+launch() { setsid bash "$dir/scripts/run.sh" > /dev/null 2>&1 < /dev/null & }
 finish() {
-    local can=0; [ -n "${WAYLAND_DISPLAY:-}" ] && [ "$(running)" = $WM ] && ! started && can=1
-    [ $dry = 1 ] || [ $upgrade = 1 ] && can=0   # після оновлення системи спершу перезавантаження
+    local can=0; can_start && can=1
     while :; do
         size; draw_steps 100
         if [ -n "$FAILED" ]; then wrap "$bad_slack $REASON Driftline works without it. Start this again to retry." "$BAD"; put ""; fi
@@ -643,7 +645,7 @@ finish() {
         put ""
         if [ $can = 1 ]; then put "${D}Enter starts Driftline   Q closes"; else put "${D}Enter closes"; fi
         flush; key
-        case $K in enter) [ $can = 1 ] && { setsid bash "$dir/scripts/run.sh" > /dev/null 2>&1 < /dev/null & }; quit "Driftline is in ${dir/#$HOME/\~}" ;; q | Q | esc) quit "Driftline is in ${dir/#$HOME/\~}" ;; esac
+        case $K in enter) [ $can = 1 ] && launch; quit "Driftline is in ${dir/#$HOME/\~}" ;; q | Q | esc) quit "Driftline is in ${dir/#$HOME/\~}" ;; esac
     done
 }
 failed() {
@@ -674,7 +676,7 @@ while :; do
         if [ $act = update ]; then
             [ $had = 1 ] || { echo "Driftline is not installed yet."; exit 1; }
             wait; fresh || { update_text; exit; }
-        else todo || { echo "Everything is already installed."; exit; }; fi
+        else todo || { echo "Everything is already installed."; can_start && { launch; echo "Starting it now."; }; exit 0; }; fi
     else trap 'quit "" 130' INT TERM; while :; do menu; [ $act = install ] && [ $had = 0 ] || break; setup && break; done; fi
     STEPS=() NAMES=() STATE=(); PLAN=$(missing)
     [ -n "$PLAN" ] && step "Install packages" do_packages
@@ -701,7 +703,10 @@ while :; do
         [ -z "$FAILED" ] || { echo "$bad_slack $REASON"; exit 1; }
         [ $act = update ] && { echo "Updated. You have $(version)."; exit; }
         grep -a 'read-only, add' "$LOG" 2> /dev/null | tail -1
-        echo "Driftline is ready in $dir"; exit
+        echo "Driftline is ready in $dir"
+        [ -n "$bars" ] && echo "Turn off $bars, or it will overlap with Driftline."
+        can_start && { launch; echo "Starting it now."; }
+        exit 0
     fi
     failed; leave_ui
 done

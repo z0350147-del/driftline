@@ -270,7 +270,7 @@ Column {
                     T { anchors.right: parent.right; anchors.rightMargin: 18; y: 38; text: stat.d[2]; width: Math.min(implicitWidth, stat.width - 42 - big.width); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; opacity: 0.55; font.pixelSize: 11 }
                     Rectangle { x: 18; y: 62; width: stat.width - 36; height: 4; radius: 2; color: Theme.alt("#3a3a3c", Theme.fade(0.18))
                         Rectangle { width: parent.width * Math.max(0, Math.min(1, stat.d[1])); height: 4; radius: 2; color: dash.cfg.color1
-                            Behavior on width { NumberAnimation { duration: 300 } } } }
+                            Behavior on width { enabled: dash.s.open; NumberAnimation { duration: 300 } } } }
                 }
             }
         }

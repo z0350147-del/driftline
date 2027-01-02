@@ -13,14 +13,15 @@ Rectangle {
     height: 10; radius: height / 2; color: Theme.fade(0.1)
     Rectangle {
         id: f
-        property real shown: 0
+        readonly property alias shown: go.value
         // невидима смужка (інший вигляд віджета) не анімується: інакше перемальовувалось би все вікно
         function put() {
             const v = Math.max(0, Math.min(1, b.value))
-            if (b.live && b.visible && !Screens.hidden && Math.abs(v - shown) > b.calm) { go.to = v; go.restart() } else { go.stop(); shown = v }
+            if (b.live && b.visible && !Screens.hidden && Math.abs(v - shown) > b.calm) go.go(v)
+            else go.put(v)
         }
         Component.onCompleted: { b.ready = true; put() }
-        NumberAnimation { id: go; target: f; property: "shown"; duration: 300 }
+        Glide { id: go }
         width: Math.max(b.height, b.width * shown); height: b.height; radius: b.radius; color: b.tint; clip: true
         Rectangle {
             width: 40; height: parent.height; rotation: 0; opacity: 0.35; visible: !Load.heavy

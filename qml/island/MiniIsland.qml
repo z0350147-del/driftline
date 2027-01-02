@@ -69,7 +69,7 @@ PanelWindow {
             T { visible: w.cfg.islandDate === true; anchors.verticalCenter: parent.verticalCenter; text: L.loc.toString(w.s.now, "ddd, d MMM"); font.pixelSize: 13; opacity: 0.65 }
             Row {
                 visible: w.cfg.islandWeather !== false; anchors.verticalCenter: parent.verticalCenter; spacing: 5
-                SkyIcon { anchors.verticalCenter: parent.verticalCenter; sky: w.s.sky; night: w.s.now.getHours() >= 20 || w.s.now.getHours() < 6; tint: w.cfg.color1; running: island.visible && !(w.space?.hasFullscreen ?? false) }
+                SkyIcon { anchors.verticalCenter: parent.verticalCenter; sky: w.s.sky; night: w.s.now.getHours() >= 20 || w.s.now.getHours() < 6; tint: w.cfg.color1; running: island.visible && !(w.space?.toplevels.values.length > 0) }
                 T { anchors.verticalCenter: parent.verticalCenter; text: w.s.temp; font { pixelSize: 14; bold: true } }
             }
         }

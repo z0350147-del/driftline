@@ -104,8 +104,9 @@ Rectangle {
                 NumberAnimation { target: badge; property: "rotation"; from: -28; to: 0; duration: 620; easing.type: Easing.OutElastic } }
         }
         T { x: 56; y: -1; text: view.query ? L.t("Пошук") : SettingsKit.pages[view.page][1]; font { pixelSize: 21; bold: true } }
-        T { x: 56; y: 26; font.pixelSize: 12; text: view.query ? (view.found.length ? L.t("Знайдено: ") + view.found.length : view.shownThemes.length ? L.t("Знайдено тем: ") + view.shownThemes.length : L.t("Спробуй інше слово")) : SettingsKit.pages[view.page][2]; opacity: 0.55 }
+        T { x: 56; y: 26; width: corner.x - x - 12; elide: Text.ElideRight; font.pixelSize: 12; text: view.query ? (view.found.length ? L.t("Знайдено: ") + view.found.length : view.shownThemes.length ? L.t("Знайдено тем: ") + view.shownThemes.length : L.t("Спробуй інше слово")) : SettingsKit.pages[view.page][2]; opacity: 0.55 }
         Row {
+            id: corner
             anchors.right: parent.right; y: 2; spacing: 8
             Segment { tall: 30; visible: view.page === 1 && !view.query; cfg: view.cfg; value: view.wallTab; onPicked: v => view.wallTab = v; model: [[L.t("Галерея"), 0], [L.t("Переходи"), 1]] }
             Segment { tall: 30; visible: view.page === 12 && !view.query; cfg: view.cfg; value: view.looksTab; onPicked: v => { view.looksTab = v; if (v === 3) view.changed("_link", Shared.site) } model: [[L.t("Робочий стіл"), 0], [L.t("Екран блокування"), 1], [L.t("Збережені"), 2], [L.t("Спільнота"), 3]] }

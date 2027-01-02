@@ -13,14 +13,15 @@ Item {
     property real calm: 0          // менші за це зміни показуємо одразу, без анімації
     property bool live: true
     property bool ready: false
-    property real shown: 0
+    readonly property alias shown: go.value
     function put() {
         const v = Math.max(0, Math.min(1, value))
-        if (live && visible && !Screens.hidden && Math.abs(v - shown) > calm) { go.to = v; go.restart() } else { go.stop(); shown = v }
+        if (live && visible && !Screens.hidden && Math.abs(v - shown) > calm) go.go(v)
+        else go.put(v)
     }
     onValueChanged: if (ready) put()
     Component.onCompleted: { ready = true; put() }
-    NumberAnimation { id: go; target: r; property: "shown"; duration: 300 }   // лінійно й довше за замір: без зупинок між ними
+    Glide { id: go }
     Shape {
         anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
         ShapePath {

@@ -19,8 +19,15 @@ Item {
         property real w
         property real tail: 0
         property color color: f.mark
-        anchors.centerIn: parent; rotation: turn
-        Behavior on rotation { enabled: f.kit.live && f.kit.visible; RotationAnimation { duration: 300; direction: RotationAnimation.Shortest; easing.type: Easing.OutCubic } }
+        anchors.centerIn: parent; rotation: move.value
+        // найкоротшим шляхом: з 59-ї секунди на нульову вперед, а не назад через пів кола
+        function aim() {
+            const now = move.value % 360, d = ((turn - now) % 360 + 540) % 360 - 180
+            if (f.kit.live && f.kit.visible && visible && !Screens.hidden) { move.value = now; move.go(now + d) } else move.put(turn)
+        }
+        onTurnChanged: aim()
+        Component.onCompleted: move.put(turn)
+        Glide { id: move; soft: true }
         Rectangle { x: -parent.w / 2; y: -parent.len; width: parent.w; height: parent.len + parent.tail; radius: width / 2; color: parent.color; antialiasing: true }
     }
     Rectangle { anchors.fill: parent; radius: f.r; color: f.plate; antialiasing: true; border { width: f.kit.real && !f.night && Theme.light ? 1 : 0; color: "#1f000000" } }

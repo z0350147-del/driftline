@@ -7,7 +7,7 @@ body:
     id: code
     attributes:
       label: Look code
-      description: "In Driftline: Settings, Ready-made looks, Community, Publish mine. It fills this in for you."
+      description: "In Driftline: Settings, Ready-made looks, Publish my look. It fills this in for you."
       placeholder: "driftline1:..."
       render: text
     validations: { required: true }

@@ -16,7 +16,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     implicitWidth: 626; implicitHeight: card.height + 82
     color: "transparent"
-    mask: Region { item: back }
+    mask: Region { x: back.x; y: back.y; width: back.width; height: back.height }
     onVisibleChanged: if (visible) drop.restart()
     Rectangle {
         id: back

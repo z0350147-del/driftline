@@ -19,7 +19,7 @@ PanelWindow {
     exclusiveZone: Screens.over
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Bottom       // на столі, як віджети: під вікнами
-    mask: Region { item: pill }
+    mask: Region { x: pill.x; y: pill.y; width: pill.width; height: pill.height }
     Rectangle {
         id: pill
         anchors.centerIn: parent
