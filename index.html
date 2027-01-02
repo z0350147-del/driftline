@@ -13,11 +13,28 @@
 <meta property="og:url" content="https://z0350147-del.github.io/driftline/">
 <meta property="og:image" content="https://z0350147-del.github.io/driftline/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<!-- сторож: нема стилів чи скриптів, докачуємо --><style>html{background:#140f24}html.lost body{visibility:hidden}html.lost::after{content:attr(data-lost);position:fixed;inset:0;display:grid;place-items:center;color:#f1eafc;font:500 17px/1.5 system-ui,sans-serif;text-align:center;padding:24px}</style><script>(() => {
+  const root = document.documentElement, mine = u => u && new URL(u, location.href).origin === location.origin, key = 'dl-lost'
+  let busy = false, n = 0
+  const store = (v) => { try { if (v === undefined) return +sessionStorage.getItem(key) || 0; sessionStorage.setItem(key, v) } catch { return 9 } }
+  const again = async () => {
+    const all = [...document.querySelectorAll('link[rel=stylesheet],script[src]')].map(e => e.href || e.src).filter(mine)
+    try { const r = await Promise.all(all.map(u => fetch(u, { cache: n ? 'reload' : 'default' }))); if (r.every(x => x.ok)) { store(store() + 1); return location.reload() } } catch {}
+    setTimeout(again, Math.min(8000, 800 * 2 ** n++))
+  }
+  addEventListener('error', e => {
+    const t = e.target; if (busy || !t || !(t.tagName === 'LINK' && t.rel === 'stylesheet' || t.tagName === 'SCRIPT') || !mine(t.href || t.src) || store() > 4) return
+    busy = true; let l; try { l = localStorage.getItem('dl-lang') } catch {}
+    root.dataset.lost = (l || navigator.language || '').startsWith('uk') ? 'Зв\u2019язок збоїть, пробую ще раз' : 'The connection is shaky, trying again'
+    root.classList.add('lost'); document.readyState === 'loading' ? document.addEventListener('readystatechange', again, { once: true }) : again()
+  }, true)
+  addEventListener('load', () => { if (!busy) store(0) })
+})()</script><!-- /сторож -->
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="font/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="font/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=171">
-<script src="go.js?v=171"></script>
+<link rel="stylesheet" href="style.css?v=172">
+<script src="go.js?v=172"></script>
 <script>
 // Сайт починається зверху: розділ з адреси прибираємо, крім #install. Кнопка «Назад» повертає на те саме місце
 if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward') {
@@ -62,7 +79,7 @@ if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward
       <a class="btn main" href="#install" data-i="install">Install Driftline</a>
       <a class="btn" href="looks/" data-i="looksBtn">Community looks</a>
     </div>
-    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.7.1</a><span data-i="verNote">For Arch, Fedora, openSUSE, Ubuntu, Debian, NixOS, Solus and Void. MIT license</span></p>
+    <p class="ver"><a id="ver" href="https://github.com/z0350147-del/driftline/releases/latest">Driftline 1.7.2</a><span data-i="verNote">For Arch, Fedora, openSUSE, Ubuntu, Debian, NixOS, Solus and Void. MIT license</span></p>
   </div>
 </section>
 
@@ -252,11 +269,11 @@ ln -s ~/.config/driftline/driftline.lua ~/.config/hypr/driftline.lua</code></pre
   <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient>
   <symbol id="logo" viewBox="0 0 100 100"><g clip-path="url(#lc)"><path fill="#17233f" d="M0 0h100v100H0z"/><path class="w1" fill="var(--accent2)" opacity=".5" d="M-100 47q25-10 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/><g class="orb"><circle cx="52" cy="42" r="23" fill="var(--accent)" opacity=".2"/><circle cx="52" cy="42" r="13" fill="#fff"/></g><path class="w2" fill="url(#lg)" d="M-100 60q25 12 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/><path class="w3" fill="var(--accent2)" opacity=".9" d="M-100 76q25-9 50 0t50 0t50 0t50 0t50 0t50 0v60h-300z"/></g></symbol>
 </defs></svg>
-<script src="data.js?v=171"></script>
-<script src="uk.js?v=171"></script>
-<script src="gl.js?v=171"></script>
-<script src="main.js?v=171"></script>
-<script src="menu.js?v=171"></script>
+<script src="data.js?v=172"></script>
+<script src="uk.js?v=172"></script>
+<script src="gl.js?v=172"></script>
+<script src="main.js?v=172"></script>
+<script src="menu.js?v=172"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "25f9da29894a40cbb5510013a484ba65"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

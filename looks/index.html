@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data: https://github.com https://*.githubusercontent.com https://*.amazonaws.com; connect-src 'self' https://cloudflareinsights.com https://driftline-login.driftline-shell.workers.dev https://api.github.com https://raw.githubusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kizNxVcSbqSPAIDVkKYkggP4xyC2FbZQrYPiyLMVc80=' https://static.cloudflareinsights.com; style-src 'self' 'sha256-BzC+ca1/0J53mnq6Qm5emIHtAUrbB/x95Qx2SC4IZ4I='; font-src 'self'; img-src 'self' data: blob: https://driftline-login.driftline-shell.workers.dev https://github.com https://*.githubusercontent.com https://*.amazonaws.com; connect-src 'self' https://cloudflareinsights.com https://driftline-login.driftline-shell.workers.dev https://api.github.com https://raw.githubusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Driftline: community looks</title>
 <meta name="description" content="Driftline looks made by the community: colours, widgets and a wallpaper in one click. Publish your own.">
@@ -12,10 +12,27 @@
 <meta property="og:title" content="Driftline: community looks">
 <meta property="og:description" content="Colours, widgets and a wallpaper in one click. Publish your own.">
 <meta property="og:image" content="https://z0350147-del.github.io/driftline/img/og.jpg">
+<!-- сторож: нема стилів чи скриптів, докачуємо --><style>html{background:#140f24}html.lost body{visibility:hidden}html.lost::after{content:attr(data-lost);position:fixed;inset:0;display:grid;place-items:center;color:#f1eafc;font:500 17px/1.5 system-ui,sans-serif;text-align:center;padding:24px}</style><script>(() => {
+  const root = document.documentElement, mine = u => u && new URL(u, location.href).origin === location.origin, key = 'dl-lost'
+  let busy = false, n = 0
+  const store = (v) => { try { if (v === undefined) return +sessionStorage.getItem(key) || 0; sessionStorage.setItem(key, v) } catch { return 9 } }
+  const again = async () => {
+    const all = [...document.querySelectorAll('link[rel=stylesheet],script[src]')].map(e => e.href || e.src).filter(mine)
+    try { const r = await Promise.all(all.map(u => fetch(u, { cache: n ? 'reload' : 'default' }))); if (r.every(x => x.ok)) { store(store() + 1); return location.reload() } } catch {}
+    setTimeout(again, Math.min(8000, 800 * 2 ** n++))
+  }
+  addEventListener('error', e => {
+    const t = e.target; if (busy || !t || !(t.tagName === 'LINK' && t.rel === 'stylesheet' || t.tagName === 'SCRIPT') || !mine(t.href || t.src) || store() > 4) return
+    busy = true; let l; try { l = localStorage.getItem('dl-lang') } catch {}
+    root.dataset.lost = (l || navigator.language || '').startsWith('uk') ? 'Зв\u2019язок збоїть, пробую ще раз' : 'The connection is shaky, trying again'
+    root.classList.add('lost'); document.readyState === 'loading' ? document.addEventListener('readystatechange', again, { once: true }) : again()
+  }, true)
+  addEventListener('load', () => { if (!busy) store(0) })
+})()</script><!-- /сторож -->
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.css?v=171">
-<link rel="stylesheet" href="looks.css?v=171">
-<script src="../go.js?v=171"></script>
+<link rel="stylesheet" href="../style.css?v=172">
+<link rel="stylesheet" href="looks.css?v=172">
+<script src="../go.js?v=172"></script>
 </head>
 <body>
 <a class="skip" href="#main" data-i="skip"></a>
@@ -42,11 +59,17 @@
       <div class="fields">
         <label><span data-i="fTitle"></span><input class="in" id="fTitle" maxlength="32" autocomplete="off"></label>
         <label><span data-i="fAbout"></span><textarea class="in" id="fAbout" maxlength="300" rows="3"></textarea></label>
-        <label><span data-i="fTags"></span><input class="in" id="fTags" maxlength="120" autocomplete="off" data-ip="fTagsP"></label>
+        <div role="group" aria-labelledby="tagsL"><p class="lbl" id="tagsL"><span data-i="fTags"></span><small id="tagsN"></small></p><div class="tags" id="fTags"></div></div>
         <label><span data-i="fCode"></span><textarea class="in code" id="fCode" rows="3" spellcheck="false" placeholder="driftline1:…"></textarea></label>
         <p class="hint" id="codeHint"></p>
-        <label><span data-i="fWall"></span><input class="in" id="fWall" maxlength="40" autocomplete="off"></label>
+        <p class="hint" id="inHint" data-i="inHint" hidden></p>
+        <div id="files">
+          <div class="att" id="aShot"><p class="lbl" data-i="fShot"></p><label class="pick"><input type="file" accept="image/png,image/jpeg,image/webp,image/avif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 16v4h16v-4"/></svg><b data-i="attach"></b><span data-i="fromPc"></span></label><div class="got" hidden><img alt=""><div><b></b><span></span></div><button type="button" class="drop" data-ia="unpin">✕</button></div></div>
+          <div class="att" id="aWall"><p class="lbl" data-i="fPaper"></p><label class="pick"><input type="file" accept="image/png,image/jpeg,image/webp,image/avif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 16v4h16v-4"/></svg><b data-i="attach"></b><span data-i="fromPc"></span></label><div class="got" hidden><img alt=""><div><b></b><span></span></div><button type="button" class="drop" data-ia="unpin">✕</button></div></div>
+        </div>
+        <label id="wallL"><span data-i="fWall"></span><input class="in" id="fWall" maxlength="40" autocomplete="off"></label>
         <p class="hint" id="wallHint"></p>
+        <label class="own" id="ownL"><input type="checkbox" id="fOwn"><span data-i="fOwn"></span></label>
         <p class="bad" id="formBad" role="alert"></p>
         <div class="row"><button class="btn main" id="send" data-i="go"></button><a class="btn" href="#" data-i="cancel"></a></div>
       </div>
@@ -66,7 +89,7 @@
 </dialog>
 <div id="toast" role="status" popover="manual"></div>
 <noscript><p class="hub">This page needs JavaScript.</p></noscript>
-<script src="words.js?v=171"></script><script src="looks.js?v=171"></script>
+<script src="words.js?v=172"></script><script src="looks.js?v=172"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "25f9da29894a40cbb5510013a484ba65"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

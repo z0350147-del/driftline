@@ -20,7 +20,8 @@ if (!LOGIN.test(me) || !/^gh[a-z]_\w{20,255}$/.test(key)) me = key = ''
 const hub = () => 'https://github.com/' + repo
 // поля форми: «### Назва», під нею відповідь; перший такий заголовок і є справжній
 function parts(body) { const o = {}, l = body.replace(/\r/g, '').split(/^### (.+?)[ \t]*$/m); for (let i = 1; i < l.length; i += 2) { const k = l[i].trim(); if (!(k in o)) o[k] = l[i + 1].trim() === '_No response_' ? '' : l[i + 1].trim() } return o }
-const pic = t => /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/.exec(t || '')?.[0] ?? ''
+// картинки: вкладення GitHub, свої з цього ж репозиторію або ще тепла, яку репозиторій за хвилину забере до себе
+const pic = t => /https:\/\/(?:github\.com\/user-attachments\/assets\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|raw\.githubusercontent\.com\/z0350147-del\/driftline\/[0-9a-f]{40}\/(?:shot|wall)\.jpg|driftline-login\.driftline-shell\.workers\.dev\/f\/[0-9a-f]{32}\.jpg)(?![\w.])/.exec(t || '')?.[0] ?? ''
 const tagsOf = t => [...new Set(String(t ?? '').toLowerCase().split(/[\s,#;]+/).filter(x => /^[\p{L}\p{N}][\p{L}\p{N}-]{1,19}$/u.test(x)))].slice(0, 6)
 // головний колір вигляду → один із восьми кружечків
 function hueOf(c) { const [r, g, b] = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16) / 255), x = Math.max(r, g, b), d = x - Math.min(r, g, b); if (d < 0.13) return 7; const h = ((x === r ? (g - b) / d : x === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360; return h < 16 ? 0 : h < 42 ? 1 : h < 68 ? 2 : h < 168 ? 3 : h < 244 ? 4 : h < 288 ? 5 : h < 342 ? 6 : 0 }
@@ -46,8 +47,10 @@ const saved = () => fetch(`https://raw.githubusercontent.com/${repo}/looks-data/
 // наші присети лежать поруч, тому показуємо їх одразу, не чекаючи на GitHub
 let pre = null
 const starters = () => pre ??= fetch('starter/list.json').then(r => r.json()).then(l => Promise.all(l.map(async x => ({ ...x, r: await decode(x.code) })))).then(l => l.filter(x => x.r).map(x => ({ tags: x.tags ?? [], hue: hueOf(x.r.o.c[0]), talk: 0, id: x.wall.replace('-wall.jpg', ''), title: x.title, about: x.about, uk: x.about_uk, code: x.code, shot: 'starter/' + x.shot, wall: 'starter/' + x.wall, name: x.wall_name, likes: 0, fans: [], by: '', at: 0 }))).catch(() => [])
+// щойно опублікований GitHub покаже в списку за хвилину, а тут він одразу
+const warm = l => { let w = []; try { w = JSON.parse(mem.get('new')) ?? [] } catch {} const k = w.filter(i => Date.now() - Date.parse(i.created_at) < 9e5 && !l.some(x => x.number === i.number)); if (k.length !== w.length) mem.set('new', k.length ? JSON.stringify(k) : null); return k }
 async function fetchAll() {
-  const [a, b, c] = await Promise.allSettled([live(), saved(), starters()])
+  const [a, b, c] = await Promise.allSettled([live().then(l => [...warm(l), ...l]), saved(), starters()])
   const fans = new Map((b.value ?? []).map(i => [i.number, i.fans])), raw = a.value ?? b.value ?? []
   const people = (await Promise.all(raw.map(i => read({ ...i, fans: fans.get(i.number) ?? [] }).catch(() => null)))).filter(Boolean)
   const ours = c.value ?? []
@@ -180,7 +183,7 @@ $('#look').onclose = () => { now = null; if (location.hash.startsWith('#look='))
 // ключ лежить у цьому браузері й пускає лише до заявок Driftline
 function signIn() {
   if (!login) return toast('noLogin')
-  const s = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); mem.set('back', JSON.stringify({ s, h: location.hash, t: Date.now() })); location.href = login + '/login?state=' + s
+  const s = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); mem.set('back', JSON.stringify({ s, h: location.hash === '#new' && $('#fCode').value.length < 9000 ? '#new=' + $('#fCode').value.trim() : location.hash, t: Date.now() })); location.href = login + '/login?state=' + s
 }
 async function arrive() {
   const q = new URLSearchParams(location.hash.slice(1)); if (!q.has('in') && !q.has('no')) return
@@ -191,7 +194,7 @@ async function arrive() {
   if (!b || b.s !== q.get('state') || Date.now() - b.t > 900000 || !/^gh[a-z]_\w{20,255}$/.test(k)) return toast('badLogin')
   try { const r = await fetch('https://api.github.com/user', { headers: { authorization: 'Bearer ' + k } }), u = await r.json(); if (!r.ok || !LOGIN.test(u.login)) throw 0; me = u.login; key = k; hearts = {}; mem.set('hearts', null); mem.set('me', me); mem.set('key', k) } catch { toast('badLogin') }
 }
-function leaveMe(tell = false) { if (tell && login && key) fetch(login + '/out', { method: 'POST', body: key, keepalive: true }).catch(() => {}); me = key = ''; hearts = {}; for (const k of ['me', 'key', 'hearts']) mem.set(k, null); paintMe() }
+function leaveMe(tell = false) { if (tell && login && key) fetch(login + '/out', { method: 'POST', body: key, keepalive: true }).catch(() => {}); me = key = ''; hearts = {}; for (const k of ['me', 'key', 'hearts']) mem.set(k, null); paintMe(); formMode() }
 function paintMe() { $('#login').hidden = !!me; $('#me').hidden = $('#logout').hidden = !me; if (me) { $('#me img').src = `https://github.com/${me}.png?size=72`; $('#me span').textContent = me; $('#me').href = 'https://github.com/' + me } }
 
 // ── публікація: перевіряємо тут, а входить і підтверджує людина на GitHub ──
@@ -211,17 +214,93 @@ async function codeHint() {
   for (const c of r.o.c) { const i = el('i'); i.style.background = '#' + c; h.append(i) } h.append(T('codeOk', { n: r.o.desk.length }) + (r.o.lock ? T('codeLock') : ''))
   if (!$('#fTitle').value && typeof r.o.name === 'string') $('#fTitle').value = say(r.o.name, 32)
 }
+// ── теги: вибираємо кнопками, свій можна дописати ──
+const TAGS = ['minimal', 'dark', 'light', 'night', 'nature', 'winter', 'forest', 'sea', 'city', 'space', 'music', 'anime', 'games', 'neon', 'retro', 'clock']
+let picked = [], extra = []
+function paintTags() {
+  const box = $('#fTags'), full = picked.length > 5
+  const own = el('input', 'tag add'); own.maxLength = 20; own.placeholder = T('ownTag'); own.setAttribute('aria-label', T('ownTagA')); own.disabled = full; own.autocomplete = 'off'
+  const put = () => { const t = tagsOf(own.value).filter(x => !picked.includes(x)).slice(0, 6 - picked.length); if (!own.value.trim()) return; own.value = ''; if (!t.length) return; extra.push(...t.filter(x => !TAGS.includes(x) && !extra.includes(x))); picked.push(...t); paintTags(); $('#fTags .add').focus() }
+  own.onkeydown = e => { if (e.key === 'Enter' || e.key === ',' || e.key === ' ') { e.preventDefault(); put() } }; own.onblur = () => { if (own.isConnected) put() }
+  const old = new Map([...box.querySelectorAll('button')].map(b => [b.textContent, b]))
+  const l = [...TAGS, ...extra].map(t => { const b = old.get(t) ?? el('button', 'tag', t), on = picked.includes(t); b.type = 'button'; b.setAttribute('aria-pressed', on); b.disabled = full && !on; b.onclick = () => { picked = on ? picked.filter(x => x !== t) : [...picked, t]; paintTags() }; return b })
+  // кнопки лишаємо ті самі: фокус і плавний колір не губляться
+  l.forEach((b, i) => { if (box.children[i] !== b) box.insertBefore(b, box.children[i] ?? null) }); for (const x of [...box.children].slice(l.length)) x.remove(); box.append(own)
+  $('#tagsN').textContent = T('tagsN', { n: picked.length })
+}
+
+// ── файли: картинку стискаємо тут, заразом із неї зникає все приховане, як-от місце зйомки ──
+const files = { shot: null, wall: null }
+const size = n => n < 1e6 ? Math.max(1, Math.round(n / 1000)) + (lang === 'uk' ? ' КБ' : ' KB') : (n / 1e6).toFixed(1).replace('.', lang === 'uk' ? ',' : '.') + (lang === 'uk' ? ' МБ' : ' MB')
+async function squeeze(f, most, q) {
+  const b = await createImageBitmap(f), k = Math.min(1, most / Math.max(b.width, b.height)), c = el('canvas'); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k))
+  const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); b.close()
+  const out = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (!out) throw 0; return { blob: out, w: c.width, h: c.height }
+}
+function attach(box, kind, most, q) {
+  const inp = box.querySelector('input'), pick = box.querySelector('.pick'), got = box.querySelector('.got'), img = got.querySelector('img'); let turn = 0
+  const clear = () => { turn++; files[kind] = null; inp.value = ''; if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img.removeAttribute('src'); got.hidden = true; pick.hidden = false; if (kind === 'wall') { $('#fWall').value = ''; $('#wallL').hidden = true; wallHint() } }
+  const take = async f => {
+    if (!f) return; bad(); const n = ++turn; if (f.size > 4e7) { inp.value = ''; return bad('eBig') }
+    pick.classList.add('busy'); let r = null; try { r = await squeeze(f, most, q) } catch {} pick.classList.remove('busy'); if (n !== turn) return
+    if (!r) { inp.value = ''; return bad('ePic') }
+    if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src)
+    files[kind] = r.blob; img.src = URL.createObjectURL(r.blob); got.querySelector('b').textContent = f.name; got.querySelector('span').textContent = `${r.w}×${r.h}, ${size(r.blob.size)}`; pick.hidden = true; got.hidden = false; Move.fade(got)
+    if (kind === 'wall') { $('#wallL').hidden = false; if (!$('#fWall').value) $('#fWall').value = say(f.name.replace(/\.\w+$/, '').replace(/[_\s-]+/g, ' ').replace(/^driftline /i, ''), 40); wallHint() }
+  }
+  inp.onchange = () => take(inp.files[0]); got.querySelector('.drop').onclick = () => { clear(); Move.fade(pick); inp.focus() }
+  // файл можна й перетягнути
+  box.ondragover = e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); pick.classList.add('over') } }; box.ondragleave = e => { if (!box.contains(e.relatedTarget)) pick.classList.remove('over') }
+  box.ondrop = e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); pick.classList.remove('over'); take(e.dataTransfer.files[0]) }
+  return clear
+}
+const clears = [attach($('#aShot'), 'shot', 1920, .86), attach($('#aWall'), 'wall', 3840, .92)]
+addEventListener('dragover', e => { if (!$('#make').hidden) e.preventDefault() }); addEventListener('drop', e => { if (!$('#make').hidden) e.preventDefault() })
+
+// чи вміє сервер входу приймати файли. Якщо ні, людина додає картинки вже на GitHub, як раніше
+let box = null, sending = false
+const canFiles = () => !login ? Promise.resolve(false) : box ??= fetch(login + '/files', { signal: AbortSignal.timeout(6000) }).then(async r => r.ok && await r.text() === 'yes').catch(() => { box = null; return false })
+let direct = false
+async function formMode() {
+  direct = await canFiles(); const f = $('#form'), inn = direct && !me
+  $('#files').hidden = !direct || inn; $('#ownL').hidden = !direct || inn; $('#inHint').hidden = !inn; $('#wallL').hidden = direct && !files.wall;
+  f.querySelectorAll('.how li').forEach((e, i) => { e.dataset.i = (direct ? 's' : 'st') + (i + 1); e.textContent = T(e.dataset.i) }); const b = $('#send'); b.dataset.i = sending ? 'sending' : !direct ? 'go' : inn ? 'sendIn' : 'send'; b.textContent = T(b.dataset.i); paintTags()
+}
+const draft = { save() { try { sessionStorage.setItem('dl-draft', JSON.stringify([$('#fTitle').value, $('#fAbout').value, picked, extra])) } catch {} }, load() { try { const d = JSON.parse(sessionStorage.getItem('dl-draft')); sessionStorage.removeItem('dl-draft'); if (d) { $('#fTitle').value = d[0]; $('#fAbout').value = d[1]; picked = tagsOf(d[2].join(' ')); extra = tagsOf(d[3].join(' ')) } } catch {} } }
+
+async function upload(blob) {
+  const r = await fetch(login + '/file', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'image/jpeg' }, body: blob, signal: AbortSignal.timeout(180000) }); if (!r.ok) throw r
+  const u = (await r.json()).url; if (pic(u) !== u) throw 0; return u
+}
 $('#form').onsubmit = async e => {
-  e.preventDefault(); const v = k => $('#' + k).value.trim(), title = v('fTitle').replace(/\s+/g, ' '), about = v('fAbout'), wn = v('fWall').replace(/[\s/\\<>]+/g, ' ').trim(); bad()
+  e.preventDefault(); if (sending) return; if (!direct) return viaHub()
+  if (!me) { draft.save(); return signIn() }
+  const v = k => $('#' + k).value.trim(), title = v('fTitle').replace(/\s+/g, ' '), about = v('fAbout').replace(/^#+\s*/gm, ''), wn = v('fWall').replace(/[\s/\\<>]+/g, ' ').trim(); bad()
+  if (title.length < 2 || /[<>]/.test(title)) return bad('eTitle'); if (/[<>]/.test(about)) return bad('eAbout'); if (!v('fCode')) return bad('eCode')
+  const r = await decode(v('fCode')); if (!r) return bad('codeBad'); if (!files.shot) return bad('eShot'); if (!$('#fOwn').checked) return bad('eOwn')
+  sending = true; $('#send').disabled = true; formMode(); Move.fade($('#send'))
+  try {
+    const [shot, wall] = await Promise.all([upload(files.shot), files.wall && upload(files.wall)]), no = '_No response_'
+    const body = [['Look code', '```text\n' + r.code + '\n```'], ['Screenshot of the desktop', `![](${shot})`], ['Wallpaper', wall ? `![](${wall})` : no], ['Wallpaper name', wall && wn || no], ['Description', about || no], ['Tags', picked.join(', ') || no], ['Rights', '- [x] The pictures are mine or free to share']].map(p => `### ${p[0]}\n\n${p[1]}`).join('\n\n')
+    const q = await fetch(`https://api.github.com/repos/${repo}/issues`, { method: 'POST', headers: head_(), body: JSON.stringify({ title, body }), signal: AbortSignal.timeout(20000) }); if (!q.ok) throw q
+    const i = await q.json(); let w = []; try { w = JSON.parse(mem.get('new')) ?? [] } catch {} mem.set('new', JSON.stringify([{ number: i.number, title: i.title, body: i.body, created_at: i.created_at, user: { login: i.user.login }, comments: 0, likes: 0 }, ...w].slice(0, 5)))
+    try { sessionStorage.removeItem('dl-looks') } catch {} all = null; $('#form').reset(); picked = []; for (const c of clears) c(); codeHint(); toast('sent'); location.hash = 'mine'
+  } catch (e) { if (e.status === 401) { draft.save(); leaveMe(); signIn() } else bad(e.status === 429 ? 'eMany' : 'eSend') }
+  sending = false; $('#send').disabled = false; formMode()
+}
+// запасний шлях: форма на GitHub
+async function viaHub() {
+  const v = k => $('#' + k).value.trim(), title = v('fTitle').replace(/\s+/g, ' '), about = v('fAbout'), wn = v('fWall').replace(/[\s/\\<>]+/g, ' ').trim(); bad()
   if (title.length < 2 || /[<>]/.test(title)) return bad('eTitle'); if (/[<>]/.test(about)) return bad('eAbout'); if (!v('fCode')) return bad('eCode')
   // вікно відкриваємо одразу: після очікування браузер його заблокував би
   const w = window.open('about:blank', '_blank'), r = await decode(v('fCode')); if (!r) { w?.close(); return bad('codeBad') }
-  const q = new URLSearchParams({ template: 'look.yml', title }); if (about) q.set('about', about); const tg = tagsOf(v('fTags')); if (tg.length) q.set('tags', tg.join(', ')); if (wn) q.set('wall_name', wn)
+  const q = new URLSearchParams({ template: 'look.yml', title }); if (about) q.set('about', about); if (picked.length) q.set('tags', picked.join(', ')); if (wn) q.set('wall_name', wn)
   // дуже довгих адрес GitHub не приймає
   if ((q + r.code).length > 7000) await copy(r.code, 'goLong', document.body); else q.set('code', r.code)
   const u = `${hub()}/issues/new?${q}`; try { sessionStorage.removeItem('dl-looks') } catch {} all = null
   if (w) { w.opener = null; w.location.replace(u) } else location.href = u
 }
+$('#form').oninput = () => { if ($('#formBad').textContent) bad() }
 $('#fCode').oninput = codeHint; $('#fWall').oninput = wallHint
 
 // ── адреси й мова ──
@@ -242,14 +321,14 @@ function show() {
   if (h.startsWith('look=')) { const id = h.slice(5); if (!/^([a-z][a-z\d-]{2,40}|[1-9]\d{0,8})$/.test(id)) return leave(); $('#make').hidden = true; $('#feed').hidden = false; if (!$('#grid').children.length) load(); return showLook(id) }
   shut(); if (!h && location.href.endsWith('#')) history.replaceState(null, '', location.pathname + location.search)
   const mk = h === 'new' || h.startsWith('new='); $('#make').hidden = !mk; $('#feed').hidden = mk
-  if (mk) { if (h.length > 4) { $('#fCode').value = h.slice(4); history.replaceState(null, '', '#new'); codeHint() } return marks('') }
+  if (mk) { if (h.length > 4) { $('#fCode').value = h.slice(4); history.replaceState(null, '', '#new'); codeHint() } formMode(); return marks('') }
   const t = h === 'liked' || h === 'mine' ? h : 'all', same = t === tab && shown && !h && all; tab = t; head(...{ all: ['hAll', 'pAll'], liked: ['hLiked', 'pLiked'], mine: ['hMine', 'pMine'] }[t]); $('#tools').hidden = t !== 'all'; marks(t); if (!same) load()
 }
 const head = (a, b) => { $('#title').textContent = T(a); $('#lead').textContent = T(b) }
 const marks = t => { for (const a of $$('[data-tab]')) a.dataset.tab === t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current') }
 function words() {
   document.documentElement.lang = lang; for (const e of $$('[data-i]')) e.textContent = T(e.dataset.i); for (const e of $$('[data-ia]')) e.setAttribute('aria-label', T(e.dataset.ia)); for (const e of $$('[data-ip]')) e.placeholder = T(e.dataset.ip)
-  $('#lang').textContent = lang === 'uk' ? 'English' : 'Українська'; $('#lang').lang = lang === 'uk' ? 'en' : 'uk'; paintMe(); wallHint(); codeHint()
+  $('#lang').textContent = lang === 'uk' ? 'English' : 'Українська'; $('#lang').lang = lang === 'uk' ? 'en' : 'uk'; paintMe(); wallHint(); codeHint(); formMode()
 }
 const sorts = () => { for (const b of $$('[data-sort]')) b.setAttribute('aria-pressed', b.dataset.sort === sort) }
 for (const b of $$('[data-sort]')) b.onclick = () => { sort = b.dataset.sort; sorts(); load() }
@@ -260,5 +339,5 @@ addEventListener('hashchange', route)
 ;(async () => {
   words(); sorts(); head('hAll', 'pAll')
   try { const c = await (await fetch('config.json')).json(); if (/^[\w.-]+\/[\w.-]+$/.test(c.repo)) repo = c.repo; if (/^https?:\/\/[\w.:-]+$/.test(c.login)) login = c.login } catch {}
-  await arrive(); paintMe(); route()
+  draft.load(); await arrive(); paintMe(); route()
 })()

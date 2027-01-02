@@ -70,3 +70,15 @@ dialog.grow[open]{animation:none}::view-transition-group(shot){animation-duratio
 ::view-transition-old(root){animation:none}::view-transition-new(root){animation:see .24s ease both;mix-blend-mode:normal;clip-path:none}@keyframes see{from{opacity:0}}
 #toast{transition:opacity .2s ease,transform .2s ease,display .2s allow-discrete,overlay .2s allow-discrete;opacity:0;transform:translateY(10px)}#toast:popover-open{opacity:1;transform:none}
 .ghost.card,.ghost.person{overflow:hidden}
+/* форма: теги кнопками, файли з комп'ютера */
+.lbl{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin:0 4px 8px}.lbl small{font-weight:500;font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#fTags .tag{min-height:40px;padding:6px 16px;transition:background-color var(--fast) ease,color var(--fast) ease,opacity var(--fast) ease}#fTags .tag:disabled{opacity:.4;cursor:default}
+#fTags .add{width:9.5em;border:1px dashed var(--line);background:none;color:var(--text);font:inherit;font-weight:600;font-size:.95rem}#fTags .add::placeholder{color:var(--muted);opacity:1}#fTags .add:focus{border-style:solid}
+#files{display:grid;gap:16px}#files[hidden],.pick[hidden],.got[hidden],#wallL[hidden],#ownL[hidden],#inHint[hidden]{display:none}
+.pick,.got{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 20px;border:1px solid var(--line);border-radius:20px;background:var(--surface);transition:background-color var(--fast) ease,border-color var(--fast) ease;position:relative}.pick{cursor:pointer}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pick svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--spring)}.pick b{font-weight:600}.pick>span{margin-left:auto;color:var(--muted);font-size:.95rem}
+.fields label.pick>span{display:inline;margin:0 0 0 auto;font-weight:500}.pick:focus-within{outline:3px solid var(--accent);outline-offset:3px}.pick.over{border-color:var(--accent);background:var(--raised)}.pick.over svg{transform:translateY(-4px)}.pick.busy{opacity:.55;pointer-events:none}
+.got{padding:10px 12px 10px 10px}.got img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:var(--raised);flex:none}.got div{min-width:0;flex:1}.got b,.got span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.got b{font-weight:600}.got span{color:var(--muted);font-size:.95rem}.drop{width:44px;height:44px;border-radius:50%;background:var(--raised);color:var(--text);flex:none}
+.fields .own{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer;padding:0 4px}.fields .own span{margin:0;font-weight:500}.own input{width:22px;height:22px;accent-color:var(--accent);flex:none;margin:0}#send:disabled{opacity:.6}
+@media (hover:hover) and (pointer:fine){.pick:hover{background:var(--raised)}.pick:hover svg{transform:translateY(-2px)}.drop:hover{color:#ff9d92}#fTags .tag:disabled:hover{background:var(--surface)}}
+@media (max-width:420px){.got img{width:84px}.pick{padding:8px 16px}}
